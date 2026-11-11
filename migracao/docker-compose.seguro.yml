@@ -1,0 +1,174 @@
+# ==============================================================================
+# WHATSAPP AI - ARQUITETURA EM MICROSSERVIÇOS (VERSÃO BLINDADA / HARDENED)
+# Indicado para produção interna em fábricas, intranets e acesso via VPN.
+# As portas de serviços internos (WhatsApp Baileys e IA Media) NÃO são expostas no host.
+# ==============================================================================
+
+services:
+  # 1. Banco de Dados Relacional (PostgreSQL 16)
+  banco_dados:
+    image: postgres:16-alpine
+    container_name: whatsapp_banco_dados
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-whatsapp_ai}
+    ports:
+      - "127.0.0.1:5434:5432" # Restrito estritamente a conexões locais do host
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-whatsapp_ai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - default
+
+  # 2. Cache em Memória & Filas Rápidas (Redis 7)
+  cache_redis:
+    image: redis:7-alpine
+    container_name: whatsapp_cache_redis
+    restart: always
+    ports:
+      - "127.0.0.1:6379:6379" # Restrito a localhost
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - default
+
+  # 3. API Central & Orquestrador Backend (Node.js 20 + Express + Prisma)
+  api_central:
+    image: aiwhatsapp-api_central:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: whatsapp_api_central
+    restart: always
+    depends_on:
+      banco_dados:
+        condition: service_healthy
+      cache_redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@banco_dados:5432/${DB_NAME:-whatsapp_ai}?schema=public
+      REDIS_URL: redis://cache_redis:6379
+      STORAGE_PATH: /app/storage
+      WHATSAPP_GATEWAY_URL: http://whatsapp_conexao:3002
+      AI_MEDIA_URL: http://ia_imagens_video:9005
+      AI_BASE_URL: http://ia_texto:11434
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    volumes:
+      - ./storage:/app/storage
+    networks:
+      - default
+
+  # 4. Painel Web & Dashboard Operacional (Next.js 14)
+  painel_web:
+    image: aiwhatsapp-painel_web:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: whatsapp_painel_web
+    restart: always
+    depends_on:
+      - api_central
+    environment:
+      TZ: America/Sao_Paulo
+      INTERNAL_API_URL: http://api_central:3001
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_WS_URL: http://localhost:3001
+    ports:
+      - "${FRONTEND_PORT:-3700}:3700"
+    networks:
+      - default
+
+  # 4.1 App de Atendimento Mobile (Capacitor Web / Android)
+  app_atendimento_mobile:
+    image: aiwhatsapp-app_atendimento_mobile:latest
+    build:
+      context: ./mobile-app
+      dockerfile: Dockerfile
+    container_name: whatsapp_app_mobile
+    restart: always
+    depends_on:
+      - api_central
+    ports:
+      - "${MOBILE_APP_PORT:-3800}:80"
+    networks:
+      - default
+
+  # 5. Gateway de Conexão WhatsApp (Baileys Multi-Device) - BLINDADO
+  whatsapp_conexao:
+    image: aiwhatsapp-whatsapp_conexao:latest
+    build:
+      context: ./whatsapp
+      dockerfile: Dockerfile
+    container_name: whatsapp_conexao
+    restart: always
+    environment:
+      TZ: America/Sao_Paulo
+      PORT: 3002
+      BACKEND_WEBHOOK_URL: http://api_central:3001/api/whatsapp/webhook
+      BACKEND_INTERNAL_URL: http://api_central:3001
+      STORAGE_PATH: /app/storage
+      SESSION_PATH: /data/session
+      SYNC_OLD_MESSAGES: "false"
+      SYNC_PERIOD_DAYS: "0"
+    # SEGURANÇA: Porta 3002 NÃO exposta para a rede da fábrica.
+    # Apenas a api_central fala com este serviço internamente pelo Docker.
+    expose:
+      - "3002"
+    volumes:
+      - whatsapp_session:/data/session
+      - ./storage:/app/storage
+    networks:
+      - default
+
+  # 6. IA Multimodal de Imagens, Vídeos, Áudio & OCR (Whisper + OCR) - BLINDADO
+  ia_imagens_video:
+    image: aiwhatsapp-ia_imagens_video:latest
+    build:
+      context: ./ai-media
+      dockerfile: Dockerfile
+    container_name: whatsapp_ia_imagens_video
+    restart: always
+    environment:
+      PORT: 9005
+      WHISPER_MODEL: base
+    # SEGURANÇA: Porta 9005 NÃO exposta para a rede da fábrica.
+    expose:
+      - "9005"
+    volumes:
+      - ./storage:/app/storage
+    networks:
+      - default
+
+  # 7. IA de Texto & Raciocínio LLM Local (Ollama)
+  ia_texto:
+    image: ollama/ollama:latest
+    container_name: whatsapp_ia_texto
+    restart: always
+    ports:
+      - "127.0.0.1:11434:11434" # Restrito a localhost
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - default
+
+volumes:
+  postgres_data:
+  redis_data:
+  whatsapp_session:
+  ollama_data:

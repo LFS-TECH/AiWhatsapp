@@ -1,0 +1,173 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  name          String
+  role          String         @default("ATTENDANT")
+  avatar        String?
+  active        Boolean        @default(true)
+  presenceStatus String        @default("ONLINE")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+model Contact {
+  id            String         @id @default(uuid())
+  phone         String         @unique
+  name          String?
+  isEmployee    Boolean        @default(false)
+  matricula     String?
+  department    String?
+  unit          String?        @default("Linhares")
+  active        Boolean        @default(true)
+  presenceStatus String        @default("ONLINE")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+}
+
+model Conversation {
+  id              String             @id @default(uuid())
+  contactId       String
+  contact         Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status          String             @default("NEW")
+  mode            String             @default("AI_AUTOMATIC")
+  assignedUserId  String?
+  assignedUser    User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  currentFlowId   String?
+  currentFlow     Flow?              @relation(fields: [currentFlowId], references: [id], onDelete: SetNull)
+  currentNodeId   String?
+  priority        String             @default("NORMAL")
+  category        String?
+  flowVariables   String             @default("{}")
+  ticketNumber    String?
+  isSimulated     Boolean            @default(false)
+  startedAt       DateTime           @default(now())
+  lastMessageAt   DateTime           @default(now())
+  closedAt        DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  messages        Message[]
+  notifications   Notification[]
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  externalId     String?
+  direction      String       @default("INCOMING")
+  senderType     String       @default("USER")
+  type           String       @default("TEXT")
+  content        String
+  mediaUrl       String?
+  aiGenerated    Boolean      @default(false)
+  aiModel        String?
+  buttons        String?
+  createdAt      DateTime     @default(now())
+}
+
+model Instruction {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  prompt      String
+  priority    Int      @default(50)
+  enabled     Boolean  @default(true)
+  mandatory   Boolean  @default(false)
+  category    String   @default("GERAL")
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Flow {
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  active        Boolean        @default(true)
+  initialNodeId String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  nodes         FlowNode[]
+  conversations Conversation[]
+}
+
+model FlowNode {
+  id            String   @id @default(uuid())
+  flowId        String
+  flow          Flow     @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  type          String
+  name          String
+  configuration String   @default("{}")
+  positionX     Float    @default(0)
+  positionY     Float    @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Ticket {
+  id             String   @id @default(uuid())
+  number         String   @unique
+  description    String
+  status         String   @default("OPEN")
+  requesterPhone String?
+  requesterName  String?
+  assignedTo     String?  @default("Luis Fernando")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Notification {
+  id             String        @id @default(uuid())
+  recipientId    String?
+  recipient      User?         @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  recipientName  String        @default("Luis Fernando")
+  title          String
+  content        String
+  type           String        @default("SISTEMA")
+  read           Boolean       @default(false)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+}
+
+model KnowledgeDocument {
+  id             String   @id @default(uuid())
+  title          String
+  category       String
+  content        String
+  tags           String?
+  active         Boolean  @default(true)
+  version        Int      @default(1)
+  author         String   @default("TI")
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action        String
+  entity        String
+  entityId      String?
+  previousValue String?
+  newValue      String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+}

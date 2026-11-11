@@ -1,0 +1,96 @@
+# ==============================================================================
+# SEGURANÇA MÁXIMA & PROTEÇÃO DE DADOS (NUNCA SUBIR PARA O REPOSITÓRIO)
+# ==============================================================================
+
+# 1. ARQUIVOS DE AMBIENTE, SENHAS E CHAVES DE API
+.env
+*.env
+*.env.*
+!.env.exemplo
+*.key
+*.pem
+*.pfx
+*.crt
+
+# 2. BANCOS DE DADOS E BACKUPS
+# Bases de dados SQLite, Prisma, Postgres dumps e backups
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.backup
+*.bak
+*.bak*
+dados/
+dados/**
+migracao/dados/
+migracao/dados/**
+teste/dados/
+teste/dados/**
+backups_seguranca/
+backups_seguranca/**
+backup_*.zip
+
+# 3. SESSÕES ATIVAS DO WHATSAPP E TOKENS DE AUTENTICAÇÃO
+whatsapp_session/
+whatsapp_sessions/
+.wwebjs_auth/
+.wwebjs_cache/
+**/whatsapp_session/
+**/whatsapp_session/**
+teste/whatsapp_session/
+teste/whatsapp_session/**
+
+# 4. ARQUIVOS PESADOS (GITHUB NÃO ACEITA ARQUIVOS > 100MB)
+*.tar
+*.tar.gz
+*.zip
+*.7z
+*.rar
+*.iso
+imagens_docker.tar
+migracao/dados/imagens_docker.tar
+
+# 5. DADOS DE USUÁRIOS, MÍDIAS E UPLOADS EM TEMPO DE EXECUÇÃO
+storage/audio/
+storage/audios/
+storage/avatars/
+storage/documents/
+storage/flow_backups/
+storage/images/
+storage/signatures/
+storage/temporary/
+migracao/storage/**
+!migracao/storage/.gitkeep
+teste/storage/**
+!teste/storage/.gitkeep
+
+# 6. EXECUTÁVEIS E INSTALADORES GERADOS (DESKTOP APP)
+desktop_app/*.exe
+desktop_app/*.zip
+desktop_app/bin/
+desktop_app/obj/
+bin/
+obj/
+
+# 7. DEPENDÊNCIAS E CACHE DE SISTEMA
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.next/
+dist/
+
+# 8. SISTEMA OPERACIONAL E LOGS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.log
+logs/
+*.swp
+*.swo

@@ -1,0 +1,77 @@
+# Guia de Publicação no Git e Operação dos Ambientes
+
+Este documento detalha o processo de versionamento Git do projeto **WhatsApp AI** e as boas práticas para publicação segura no GitHub/GitLab sem exceder limites de tamanho de arquivo nem expor dados sensíveis.
+
+---
+
+## 1. Por que o repositório é leve e seguro para o Git?
+
+Muitos projetos Docker falham ao subir para o Git porque acidentalmente incluem:
+- Arquivos `.tar` de imagens (ex: 800 MB).
+- Dumps e backups de bancos (`.sql`).
+- Arquivos de áudio e anexos de conversas reais (`storage/`).
+- Sessões ativas do WhatsApp (`whatsapp_session/`).
+- Arquivos `.env` contendo senhas e tokens reais de produção.
+
+### Medidas Adotadas:
+1. O arquivo `.gitignore` foi rigorosamente configurado para bloquear todos os itens acima.
+2. O código-fonte real (backend compilado, customizações frontend, schemas Prisma e scripts) totaliza **apenas ~25 MB**.
+3. Pastas essenciais de storage possuem arquivos `.gitkeep`, garantindo que a estrutura de diretórios exista ao clonar o repositório em um servidor novo.
+
+---
+
+## 2. Passo a Passo para Enviar o Projeto ao Git (GitHub / GitLab)
+
+Quando você instalar o Git na máquina ou conectar um repositório remoto:
+
+### Passo 1: Inicializar o Repositório Local
+Abra o terminal (PowerShell ou Prompt de Comando) na raiz do projeto (`C:\Users\SRV-APP-IA\Documents\Whatsapp AI`):
+
+```bash
+git init
+```
+
+### Passo 2: Adicionar os Arquivos Higienizados
+```bash
+git add .
+```
+
+*Verifique que nenhum arquivo `.tar`, `.sql` ou `.env` foi incluído executando:*
+```bash
+git status
+```
+
+### Passo 3: Criar o Primeiro Commit
+```bash
+git commit -m "feat: initial commit - whatsapp ai com arquitetura dupla teste/prod e instalador automatico"
+```
+
+### Passo 4: Conectar ao seu Repositório Remoto (ex: GitHub)
+Crie um repositório vazio no GitHub (sem README nem .gitignore, pois já temos ambos prontos) e execute:
+
+```bash
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/whatsapp-ai.git
+git push -u origin main
+```
+
+---
+
+## 3. Como Inicializar um Servidor Novo a Partir do Git
+
+Quando você clonar este repositório em outro servidor:
+```bash
+git clone https://github.com/SEU_USUARIO/whatsapp-ai.git
+cd whatsapp-ai
+```
+
+Basta dar **dois cliques** em:
+```
+Instalar_Servidor_WhatsApp_AI.bat
+```
+O script interativo `setup_inicial.ps1` cuidará de:
+1. Verificar os pré-requisitos do Docker.
+2. Criar os arquivos `.env` com novas senhas criptográficas seguras.
+3. Subir todos os contêineres necessários.
+4. Aplicar o schema do banco de dados via Prisma.
+5. Injetar o usuário Administrador com hash seguro bcrypt.

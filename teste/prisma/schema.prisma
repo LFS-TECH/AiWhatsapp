@@ -1,0 +1,356 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  ATTENDANT
+}
+
+enum ConversationStatus {
+  NEW
+  IDENTIFICATION
+  WAITING_USER
+  AI_ACTIVE
+  WAITING_TICKET
+  TICKET_INFORMED
+  WAITING_HUMAN
+  HUMAN_ACTIVE
+  PAUSED
+  RESOLVED
+  FINISHED
+  EXTERNAL
+  NO_RESPONSE
+  CANCELLED
+}
+
+enum ConversationMode {
+  AI_AUTOMATIC
+  AI_COPILOT
+  MANUAL
+}
+
+enum Direction {
+  INCOMING
+  OUTGOING
+}
+
+enum SenderType {
+  USER
+  AI
+  ATTENDANT
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  AUDIO
+  IMAGE
+  VIDEO
+  DOCUMENT
+  BUTTON
+  SYSTEM
+  CONTACT
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  name          String
+  role          Role           @default(ATTENDANT)
+  avatar           String?
+  signatureCardUrl String?
+  department       String?        @default("TI / Suporte")
+  phone         String?
+  active        Boolean        @default(true)
+  mustChangePassword Boolean   @default(false)
+  presenceStatus String        @default("ONLINE")
+  presenceMessage String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+  messages      Message[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+enum ContactStatus {
+  PENDING
+  ACTIVE
+  IGNORED
+}
+
+model Contact {
+  id            String         @id @default(uuid())
+  phone         String         @unique
+  whatsappId    String?
+  name          String?
+  isEmployee    Boolean        @default(false)
+  matricula     String?
+  department    String?
+  departments   String?        @default("[]") // JSON Array de setores vinculados ex: ["TI", "Financeiro"]
+  unit          String?
+  status        ContactStatus  @default(ACTIVE)
+  active             Boolean        @default(true)
+  allowKnowledgeBase Boolean        @default(false)
+  isIgnored          Boolean        @default(false)
+  isDeleted          Boolean        @default(false)
+  isSimulated        Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  conversations      Conversation[]
+  protocols          Protocol[]
+}
+
+model Conversation {
+  id                    String             @id @default(uuid())
+  contactId             String
+  contact               Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status                ConversationStatus @default(NEW)
+  mode                  ConversationMode   @default(AI_AUTOMATIC)
+  assignedUserId        String?
+  assignedUser          User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  currentFlowId         String?
+  currentFlow           Flow?              @relation(fields: [currentFlowId], references: [id], onDelete: SetNull)
+  currentNodeId         String?
+  currentProtocolNumber String?
+  priority              String             @default("NORMAL")
+  category              String?
+  flowVariables         String             @default("{}") // Armazena variáveis em JSON string
+  ticketNumber          String?
+  rating                Int?               // Avaliação CSAT (1 a 5 estrelas)
+  feedbackReason        String?            // Justificativa do feedback do colaborador
+  satisfactionSurveyStatus String?         @default("NONE") // NONE, PENDING_RATING, PENDING_REASON, COMPLETED, EXPIRED
+  isSimulated           Boolean            @default(false)
+  startedAt             DateTime           @default(now())
+  lastMessageAt         DateTime           @default(now())
+  closedAt              DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  messages              Message[]
+  notifications         Notification[]
+  protocols             Protocol[]
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  externalId     String?
+  direction      Direction    @default(INCOMING)
+  senderType     SenderType   @default(USER)
+  senderName     String?      // Nome legível de quem enviou (ex: "Carlos Silva", "IA Central TI", "Sistema")
+  userId         String?      // Vínculo com o atendente que enviou a mensagem manual
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type           MessageType  @default(TEXT)
+  content        String
+  mediaUrl       String?
+  mediaName      String?
+  aiGenerated    Boolean      @default(false)
+  aiModel        String?
+  buttons        String?      // JSON de botões interativos
+  contactCard    String?      // JSON com dados do contato de suporte { name, phone, organization, role }
+  createdAt      DateTime     @default(now())
+}
+
+model Instruction {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  prompt      String
+  priority    Int      @default(50) // 100=Crítica, 90=Muito Alta, 70=Alta, 50=Normal, etc.
+  enabled     Boolean  @default(true)
+  mandatory   Boolean  @default(false)
+  category    String   @default("GERAL")
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Flow {
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  active        Boolean        @default(true)
+  isPriority    Boolean        @default(false) // Indica se é o fluxo prioritário (ex: Modo Férias / Ausência)
+  priorityLevel Int            @default(1) // Grau de Prioridade: 1=Triagem Inicial, 2=Especializado, 3=Atendimento Humano, 4=Plantão, 5=Férias
+  initialNodeId String?
+  smartParameters String?      @default("{}") // Parâmetros inteligentes específicos deste fluxo (JSON string)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  nodes         FlowNode[]
+  conversations Conversation[]
+}
+
+model FlowNode {
+  id            String   @id @default(uuid())
+  flowId        String
+  flow          Flow     @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  type          String   // START, MESSAGE, QUESTION, BUTTON, CONDITION, AI, TOOL, WAIT, NOTIFICATION, TRANSFER, UPDATE_STATUS, END
+  name          String
+  configuration String   @default("{}") // Configurações do nó em JSON
+  positionX     Float    @default(0)
+  positionY     Float    @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Ticket {
+  id             String   @id @default(uuid())
+  number         String   @unique
+  description    String
+  status         String   @default("OPEN")
+  requesterPhone String?
+  requesterName  String?
+  assignedTo     String?  @default("Luis Fernando")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Notification {
+  id             String        @id @default(uuid())
+  recipientId    String?
+  recipient      User?         @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  recipientName  String        @default("Luis Fernando")
+  title          String
+  content        String
+  type           String        @default("SISTEMA")
+  read           Boolean       @default(false)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+}
+
+model KnowledgeDocument {
+  id             String   @id @default(uuid())
+  title          String
+  category       String
+  content        String
+  quickSummary   String?  // Resposta rápida / síntese direta em tópicos para a IA responder de forma concisa e direta
+  tags           String?
+  accessLevel    String   @default("INTERNAL") // INTERNAL (somente colaboradores) ou PUBLIC (público geral)
+  active         Boolean  @default(true)
+  version        Int      @default(1)
+  author         String   @default("TI")
+  createdById    String?
+  createdByName  String?  @default("Administrador TI")
+  updatedById    String?
+  updatedByName  String?  @default("Administrador TI")
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?  // VIDEO, PDF, IMAGE, DOCUMENT
+  attachedContacts      String?  // JSON com lista de contatos vinculados [{id, name, phone, department, role}]
+  aiBehaviorPrompt      String?  // Instruções de comportamento para a IA ao aplicar este conhecimento
+  hasSchedule           Boolean  @default(false)
+  scheduleDays          String?  // Dias da semana permitidos (ex: "[1,2,3,4,5]" ou "2")
+  scheduleStartTime     String?  // Horário início (ex: "06:00")
+  scheduleEndTime       String?  // Horário término (ex: "09:30")
+  scheduleTimezone      String?  @default("America/Sao_Paulo")
+  outOfScheduleBehavior String?  @default("DIAGNOSTIC_OUTSIDE") // DIAGNOSTIC_OUTSIDE, HIDE, ALWAYS_ALLOW
+  outOfScheduleContent  String?  // Diagnóstico alternativo fora da janela
+  attachedButtons       String?  // JSON com botões customizados do artigo [{text, value}]
+  isGlobalDepartment    Boolean  @default(true) // Se true, todos os setores internos acessam
+  targetDepartments     String?  @default("[]") // JSON Array de setores permitidos ex: ["Financeiro", "Fiscal"]
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  versions              KnowledgeDocumentVersion[]
+}
+
+model KnowledgeDocumentVersion {
+  id                    String            @id @default(uuid())
+  documentId            String
+  document              KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version               Int
+  title                 String
+  category              String
+  content               String
+  quickSummary          String?
+  tags                  String?
+  accessLevel           String
+  attachmentUrl         String?
+  attachmentName        String?
+  attachmentType        String?
+  attachedContacts      String?
+  aiBehaviorPrompt      String?
+  hasSchedule           Boolean           @default(false)
+  scheduleDays          String?
+  scheduleStartTime     String?
+  scheduleEndTime       String?
+  scheduleTimezone      String?           @default("America/Sao_Paulo")
+  outOfScheduleBehavior String?           @default("DIAGNOSTIC_OUTSIDE")
+  outOfScheduleContent  String?
+  attachedButtons       String?
+  isGlobalDepartment    Boolean           @default(true)
+  targetDepartments     String?           @default("[]")
+  savedById             String?
+  savedByName           String?
+  changeLog             String?
+  createdAt             DateTime          @default(now())
+
+  @@index([documentId])
+}
+
+model DepartmentCatalog {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  colorBadge  String?  @default("#3b82f6")
+  active      Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model KnowledgeCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  colorBadge  String?  @default("#6366f1")
+  icon        String?  @default("Folder")
+  active      Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action        String
+  entity        String
+  entityId      String?
+  previousValue String?
+  newValue      String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+}
+
+model Protocol {
+  id              String       @id @default(uuid())
+  number          String       @unique
+  contactId       String
+  contact         Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  conversationId  String?
+  conversation    Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  status          String       @default("OPEN") // OPEN, FINISHED, TRANSFERRED_HUMAN, EXPIRED_INACTIVITY
+  ticketNumber    String?
+  problemSummary  String?
+  flowVariables   String?      @default("{}")
+  rating          Int?         // Avaliação CSAT de 1 a 5 estrelas
+  feedbackReason  String?      // Motivo ou justificativa da avaliação do colaborador
+  aiSummary       String?      // Resumo executivo completo do atendimento gerado via IA
+  transcript      String?      // Transcrição integral da conversa
+  isSimulated     Boolean      @default(false)
+  startedAt       DateTime     @default(now())
+  closedAt        DateTime?
+  durationSeconds Int?
+  closedBy        String?      @default("IA")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
