@@ -9,10 +9,27 @@
 ![Redis 7](https://img.shields.io/badge/Redis%207-DC382D?style=for-the-badge&logo=redis&logoColor=white)
 ![Ollama](https://img.shields.io/badge/Ollama%20LLM-000000?style=for-the-badge&logo=ollama&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Zero N8N](https://img.shields.io/badge/Fluxos_Nativos-100%25_Sem_N8N-blueviolet?style=for-the-badge)
+![Foco TI](https://img.shields.io/badge/Suporte_TI-RAG_Parametrizado-success?style=for-the-badge)
 
-**Central Corporativa de Atendimento Omnichannel com Inteligência Artificial Autônoma, Transcrição Whisper, OCR e Arquitetura Dupla de Ambientes (Produção & Teste Isolados).**
+**Central Corporativa de Atendimento Omnichannel projetada para Suporte de TI e Operações Fabris.**  
+*Equipada com Inteligência Artificial Autônoma, Base de Conhecimento RAG Parametrizada, Transcrição Whisper, OCR e Arquitetura Dupla de Ambientes (Produção & Teste Isolados) — **tudo em uma única plataforma, sem necessidade de N8N**.*
+
+> 🚀 **Simulador & Demonstração Interativa**: Abra o arquivo [`docs/demonstracao_interativa.html`](docs/demonstracao_interativa.html) em qualquer navegador moderno para ver o sistema em funcionamento com animações de chat de TI, motor de fluxos, transições de sidebar e alternância de temas e provedores!
 
 </div>
+
+---
+
+## 🎯 Pilares da Plataforma
+
+| Pilar | Descrição Técnica | Benefício Corporativo |
+| :--- | :--- | :--- |
+| **🛠️ Foco em Suporte de TI** | Triagem imediata por Matrícula, Setor e Unidade com abertura de chamado/protocolo numerado e consulta RAG a manuais técnicos. | Resolução de incidentes recorrentes (VPN, AD, SAP) no primeiro contato sem sobrecarregar a equipe técnica. |
+| **⚡ 100% Sem N8N** | Motor de fluxos visual e orquestrador de mensagens executados nativamente em Node.js com WebSockets e PostgreSQL. | Sem dependência de plataformas no-code externas, sem lentidão de webhooks e menor consumo de recursos no servidor. |
+| **📚 RAG Parametrizado** | Ingestão e vetorização de documentos internos (PDFs, DOCX, Manuais de Procedimento Operacional). | A IA responde estritamente conforme as diretrizes da empresa, eliminando alucinações. |
+| **🔄 Duplo Provedor WhatsApp** | Suporte unificado tanto para **Baileys (Multi-Device via QR Code)** quanto para **Meta Cloud API Oficial**. | Flexibilidade total: do chip operacional da fábrica à linha oficial com selo corporativo verificado. |
+| **🛡️ Isolamento Prod & Teste** | Ambientes de produção (portas 80/443) e teste (porta 8080) totalmente desacoplados no mesmo host. | Evolução contínua e testes seguros com script de deploy em 1 clique (`PUBLICAR_TESTE_EM_PRODUCAO.bat`). |
 
 ---
 

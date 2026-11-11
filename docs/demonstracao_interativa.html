@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp AI - Demonstração Interativa & Showcase de TI</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.3; transform: scale(0.98); }
+      50% { opacity: 0.9; transform: scale(1.02); }
+    }
+    @keyframes typingDot {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-6px); }
+    }
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .typing-dot:nth-child(1) { animation: typingDot 1.4s infinite 0.1s; }
+    .typing-dot:nth-child(2) { animation: typingDot 1.4s infinite 0.25s; }
+    .typing-dot:nth-child(3) { animation: typingDot 1.4s infinite 0.4s; }
+    .flow-line {
+      stroke-dasharray: 6;
+      animation: flowPulse 1.2s linear infinite;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-2 sm:p-4 select-none">
+
+  <!-- Container Principal -->
+  <div id="appContainer" class="bg-slate-950 text-slate-100 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-w-5xl mx-auto transition-colors duration-500">
+    
+    <!-- Top Header Bar com Controles Globais -->
+    <div class="bg-slate-900/90 border-b border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold shadow-md shadow-emerald-500/10">
+          🤖
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm sm:text-base tracking-tight text-white" id="brandTitle">Central WhatsApp IA</span>
+            <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">TI Enterprise</span>
+            <span class="px-2 py-0.5 text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full">100% Sem N8N</span>
+          </div>
+          <p class="text-xs text-slate-400">Atendimento Inteligente &amp; RAG Parametrizado para Suporte Corporativo</p>
+        </div>
+      </div>
+
+      <!-- Controles de Simulação: Tema e Provedor -->
+      <div class="flex items-center gap-2">
+        <!-- Toggle Tema Dark/Light -->
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition-all cursor-pointer shadow-sm">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel" class="hidden sm:inline font-medium">Modo Escuro</span>
+        </button>
+
+        <!-- Toggle Provedor WhatsApp -->
+        <div class="flex items-center bg-slate-800/80 p-1 rounded-lg border border-slate-700 text-xs">
+          <button id="btnBaileys" onclick="setProvider('BAILEYS')" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold transition-all">
+            Baileys (QR Code)
+          </button>
+          <button id="btnMeta" onclick="setProvider('META')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-medium transition-all">
+            Meta Cloud Oficial
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegação de Módulos (Tabs) -->
+    <div class="bg-slate-900/60 border-b border-slate-800 px-4 flex items-center gap-2 overflow-x-auto text-xs py-2">
+      <button onclick="switchTab('chat')" id="tabBtn-chat" class="tab-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold flex items-center gap-1.5 transition-all">
+        <span>💬</span> Atendimento TI com IA &amp; RAG
+      </button>
+      <button onclick="switchTab('flows')" id="tabBtn-flows" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+        <span>⚡</span> Motor de Fluxos (Sem N8N)
+      </button>
+      <button onclick="switchTab('sidebar')" id="tabBtn-sidebar" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+        <span>📐</span> Sidebar Animada
+      </button>
+      <button onclick="switchTab('gateway')" id="tabBtn-gateway" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+        <span>🔗</span> Conectores WhatsApp
+      </button>
+    </div>
+
+    <!-- ÁREA 1: SIMULAÇÃO DE ATENDIMENTO DE TI (CHAT + RAG) -->
+    <div id="tabContent-chat" class="tab-content p-4 sm:p-6 block">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Celular do Colaborador (WhatsApp) -->
+        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col h-[520px]">
+          <!-- Topo do Chat WhatsApp -->
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="relative">
+              <div class="h-10 w-10 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-sm">
+                TI
+              </div>
+              <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-sm text-white truncate">Central de Suporte TI</h4>
+              <p class="text-[11px] text-emerald-400 flex items-center gap-1">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span> IA Autônoma Online
+              </p>
+            </div>
+            <span class="text-[10px] text-slate-500">Hoje</span>
+          </div>
+
+          <!-- Mensagens Dinâmicas -->
+          <div id="chatMessages" class="flex-1 overflow-y-auto custom-scroll py-3 space-y-3">
+            <!-- Balões serão injetados pelo JS dinamicamente -->
+          </div>
+
+          <!-- Indicador de Digitação -->
+          <div id="typingIndicator" class="hidden py-1.5 px-3 bg-slate-800/80 rounded-full w-20 flex items-center gap-1 mb-2">
+            <div class="h-2 w-2 rounded-full bg-emerald-400 typing-dot"></div>
+            <div class="h-2 w-2 rounded-full bg-emerald-400 typing-dot"></div>
+            <div class="h-2 w-2 rounded-full bg-emerald-400 typing-dot"></div>
+          </div>
+
+          <!-- Barra de Envio Interativa -->
+          <div class="pt-2 border-t border-slate-800 flex items-center gap-2">
+            <input type="text" id="userCustomInput" placeholder="Ex: VPN não conecta ou resetar senha..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-emerald-500">
+            <button onclick="sendUserMessage()" class="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-all">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            </button>
+            <button onclick="restartDemoChat()" title="Reiniciar Diálogo de Teste" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Painel do Operador de TI / Diagnóstico RAG em Tempo Real -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Card de RAG e Parâmetros -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-sm text-emerald-400 flex items-center gap-2">
+                <span>📚</span> Base de Conhecimento RAG de TI (Parametrizada)
+              </h4>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
+                Documentos Ativos: 42
+              </span>
+            </div>
+            
+            <p class="text-xs text-slate-300 leading-relaxed mb-3">
+              A IA não alucina: ela pesquisa instantaneamente nos manuais cadastrados pela equipe de TI (PDFs de VPN Fortinet, Políticas de Senha do AD, SAP e GLPI).
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60 flex items-start gap-2">
+                <span class="text-emerald-400 mt-0.5">📄</span>
+                <div>
+                  <div class="font-semibold text-white">Manual_VPN_Fortinet_v3.pdf</div>
+                  <div class="text-[11px] text-slate-400">Indexado • Relevância 98%</div>
+                </div>
+              </div>
+              <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60 flex items-start gap-2">
+                <span class="text-emerald-400 mt-0.5">📄</span>
+                <div>
+                  <div class="font-semibold text-white">Politica_Senha_AD_Fabril.docx</div>
+                  <div class="text-[11px] text-slate-400">Indexado • Relevância 95%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Operacional do Chamado / Protocolo -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <h4 class="font-bold text-sm text-white mb-3 flex items-center gap-2">
+              <span>🎫</span> Protocolo e Metadados do Atendimento
+            </h4>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs text-slate-300">
+              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Protocolo</div>
+                <div class="font-mono font-bold text-emerald-400" id="liveProtocol">#TI-2026-98412</div>
+              </div>
+              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Colaborador</div>
+                <div class="font-bold text-white">Carlos Mendes</div>
+              </div>
+              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Matrícula / Setor</div>
+                <div class="font-semibold text-white">40912 • Produção</div>
+              </div>
+              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Status</div>
+                <div class="font-bold text-emerald-400 flex items-center gap-1.5" id="liveStatus">
+                  <span class="h-2 w-2 rounded-full bg-emerald-400"></span> IA Ativa
+                </div>
+              </div>
+            </div>
+
+            <!-- Destaque "Sem N8N" -->
+            <div class="mt-4 p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl text-xs text-indigo-200 flex items-center gap-3">
+              <div class="h-8 w-8 rounded-lg bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold shrink-0">
+                🚀
+              </div>
+              <div>
+                <span class="font-bold text-white">Tudo em Uma Única Plataforma (Zero N8N):</span>
+                Triagem, extração de intenção, transcrição de áudio Whisper, busca semântica em manuais e abertura de chamados rodam 100% no servidor local em Node.js e Docker.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ÁREA 2: MOTOR DE FLUXOS VISUAL (SUBSTITUTO DO N8N) -->
+    <div id="tabContent-flows" class="tab-content p-4 sm:p-6 hidden">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <span>⚡</span> Orquestrador de Fluxos Integrado (Nativo)
+            </h3>
+            <p class="text-xs text-slate-400">Sem necessidade de instalar n8n, Typebot ou ferramentas externas pesadas.</p>
+          </div>
+          <button onclick="animateFlowExecution()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20">
+            <span>▶</span> Simular Execução de Fluxo de TI
+          </button>
+        </div>
+
+        <!-- Canvas do Fluxo Interativo -->
+        <div class="relative bg-slate-950/80 border border-slate-800 rounded-xl p-6 min-h-[360px] flex flex-col md:flex-row items-center justify-between gap-4 overflow-hidden">
+          
+          <!-- Bloco 1: Gatilho WhatsApp -->
+          <div id="flowNode1" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">1. Gatilho</span>
+              <span class="text-xs">📱</span>
+            </div>
+            <div class="font-bold text-xs text-white">Mensagem Recebida</div>
+            <div class="text-[11px] text-slate-400 mt-1">Texto, Áudio ou Imagem do Colaborador</div>
+          </div>
+
+          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+
+          <!-- Bloco 2: Validação & Matrícula -->
+          <div id="flowNode2" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">2. Triagem</span>
+              <span class="text-xs">🔍</span>
+            </div>
+            <div class="font-bold text-xs text-white">Identificação Fabril</div>
+            <div class="text-[11px] text-slate-400 mt-1">Busca Matrícula &amp; Setor no PostgreSQL</div>
+          </div>
+
+          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+
+          <!-- Bloco 3: RAG & Raciocínio IA -->
+          <div id="flowNode3" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider">3. Inteligência</span>
+              <span class="text-xs">🧠</span>
+            </div>
+            <div class="font-bold text-xs text-white">Consulta RAG &amp; LLM</div>
+            <div class="text-[11px] text-slate-400 mt-1">Ollama pesquisa Manuais de TI</div>
+          </div>
+
+          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+
+          <!-- Bloco 4: Resolução / Transbordo -->
+          <div id="flowNode4" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">4. Ação Final</span>
+              <span class="text-xs">🎫</span>
+            </div>
+            <div class="font-bold text-xs text-white">Protocolo &amp; Atendente</div>
+            <div class="text-[11px] text-slate-400 mt-1">Resposta Automática ou Transbordo N2</div>
+          </div>
+
+        </div>
+
+        <div class="mt-4 text-xs text-slate-400 text-center">
+          💡 Os fluxos são salvos nativamente no banco de dados e executados sem latência de rede entre aplicações separadas.
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREA 3: SIDEBAR RETRÁTIL ANIMADA -->
+    <div id="tabContent-sidebar" class="tab-content p-4 sm:p-6 hidden">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-base text-white">📐 Sidebar com Transição Suave (Next.js 14)</h3>
+            <p class="text-xs text-slate-400">Alterne entre o modo expandido (260px) e compacto (72px) idêntico ao painel oficial.</p>
+          </div>
+          <button onclick="toggleDemoSidebar()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs flex items-center gap-1.5 transition-all">
+            <span>⇄</span> Expandir / Recolher Sidebar
+          </button>
+        </div>
+
+        <!-- Demonstração Visual da Sidebar -->
+        <div class="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden h-[360px]">
+          <!-- Sidebar Animada -->
+          <div id="demoSidebar" class="w-[240px] bg-slate-900 border-r border-slate-800 transition-all duration-300 ease-in-out p-3 flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 mb-3">
+                <div class="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold shrink-0">W</div>
+                <div class="sidebar-text font-bold text-xs text-white truncate">Central WhatsApp IA</div>
+              </div>
+
+              <!-- Itens da Sidebar -->
+              <div class="flex items-center gap-3 p-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs cursor-pointer">
+                <span class="text-sm">💬</span>
+                <span class="sidebar-text truncate">Atendimento (Chat)</span>
+              </div>
+              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-sm">🎫</span>
+                <span class="sidebar-text truncate">Protocolos &amp; Histórico</span>
+              </div>
+              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-sm">📚</span>
+                <span class="sidebar-text truncate">Base de Conhecimento</span>
+              </div>
+              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-sm">⚡</span>
+                <span class="sidebar-text truncate">Motor de Fluxos</span>
+              </div>
+              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-sm">⚙️</span>
+                <span class="sidebar-text truncate">Configurações</span>
+              </div>
+            </div>
+
+            <!-- Perfil do Usuário na Sidebar -->
+            <div class="flex items-center gap-3 p-2 border-t border-slate-800">
+              <div class="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white shrink-0">ADM</div>
+              <div class="sidebar-text min-w-0">
+                <div class="font-bold text-xs text-white truncate">Admin TI</div>
+                <div class="text-[10px] text-emerald-400">Online</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conteúdo da Direita -->
+          <div class="flex-1 p-5 flex flex-col justify-center items-center text-center">
+            <div class="h-16 w-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-2xl mb-3">
+              🖥️
+            </div>
+            <h4 class="font-bold text-sm text-white">Visualização em Tempo Real</h4>
+            <p class="text-xs text-slate-400 max-w-sm mt-1">
+              A barra lateral adapta automaticamente ícones e títulos sem quebrar o layout da tela de atendimento de suporte.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREA 4: CONECTORES WHATSAPP (BAILEYS VS META CLOUD) -->
+    <div id="tabContent-gateway" class="tab-content p-4 sm:p-6 hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        <!-- Provedor 1: Baileys Multi-Device -->
+        <div id="cardBaileys" class="bg-slate-900/90 border-2 border-emerald-500 rounded-2xl p-5 shadow-xl transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-bold text-sm text-emerald-400 flex items-center gap-2">
+              <span>📱</span> Gateway Baileys (Multi-Device)
+            </h4>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Plug &amp; Play
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 mb-4">
+            Conexão instantânea via QR Code direto de qualquer celular ou chip de teste/fábrica. Sem taxas por mensagem.
+          </p>
+
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center flex flex-col items-center">
+            <div class="h-28 w-28 bg-white p-2 rounded-lg shadow-inner flex items-center justify-center text-slate-900 font-mono text-[9px] relative overflow-hidden">
+              <div class="grid grid-cols-4 gap-1 w-full h-full opacity-80">
+                <div class="bg-black rounded-sm"></div><div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div>
+                <div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div><div></div>
+                <div></div><div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div>
+                <div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div><div class="bg-black rounded-sm"></div>
+              </div>
+            </div>
+            <div class="mt-2 text-xs font-semibold text-emerald-400">Sessão Conectada (Online)</div>
+            <div class="text-[11px] text-slate-400">Porta interna :3002 isolada</div>
+          </div>
+        </div>
+
+        <!-- Provedor 2: Meta Cloud API Oficial -->
+        <div id="cardMeta" class="bg-slate-900/90 border-2 border-slate-800 rounded-2xl p-5 shadow-xl transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-bold text-sm text-blue-400 flex items-center gap-2">
+              <span>🌐</span> Meta Cloud API Oficial
+            </h4>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+              Oficial Meta WABA
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 mb-4">
+            Para linhas oficiais corporativas de alto tráfego com selo de verificação verde e garantia oficial da Meta.
+          </p>
+
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-800/80">
+              <span class="text-slate-400">Webhook Status:</span>
+              <span class="font-bold text-emerald-400">Verificado (200 OK)</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-800/80">
+              <span class="text-slate-400">Número Homologado:</span>
+              <span class="font-mono text-white">+55 63 3222-XXXX</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span class="text-slate-400">Troca via .env:</span>
+              <span class="font-bold text-blue-300">WHATSAPP_PROVIDER=META_CLOUD</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Rodapé Informativo com Status -->
+    <div class="bg-slate-900 border-t border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Produção: <strong>Porta 80/443</strong> | Teste: <strong>Porta 8080</strong></span>
+      </div>
+      <div>
+        <span>Deploy com 1 Clique: <code class="text-emerald-400 bg-slate-800 px-1.5 py-0.5 rounded">PUBLICAR_TESTE_EM_PRODUCAO.bat</code></span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- DIÁLOGO FICTÍCIO DE SUPORTE DE TI ---
+    const demoMessages = [
+      { sender: 'user', time: '14:20', text: 'Boa tarde! Não estou conseguindo conectar na VPN da fábrica e minha senha do SAP/AD bloqueou. Matrícula: 40912.' },
+      { sender: 'bot', time: '14:20', text: 'Olá Carlos Mendes (Setor: Produção)! Identifiquei sua matrícula 40912.\n\nGeramos seu Protocolo de Atendimento: #TI-2026-98412.\n\nConsultando a Base de Conhecimento de TI da Fábrica...' },
+      { sender: 'bot', time: '14:21', text: '📌 Resumo RAG (Manual_VPN_Fortinet_v3.pdf):\n1. Sua senha do Active Directory (AD) expira a cada 90 dias.\n2. Para desbloquear o AD e VPN, acesse o link da rede interna: http://portal-ti.fabrica/reset-senha\n3. Caso prefira suporte humano direto, estou direcionando para o Plantão de TI da fábrica.' },
+      { sender: 'user', time: '14:21', text: 'Perfeito! Consegui desbloquear pelo link. Obrigado!' },
+      { sender: 'bot', time: '14:22', text: 'Excelente! Protocolo #TI-2026-98412 encerrado com sucesso. Tenha um ótimo turno!' }
+    ];
+
+    let currentMsgIndex = 0;
+    let chatTimer = null;
+
+    function renderChatMessage(msg) {
+      const chatBox = document.getElementById('chatMessages');
+      const isUser = msg.sender === 'user';
+
+      const div = document.createElement('div');
+      div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} animate-fadeIn`;
+
+      div.innerHTML = `
+        <div class="max-w-[85%] rounded-2xl p-3 text-xs shadow-md ${
+          isUser 
+            ? 'bg-emerald-600 text-white rounded-tr-none' 
+            : 'bg-slate-800 border border-slate-700 text-slate-100 rounded-tl-none'
+        }">
+          <div class="whitespace-pre-line leading-relaxed">${msg.text}</div>
+          <div class="text-[10px] mt-1 text-right ${isUser ? 'text-emerald-200' : 'text-slate-400'}">${msg.time}</div>
+        </div>
+      `;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function runChatStep() {
+      if (currentMsgIndex >= demoMessages.length) return;
+
+      const indicator = document.getElementById('typingIndicator');
+      const nextMsg = demoMessages[currentMsgIndex];
+
+      if (nextMsg.sender === 'bot') {
+        indicator.classList.remove('hidden');
+        setTimeout(() => {
+          indicator.classList.add('hidden');
+          renderChatMessage(nextMsg);
+          currentMsgIndex++;
+          chatTimer = setTimeout(runChatStep, 2200);
+        }, 1200);
+      } else {
+        renderChatMessage(nextMsg);
+        currentMsgIndex++;
+        chatTimer = setTimeout(runChatStep, 1500);
+      }
+    }
+
+    function restartDemoChat() {
+      clearTimeout(chatTimer);
+      document.getElementById('chatMessages').innerHTML = '';
+      currentMsgIndex = 0;
+      runChatStep();
+    }
+
+    function sendUserMessage() {
+      const input = document.getElementById('userCustomInput');
+      const val = input.value.trim();
+      if (!val) return;
+
+      renderChatMessage({ sender: 'user', time: 'Agora', text: val });
+      input.value = '';
+
+      const indicator = document.getElementById('typingIndicator');
+      indicator.classList.remove('hidden');
+
+      setTimeout(() => {
+        indicator.classList.add('hidden');
+        renderChatMessage({
+          sender: 'bot',
+          time: 'Agora',
+          text: `🤖 [Suporte TI Automático]\nMensagem processada pela IA local (sem n8n).\nConsulta à base de conhecimento realizada com sucesso sobre: "${val}". Protocolo atualizado.`
+        });
+      }, 1400);
+    }
+
+    // --- CONTROLE DE ABAS ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-600', 'text-white', 'font-semibold');
+        btn.classList.add('text-slate-400');
+      });
+
+      const target = document.getElementById('tabContent-' + tabId);
+      if (target) target.classList.remove('hidden');
+
+      const btn = document.getElementById('tabBtn-' + tabId);
+      if (btn) {
+        btn.classList.add('bg-emerald-600', 'text-white', 'font-semibold');
+        btn.classList.remove('text-slate-400');
+      }
+    }
+
+    // --- ANIMAÇÃO DE FLUXO (SEM N8N) ---
+    function animateFlowExecution() {
+      const nodes = [
+        document.getElementById('flowNode1'),
+        document.getElementById('flowNode2'),
+        document.getElementById('flowNode3'),
+        document.getElementById('flowNode4')
+      ];
+
+      nodes.forEach(n => n.classList.remove('border-emerald-400', 'bg-emerald-950/60', 'scale-105'));
+
+      let step = 0;
+      const interval = setInterval(() => {
+        if (step > 0) {
+          nodes[step - 1].classList.remove('border-emerald-400', 'bg-emerald-950/60', 'scale-105');
+          nodes[step - 1].classList.add('border-emerald-500/40');
+        }
+        if (step < nodes.length) {
+          nodes[step].classList.add('border-emerald-400', 'bg-emerald-950/60', 'scale-105');
+          step++;
+        } else {
+          clearInterval(interval);
+        }
+      }, 700);
+    }
+
+    // --- SIDEBAR RETRÁTIL ANIMADA ---
+    let sidebarExpanded = true;
+    function toggleDemoSidebar() {
+      const sb = document.getElementById('demoSidebar');
+      const texts = document.querySelectorAll('.sidebar-text');
+
+      sidebarExpanded = !sidebarExpanded;
+      if (sidebarExpanded) {
+        sb.classList.remove('w-[72px]');
+        sb.classList.add('w-[240px]');
+        texts.forEach(t => t.classList.remove('hidden'));
+      } else {
+        sb.classList.remove('w-[240px]');
+        sb.classList.add('w-[72px]');
+        texts.forEach(t => t.classList.add('hidden'));
+      }
+    }
+
+    // --- TEMA DARK / LIGHT INTERATIVO ---
+    let isDark = true;
+    function toggleTheme() {
+      isDark = !isDark;
+      const app = document.getElementById('appContainer');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+
+      if (!isDark) {
+        app.classList.remove('bg-slate-950', 'text-slate-100', 'border-slate-800');
+        app.classList.add('bg-slate-50', 'text-slate-900', 'border-slate-300');
+        icon.textContent = '☀️';
+        label.textContent = 'Modo Claro';
+      } else {
+        app.classList.remove('bg-slate-50', 'text-slate-900', 'border-slate-300');
+        app.classList.add('bg-slate-950', 'text-slate-100', 'border-slate-800');
+        icon.textContent = '🌙';
+        label.textContent = 'Modo Escuro';
+      }
+    }
+
+    // --- PROVEDORES WHATSAPP (BAILEYS VS META) ---
+    function setProvider(prov) {
+      const cardB = document.getElementById('cardBaileys');
+      const cardM = document.getElementById('cardMeta');
+      const btnB = document.getElementById('btnBaileys');
+      const btnM = document.getElementById('btnMeta');
+
+      if (prov === 'BAILEYS') {
+        cardB.classList.add('border-emerald-500');
+        cardB.classList.remove('border-slate-800');
+        cardM.classList.remove('border-blue-500');
+        cardM.classList.add('border-slate-800');
+
+        btnB.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold transition-all';
+        btnM.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-medium transition-all';
+      } else {
+        cardM.classList.add('border-blue-500');
+        cardM.classList.remove('border-slate-800');
+        cardB.classList.remove('border-emerald-500');
+        cardB.classList.add('border-slate-800');
+
+        btnM.className = 'px-2.5 py-1 rounded-md bg-blue-600 text-white font-semibold transition-all';
+        btnB.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-medium transition-all';
+      }
+    }
+
+    // Iniciar diálogo automático ao carregar
+    window.addEventListener('DOMContentLoaded', () => {
+      restartDemoChat();
+    });
+  </script>
+</body>
+</html>
