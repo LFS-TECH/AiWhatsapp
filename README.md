@@ -1,90 +1,313 @@
-# WhatsApp AI - Plataforma Corporativa de Atendimento Inteligente
+# 🤖 WhatsApp AI - Plataforma Corporativa de Atendimento Inteligente
 
-Sistema corporativo completo de atendimento omnichannel via WhatsApp com Inteligência Artificial autônoma (Ollama LLM local), transcrição de áudio e leitura de imagens (Whisper / OCR), roteamento dinâmico de conversas, protocolos, kanban de chamados e isolamento duplo entre **Produção (`prod\`)** e **Teste (`teste\`)**.
+<div align="center">
+
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Next.js 14](https://img.shields.io/badge/Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL%2016-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis%207-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama%20LLM-000000?style=for-the-badge&logo=ollama&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+
+**Central Corporativa de Atendimento Omnichannel com Inteligência Artificial Autônoma, Transcrição Whisper, OCR e Arquitetura Dupla de Ambientes (Produção & Teste Isolados).**
+
+</div>
 
 ---
 
-## 🏛️ Arquitetura dos Ambientes: Produção vs Teste
+## 📸 Galeria de Telas do Sistema
 
-O projeto possui duas instâncias totalmente isoladas rodando lado a lado no mesmo servidor com volumes, bancos de dados e faixas de portas independentes:
+### 1. Central de Atendimento & Conversas em Tempo Real
+Interface moderna com WebSockets em tempo real, fila de espera, transbordo manual/automático, visualização de mídias, áudios transcritos e status de presença dos atendentes.
+<div align="center">
+  <img src="docs/screenshots/01_dashboard_conversas.png" alt="Central de Conversas e Atendimento" width="95%" />
+</div>
 
-| Recurso / Serviço | Produção (Oficial) | Teste / Homologação | Descrição |
+---
+
+### 2. Motor Visual de Fluxos & Automação de IA
+Crie árvores de decisão, fluxos conversacionais, menus dinâmicos de autoatendimento e regras de direcionamento por departamento sem necessidade de programar.
+<div align="center">
+  <img src="docs/screenshots/02_motor_fluxos_ia.png" alt="Motor de Fluxos e Automação" width="95%" />
+</div>
+
+---
+
+### 3. Gestão de Protocolos & Histórico Operacional
+Rastreabilidade completa de atendimentos com geração de protocolos únicos, identificação de colaboradores (matrícula, setor e unidade) e auditoria de tickets finalizados.
+<div align="center">
+  <img src="docs/screenshots/03_protocolos_chamados.png" alt="Protocolos e Chamados" width="95%" />
+</div>
+
+---
+
+### 4. Base de Conhecimento RAG (Retrieval-Augmented Generation)
+Alimente a IA com manuais, PDFs, políticas internas e procedimentos corporativos para que ela responda com precisão cirúrgica baseada nos documentos oficiais da empresa.
+<div align="center">
+  <img src="docs/screenshots/04_base_conhecimento_rag.png" alt="Base de Conhecimento RAG" width="95%" />
+</div>
+
+---
+
+### 5. Configurações Administrativas do Sistema
+Personalização visual completa (logotipos, cores e identidade visual da empresa), tempos de inatividade, inteligência multimodal e parametrização dos provedores de WhatsApp.
+<div align="center">
+  <img src="docs/screenshots/05_configuracoes_gerais.png" alt="Painel de Configurações" width="95%" />
+</div>
+
+---
+
+### 6. Painel Monitor Operacional & Auditoria
+Acompanhamento em telão/dashboard para supervisores acompanharem chamados pendentes, operadores online, alertas de SLA e trilhas de auditoria de segurança.
+<div align="center">
+  <img src="docs/screenshots/02_tela_monitor.png" alt="Modo Monitor Operacional" width="95%" />
+</div>
+
+---
+
+## 🏛️ 1. Arquitetura Geral do Sistema (Microserviços)
+
+O sistema opera sobre contêineres Docker orquestrados, com separação estrita de responsabilidades:
+
+```mermaid
+flowchart TB
+    subgraph CLIENTES["👥 Canais de Entrada"]
+        WHATSAPP["📱 Usuário via WhatsApp"]
+        OPERADOR["💻 Operador no Painel Web"]
+    end
+
+    subgraph PROXY["🛡️ Gateway & Roteamento (Nginx)"]
+        NGINX["Proxy Reverso Nginx<br>HTTP 80 / HTTPS 443<br>aiwatsapp.tocantins.ind.br"]
+    end
+
+    subgraph CORE["⚙️ Núcleo da Aplicação"]
+        GATEWAY["Conector WhatsApp<br>(Baileys Multi-Device :3002)"]
+        API["API Central & WebSockets<br>(Node.js / Express :3001)"]
+        FRONT["Painel Web Dashboard<br>(Next.js 14 :3700)"]
+    end
+
+    subgraph AI_SERVICES["🧠 Motores de Inteligência Artificial"]
+        OLLAMA["IA de Texto Local<br>(Ollama LLM Qwen 2.5 :11434)"]
+        MEDIA_AI["IA Multimodal<br>(Whisper Áudio + OCR :9005)"]
+    end
+
+    subgraph DATA["🗄️ Camada de Persistência & Cache"]
+        POSTGRES[("PostgreSQL 16 Relacional<br>(Base: whatsapp_ai :5434)")]
+        REDIS[("Redis 7 em Memória<br>(Sessões & Filas :6379)")]
+        STORAGE[("Storage Local<br>(Documentos, Mídias & Áudios)")]
+    end
+
+    WHATSAPP <--> GATEWAY
+    OPERADOR <--> NGINX
+    NGINX --> FRONT
+    NGINX --> API
+
+    GATEWAY <--> API
+    API <--> POSTGRES
+    API <--> REDIS
+    API <--> STORAGE
+
+    API <--> OLLAMA
+    API <--> MEDIA_AI
+```
+
+---
+
+## 🔀 2. Isolamento Duplo: Produção vs Teste
+
+Para garantir que novos recursos e tabelas possam ser testados à vontade sem impactar o atendimento de clientes reais, a infraestrutura conta com **duas pilhas 100% isoladas**:
+
+```mermaid
+flowchart LR
+    subgraph STACK_PROD["🔴 AMBIENTE DE PRODUÇÃO (Oficial)"]
+        direction TB
+        P_DIR["Pasta: ./prod/"]
+        P_NGINX["Nginx: Porta 80 / 443 (HTTPS)"]
+        P_APP["Backend: 3001 | Frontend: 3700"]
+        P_DB[("PostgreSQL: Porta 5434<br>Base: whatsapp_ai")]
+        P_VOL["Volume: whatsapp_prod_postgres_data"]
+    end
+
+    subgraph STACK_TESTE["🟡 AMBIENTE DE TESTES (Homologação)"]
+        direction TB
+        T_DIR["Pasta: ./teste/"]
+        T_NGINX["Nginx: Porta 8080 (HTTP)"]
+        T_APP["Backend: 3005 | Frontend: 3705"]
+        T_DB[("PostgreSQL: Porta 5435<br>Base: whatsapp_ai_teste")]
+        T_VOL["Volume: whatsapp_teste_postgres_data"]
+    end
+
+    CLONE["CLONAR_PRODUCAO_PARA_TESTE.bat"] -. "Copia snapshot seguro de dados" .-> STACK_TESTE
+    DEPLOY["PUBLICAR_TESTE_EM_PRODUCAO.bat"] == "1 Clique: Backup + Migrações + Deploy" ==> STACK_PROD
+```
+
+| Serviço | Produção (`./prod/`) | Teste (`./teste/`) | Função |
 | :--- | :--- | :--- | :--- |
-| **Diretório Ativo** | `./prod/` | `./teste/` | Pastas de código e mounts espelhadas |
-| **Compose File** | `prod/docker-compose.yml` | `teste/docker-compose.yml` | Stacks e redes Docker separadas |
-| **Acesso Web (Nginx)** | `Porta 80 / 443 (HTTPS)` | **`Porta 8080 (HTTP)`** | Ponto de entrada do sistema |
-| **Painel Web (Next.js)** | `Porta 3700` | **`Porta 3705`** | Interface de atendimento e operadores |
-| **API Backend (Node.js)**| `Porta 3001` | **`Porta 3005`** | Orquestrador de IA, WebSocket e regras |
-| **Banco PostgreSQL 16** | `Porta 5434` (`whatsapp_ai`) | **`Porta 5435`** (`whatsapp_ai_teste`) | Bases de dados 100% isoladas |
-| **Cache Redis 7** | `Porta 6379` | **`Porta 6380`** | Filas e sessões voláteis |
-| **App Mobile Atendimento**| `Porta 3800` | **`Porta 3805`** | Interface mobile para operadores |
-| **WhatsApp Gateway** | `whatsapp_conexao:3002` | `whatsapp_teste_conexao:3002` | Sessões de WhatsApp separadas |
-| **IA Local (Ollama)** | `Porta 11434` | `Porta 11434 (Compartilhada)` | Compartilha o modelo de IA sem duplicar VRAM |
+| **Ponto de Entrada** | `Portas 80 / 443` | **`Porta 8080`** (`http://localhost:8080`) | Proxy Nginx |
+| **Painel Web** | `Porta 3700` | **`Porta 3705`** (`http://localhost:3705`) | Next.js 14 |
+| **API Backend** | `Porta 3001` | **`Porta 3005`** (`http://localhost:3005`) | Express / WebSockets |
+| **PostgreSQL 16** | `Porta 5434` (`whatsapp_ai`) | **`Porta 5435`** (`whatsapp_ai_teste`) | Banco Relacional |
+| **Redis 7** | `Porta 6379` | **`Porta 6380`** | Cache & Filas |
+| **WhatsApp Conexão** | `whatsapp_conexao:3002` | `whatsapp_teste_conexao:3002` | Gateway Baileys |
 
 ---
 
-## 🚀 Instalação e Inicialização Rápida (1 Clique)
+## ⚡ 3. Ciclo de Vida da Atualização Segura (Deploy de 1 Clique)
 
-### 1. Instalador Automático de Servidor
-Para configurar um novo servidor ou inicializar o ambiente interativamente:
-- Dê dois cliques em: **`Instalar_Servidor_WhatsApp_AI.bat`**
-- O instalador irá:
-  1. Verificar o Docker e Docker Compose.
-  2. Perguntar o ambiente (Produção ou Teste).
-  3. Solicitar dados de Administrador e senhas com mascaramento `****`.
-  4. Gerar chaves criptográficas de segurança de 64 caracteres.
-  5. Subir os contêineres e injetar o Administrador no banco com hash seguro `bcrypt`.
+O script `PUBLICAR_TESTE_EM_PRODUCAO.bat` automatiza o deploy completo em 5 etapas com backup preventivo e zero risco de quebra de banco:
 
----
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Administrador
+    participant Script as Script 1-Clique (Deploy)
+    participant DB_Prod as PostgreSQL Produção
+    participant Files as Arquivos (prod/)
+    participant Docker as Docker Compose
 
-## 🔄 Fluxo de Desenvolvimento e Deploy (Sem Risco de Quebra)
-
-### Como trabalhar no dia a dia:
-1. **Desenvolvimento e Testes**:
-   - Inicie os contêineres de teste clicando em: **`INICIAR_AMBIENTE_TESTE.bat`**.
-   - Acesse o sistema de teste em: **`http://localhost:8080`**.
-   - Qualquer modificação feita pelo Antigravity (novas tabelas, colunas, telas ou rotas) é feita na pasta `teste\`.
-2. **Clonar Dados Reais para Teste**:
-   - Para testar recursos com dados idênticos aos de produção, execute: **`CLONAR_PRODUCAO_PARA_TESTE.bat`**.
-3. **Publicar em Produção com 1 Clique**:
-   - Quando as alterações forem validadas no teste, execute: **`PUBLICAR_TESTE_EM_PRODUCAO.bat`**.
-   - O script:
-     - Gera backup automático pré-deploy de produção em `backups_seguranca/`.
-     - Sincroniza códigos, schemas e migrações do `teste\` para o `prod\`.
-     - Executa o Prisma para criar tabelas e colunas em produção **sem apagar** atendimentos, clientes ou dados reais.
-     - Atualiza os contêineres e verifica o status `HTTP 200 OK`.
-4. **Restaurar Backup (Emergência)**:
-   - Se precisar reverter, utilize: **`RESTAURAR_BACKUP_PRODUCAO.bat`**.
+    Admin->>Script: Executa PUBLICAR_TESTE_EM_PRODUCAO.bat
+    Script->>DB_Prod: 1. Gera Backup Preventivo (.sql com TIMESTAMP)
+    DB_Prod-->>Script: Backup validado em backups_seguranca/
+    Script->>Files: 2. Copia códigos compilados e schemas (teste/ -> prod/)
+    Script->>DB_Prod: 3. Executa Prisma Migrate / DB Push (Cria novas tabelas/colunas)
+    Note over DB_Prod: Preserva 100% dos dados reais de clientes e conversas
+    Script->>Docker: 4. Executa docker compose up -d --remove-orphans
+    Note over Docker: Sobe novos contêineres e recarrega os alterados sem reiniciar o banco
+    Script->>Docker: 5. Executa Healthcheck (HTTP 200 OK)
+    Script-->>Admin: Relatório visual: Atualização Concluída com Sucesso!
+```
 
 ---
 
-## 📦 Preparação para o Git (Repositório Seguro e Leve)
+## 🧠 4. Fluxo de Roteamento Inteligente da IA
 
-Este repositório está **100% preparado e higienizado para ser enviado ao Git (GitHub / GitLab / Gitea)**:
-
-- **Limite de Tamanho do GitHub**:
-  - O código-fonte total tem **apenas ~25 MB**, muito abaixo do limite de 100 MB por arquivo do GitHub.
-- **Arquivos Pesados Ignorados via `.gitignore`**:
-  - Arquivos `.tar` e imagens pesadas (como `imagens_docker.tar` de 800MB) são ignorados.
-  - Backups e dumps de banco (`*.sql`, `backups_seguranca/`, `teste/dados/`, `prod/dados/`) são ignorados.
-  - Áudios, mídias e anexos de clientes (`storage/audio/`, `storage/documents/`) são ignorados.
-  - Sessões de WhatsApp e chaves de sessão (`whatsapp_session/`) são ignoradas para evitar vazamento de credenciais.
-- **Segurança de Credenciais**:
-  - Arquivos `.env` com senhas reais não sobem para o Git.
-  - O arquivo [`.env.exemplo`](file:///C:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/prod/.env.exemplo) serve de modelo limpo.
+```mermaid
+flowchart TD
+    START(["Mensagem Recebida via WhatsApp"]) --> CHECK_CONTATO{"Contato Identificado?"}
+    
+    CHECK_CONTATO -- "Não" --> COLETAR["Solicita Matrícula / Nome"]
+    COLETAR --> SAVE_CONTACT["Registra Contato na Base"]
+    SAVE_CONTACT --> FLOW_START
+    
+    CHECK_CONTATO -- "Sim" --> FLOW_START["Início do Atendimento"]
+    
+    FLOW_START --> TICKET["Gera Protocolo de Atendimento"]
+    TICKET --> MEDIA_CHECK{"Possui Áudio ou Imagem?"}
+    
+    MEDIA_CHECK -- "Áudio" --> WHISPER["Whisper: Transcreve para Texto pt-BR"]
+    MEDIA_CHECK -- "Imagem" --> OCR["OCR: Extrai texto / lê comprovante"]
+    MEDIA_CHECK -- "Texto" --> ANALISE_IA
+    
+    WHISPER --> ANALISE_IA["Ollama LLM: Análise Semântica de Intenção"]
+    OCR --> ANALISE_IA
+    
+    ANALISE_IA --> RAG_CHECK{"Dúvida sobre Política/Manual?"}
+    RAG_CHECK -- "Sim" --> QUERY_RAG["Consulta Base de Conhecimento RAG"]
+    QUERY_RAG --> RESPOSTA_AUTO["Responde com citação dos documentos"]
+    
+    RAG_CHECK -- "Não" --> TRANSBORDO{"Requer Intervenção Humana?"}
+    TRANSBORDO -- "Sim" --> QUEUE["Transfere para Fila do Setor (TI, RH, etc.)"]
+    QUEUE --> HUMANO["Notifica Atendentes Online"]
+    
+    TRANSBORDO -- "Não" --> FLOW_ENGINE["Executa Nós do Motor de Fluxos"]
+    FLOW_ENGINE --> RESPOSTA_AUTO
+    
+    RESPOSTA_AUTO --> FINALIZAR{"Cliente Satisfeito?"}
+    FINALIZAR -- "Sim" --> CLOSE["Encerra Protocolo e Arquiva"]
+    FINALIZAR -- "Não" --> HUMANO
+```
 
 ---
 
-## 🛠️ Scripts Utilitários Disponíveis
+## 🗄️ 5. Modelo de Dados Principal (ERD Simplificado)
 
-| Script | Finalidade |
+```mermaid
+erDiagram
+    User ||--o{ Conversation : atende
+    User ||--o{ Message : envia
+    Contact ||--o{ Conversation : participa
+    Conversation ||--o{ Message : contem
+    Conversation ||--o{ Ticket : gera
+    Conversation ||--o{ Protocol : registra
+    Flow ||--o{ FlowNode : contem
+    KnowledgeCategory ||--o{ KnowledgeDocument : categoriza
+
+    User {
+        string id PK
+        string email UK
+        string passwordHash
+        string name
+        string role "ADMIN / ATTENDANT"
+        string presenceStatus "ONLINE / BUSY / OFFLINE"
+    }
+
+    Contact {
+        string id PK
+        string phone UK
+        string name
+        string matricula
+        string department
+        string unit
+        boolean isEmployee
+    }
+
+    Conversation {
+        string id PK
+        string contactId FK
+        string userId FK
+        string status "AI_ACTIVE / WAITING_HUMAN / RESOLVED"
+        string mode "AI_AUTOMATIC / AI_COPILOT / MANUAL"
+    }
+
+    Message {
+        string id PK
+        string conversationId FK
+        string content
+        string type "TEXT / AUDIO / IMAGE / DOCUMENT"
+        string senderType "USER / AI / ATTENDANT"
+    }
+
+    Protocol {
+        string id PK
+        string number UK
+        string conversationId FK
+        string status
+    }
+```
+
+---
+
+## 🚀 Como Executar o Sistema
+
+### 1. Instalação do Zero (Servidor Novo)
+Dê dois cliques no inicializador automatizado:
+```text
+Instalar_Servidor_WhatsApp_AI.bat
+```
+O script interativo solicitará:
+- Escolha do ambiente (`prod` ou `teste`).
+- Credenciais seguras do PostgreSQL e do Administrador.
+- Configura portas, gera chaves criptográficas de 64 caracteres e sobe os contêineres automaticamente.
+
+### 2. Operação no Dia a Dia
+
+| Ação | Como Executar |
 | :--- | :--- |
-| `Instalar_Servidor_WhatsApp_AI.bat` | Motor de instalação interativa com criação de Admin bcrypt |
-| `INICIAR_AMBIENTE_TESTE.bat` | Sobe a stack de testes na porta 8080 |
-| `PARAR_AMBIENTE_TESTE.bat` | Pausa os contêineres de teste para liberar RAM/CPU |
-| `CLONAR_PRODUCAO_PARA_TESTE.bat` | Copia dados atuais de prod para o teste |
-| `PUBLICAR_TESTE_EM_PRODUCAO.bat` | Deploy de 1 clique com backup preventivo e migração |
-| `RESTAURAR_BACKUP_PRODUCAO.bat` | Restaura instantaneamente um backup de emergência |
-| `ABRIR_BANCO_TESTE.bat` | Terminal `psql` direto no PostgreSQL de teste (Porta 5435) |
-| `VER_LOGS_TESTE.bat` | Monitoramento de logs em tempo real |
-| `STATUS_SISTEMA.bat` | Visão lado a lado dos contêineres de Produção e Teste |
+| **Subir Base de Teste** | Dois cliques em `INICIAR_AMBIENTE_TESTE.bat` (Acesse: `http://localhost:8080`) |
+| **Clonar Produção para Teste** | Dois cliques em `CLONAR_PRODUCAO_PARA_TESTE.bat` (Copia dados frescos de prod) |
+| **Publicar Teste em Produção** | Dois cliques em `PUBLICAR_TESTE_EM_PRODUCAO.bat` (Deploy com backup preventivo) |
+| **Pausar Teste (Liberar RAM)** | Dois cliques em `PARAR_AMBIENTE_TESTE.bat` |
+| **Ver Status dos Ambientes** | Dois cliques em `STATUS_SISTEMA.bat` |
+| **Acessar Banco de Teste** | Dois cliques em `ABRIR_BANCO_TESTE.bat` (Conexão direta na porta 5435) |
+| **Restaurar Backup** | Dois cliques em `RESTAURAR_BACKUP_PRODUCAO.bat` |
+
+---
+
+## 📦 Higienização para o Git (Repositório Seguro)
+
+Este repositório foi projetado para versionamento seguro:
+* **Tamanho total:** ~25 MB (dentro das melhores práticas do GitHub).
+* **Bloqueio de grandes arquivos:** Bloqueia automaticamente `.tar` de 800 MB, `.sql`, `.zip` e backups locais via `.gitignore`.
+* **Segurança de credenciais:** Arquivos `.env` com senhas reais não são versionados (consulte `.env.exemplo`).
+* **Estrutura preservada:** Pastas essenciais de upload contêm `.gitkeep` para manter a integridade ao clonar em novas máquinas.
