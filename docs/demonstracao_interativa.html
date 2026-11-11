@@ -6,10 +6,6 @@
   <title>WhatsApp AI - Demonstração Interativa & Showcase de TI</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.3; transform: scale(0.98); }
-      50% { opacity: 0.9; transform: scale(1.02); }
-    }
     @keyframes typingDot {
       0%, 80%, 100% { transform: translateY(0); }
       40% { transform: translateY(-6px); }
@@ -21,13 +17,13 @@
     .typing-dot:nth-child(1) { animation: typingDot 1.4s infinite 0.1s; }
     .typing-dot:nth-child(2) { animation: typingDot 1.4s infinite 0.25s; }
     .typing-dot:nth-child(3) { animation: typingDot 1.4s infinite 0.4s; }
-    .flow-line {
-      stroke-dasharray: 6;
-      animation: flowPulse 1.2s linear infinite;
-    }
-    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 4px; }
+    .flow-active {
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+      border-color: #10b981 !important;
+    }
   </style>
 </head>
 <body class="bg-transparent text-[var(--foreground)] antialiased p-2 sm:p-4 select-none">
@@ -36,18 +32,18 @@
   <div id="appContainer" class="bg-slate-950 text-slate-100 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-w-5xl mx-auto transition-colors duration-500">
     
     <!-- Top Header Bar com Controles Globais -->
-    <div class="bg-slate-900/90 border-b border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-slate-900/90 border-b border-slate-800 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold shadow-md shadow-emerald-500/10">
+        <div class="h-10 w-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg shadow-md shadow-emerald-500/10">
           🤖
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-sm sm:text-base tracking-tight text-white" id="brandTitle">Central WhatsApp IA</span>
-            <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">TI Enterprise</span>
-            <span class="px-2 py-0.5 text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full">100% Sem N8N</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-base tracking-tight text-white" id="brandTitle">Central WhatsApp IA</span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">TI Corporativo</span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded-full">100% Sem N8N</span>
           </div>
-          <p class="text-xs text-slate-400">Atendimento Inteligente &amp; RAG Parametrizado para Suporte Corporativo</p>
+          <p class="text-xs text-slate-400 mt-0.5">Atendimento Autônomo &amp; RAG de Manuais Técnicos Parametrizado</p>
         </div>
       </div>
 
@@ -72,17 +68,17 @@
     </div>
 
     <!-- Navegação de Módulos (Tabs) -->
-    <div class="bg-slate-900/60 border-b border-slate-800 px-4 flex items-center gap-2 overflow-x-auto text-xs py-2">
-      <button onclick="switchTab('chat')" id="tabBtn-chat" class="tab-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold flex items-center gap-1.5 transition-all">
+    <div class="bg-slate-900/60 border-b border-slate-800 px-4 flex items-center gap-2 overflow-x-auto text-xs py-2.5">
+      <button onclick="switchTab('chat')" id="tabBtn-chat" class="tab-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold flex items-center gap-2 transition-all">
         <span>💬</span> Atendimento TI com IA &amp; RAG
       </button>
-      <button onclick="switchTab('flows')" id="tabBtn-flows" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('flows')" id="tabBtn-flows" class="tab-btn px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-all">
         <span>⚡</span> Motor de Fluxos (Sem N8N)
       </button>
-      <button onclick="switchTab('sidebar')" id="tabBtn-sidebar" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('sidebar')" id="tabBtn-sidebar" class="tab-btn px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-all">
         <span>📐</span> Sidebar Animada
       </button>
-      <button onclick="switchTab('gateway')" id="tabBtn-gateway" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('gateway')" id="tabBtn-gateway" class="tab-btn px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-all">
         <span>🔗</span> Conectores WhatsApp
       </button>
     </div>
@@ -103,16 +99,18 @@
             </div>
             <div class="flex-1 min-w-0">
               <h4 class="font-bold text-sm text-white truncate">Central de Suporte TI</h4>
-              <p class="text-[11px] text-emerald-400 flex items-center gap-1">
-                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span> IA Autônoma Online
+              <p class="text-xs text-emerald-400 flex items-center gap-1.5 font-medium">
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span> IA Autônoma Online
               </p>
             </div>
-            <span class="text-[10px] text-slate-500">Hoje</span>
+            <button onclick="restartDemoChat()" title="Reiniciar Simulação" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+              🔄 Reiniciar
+            </button>
           </div>
 
           <!-- Mensagens Dinâmicas -->
           <div id="chatMessages" class="flex-1 overflow-y-auto custom-scroll py-3 space-y-3">
-            <!-- Balões serão injetados pelo JS dinamicamente -->
+            <!-- Balões são injetados pelo JS dinamicamente -->
           </div>
 
           <!-- Indicador de Digitação -->
@@ -124,12 +122,9 @@
 
           <!-- Barra de Envio Interativa -->
           <div class="pt-2 border-t border-slate-800 flex items-center gap-2">
-            <input type="text" id="userCustomInput" placeholder="Ex: VPN não conecta ou resetar senha..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-emerald-500">
-            <button onclick="sendUserMessage()" class="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-all">
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-            </button>
-            <button onclick="restartDemoChat()" title="Reiniciar Diálogo de Teste" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all">
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <input type="text" id="userCustomInput" onkeypress="handleEnter(event)" placeholder="Ex: VPN caiu, resetar senha..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-emerald-500">
+            <button onclick="sendUserMessage()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-all flex items-center gap-1">
+              <span>Enviar</span>
             </button>
           </div>
         </div>
@@ -142,28 +137,28 @@
               <h4 class="font-bold text-sm text-emerald-400 flex items-center gap-2">
                 <span>📚</span> Base de Conhecimento RAG de TI (Parametrizada)
               </h4>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
+              <span class="text-xs px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
                 Documentos Ativos: 42
               </span>
             </div>
             
             <p class="text-xs text-slate-300 leading-relaxed mb-3">
-              A IA não alucina: ela pesquisa instantaneamente nos manuais cadastrados pela equipe de TI (PDFs de VPN Fortinet, Políticas de Senha do AD, SAP e GLPI).
+              A IA não alucina nem inventa procedimentos: todas as respostas são embasadas nos manuais técnicos e políticas de TI indexados localmente no banco PostgreSQL (vetores pgvector).
             </p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60 flex items-start gap-2">
-                <span class="text-emerald-400 mt-0.5">📄</span>
+              <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 flex items-start gap-2.5">
+                <span class="text-emerald-400 text-base">📄</span>
                 <div>
                   <div class="font-semibold text-white">Manual_VPN_Fortinet_v3.pdf</div>
-                  <div class="text-[11px] text-slate-400">Indexado • Relevância 98%</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Indexado • Relevância 98%</div>
                 </div>
               </div>
-              <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60 flex items-start gap-2">
-                <span class="text-emerald-400 mt-0.5">📄</span>
+              <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 flex items-start gap-2.5">
+                <span class="text-emerald-400 text-base">📄</span>
                 <div>
                   <div class="font-semibold text-white">Politica_Senha_AD_Fabril.docx</div>
-                  <div class="text-[11px] text-slate-400">Indexado • Relevância 95%</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Indexado • Relevância 95%</div>
                 </div>
               </div>
             </div>
@@ -176,34 +171,34 @@
             </h4>
             
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs text-slate-300">
-              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
-                <div class="text-[11px] text-slate-400">Protocolo</div>
-                <div class="font-mono font-bold text-emerald-400" id="liveProtocol">#TI-2026-98412</div>
+              <div class="bg-slate-800/50 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-xs text-slate-400">Protocolo</div>
+                <div class="font-mono font-bold text-emerald-400 text-sm mt-0.5">#TI-2026-98412</div>
               </div>
-              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
-                <div class="text-[11px] text-slate-400">Colaborador</div>
-                <div class="font-bold text-white">Carlos Mendes</div>
+              <div class="bg-slate-800/50 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-xs text-slate-400">Colaborador</div>
+                <div class="font-bold text-white text-sm mt-0.5">Carlos Mendes</div>
               </div>
-              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
-                <div class="text-[11px] text-slate-400">Matrícula / Setor</div>
-                <div class="font-semibold text-white">40912 • Produção</div>
+              <div class="bg-slate-800/50 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-xs text-slate-400">Matrícula / Setor</div>
+                <div class="font-semibold text-white text-sm mt-0.5">40912 • Produção</div>
               </div>
-              <div class="bg-slate-800/40 p-2.5 rounded-xl border border-slate-800">
-                <div class="text-[11px] text-slate-400">Status</div>
-                <div class="font-bold text-emerald-400 flex items-center gap-1.5" id="liveStatus">
+              <div class="bg-slate-800/50 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-xs text-slate-400">Status</div>
+                <div class="font-bold text-emerald-400 flex items-center gap-1.5 text-sm mt-0.5">
                   <span class="h-2 w-2 rounded-full bg-emerald-400"></span> IA Ativa
                 </div>
               </div>
             </div>
 
             <!-- Destaque "Sem N8N" -->
-            <div class="mt-4 p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl text-xs text-indigo-200 flex items-center gap-3">
-              <div class="h-8 w-8 rounded-lg bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold shrink-0">
-                🚀
+            <div class="mt-4 p-3.5 bg-purple-950/40 border border-purple-500/30 rounded-xl text-xs text-purple-200 flex items-center gap-3">
+              <div class="h-9 w-9 rounded-xl bg-purple-600/30 border border-purple-500/40 flex items-center justify-center text-purple-300 font-bold text-base shrink-0">
+                ⚡
               </div>
               <div>
-                <span class="font-bold text-white">Tudo em Uma Única Plataforma (Zero N8N):</span>
-                Triagem, extração de intenção, transcrição de áudio Whisper, busca semântica em manuais e abertura de chamados rodam 100% no servidor local em Node.js e Docker.
+                <span class="font-bold text-white">Tudo em Uma Única Plataforma Integrada (Zero N8N):</span>
+                Triagem inteligente, transcrição de áudio por Whisper, busca vetorial em manuais, regras de transbordo e abertura de chamados executadas em microserviços Docker locais.
               </div>
             </div>
           </div>
@@ -218,11 +213,11 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-base text-white flex items-center gap-2">
-              <span>⚡</span> Orquestrador de Fluxos Integrado (Nativo)
+              <span>⚡</span> Orquestrador de Fluxos Nativo (100% Sem N8N)
             </h3>
-            <p class="text-xs text-slate-400">Sem necessidade de instalar n8n, Typebot ou ferramentas externas pesadas.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Execução direta em Node.js com persistência em PostgreSQL, sem latência de webhooks externos.</p>
           </div>
-          <button onclick="animateFlowExecution()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20">
+          <button onclick="animateFlowExecution()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-md shadow-emerald-600/20">
             <span>▶</span> Simular Execução de Fluxo de TI
           </button>
         </div>
@@ -231,55 +226,55 @@
         <div class="relative bg-slate-950/80 border border-slate-800 rounded-xl p-6 min-h-[360px] flex flex-col md:flex-row items-center justify-between gap-4 overflow-hidden">
           
           <!-- Bloco 1: Gatilho WhatsApp -->
-          <div id="flowNode1" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">1. Gatilho</span>
-              <span class="text-xs">📱</span>
+          <div id="flowNode1" class="flow-node w-full md:w-56 bg-slate-900 border-2 border-slate-700 rounded-xl p-4 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">1. Gatilho</span>
+              <span class="text-base">📱</span>
             </div>
             <div class="font-bold text-xs text-white">Mensagem Recebida</div>
-            <div class="text-[11px] text-slate-400 mt-1">Texto, Áudio ou Imagem do Colaborador</div>
+            <div class="text-xs text-slate-400 mt-1">Texto, Áudio (Whisper) ou Imagem do Colaborador</div>
           </div>
 
-          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+          <div class="hidden md:block text-slate-600 font-mono text-xl">➔</div>
 
           <!-- Bloco 2: Validação & Matrícula -->
-          <div id="flowNode2" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">2. Triagem</span>
-              <span class="text-xs">🔍</span>
+          <div id="flowNode2" class="flow-node w-full md:w-56 bg-slate-900 border-2 border-slate-700 rounded-xl p-4 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">2. Triagem</span>
+              <span class="text-base">🔍</span>
             </div>
-            <div class="font-bold text-xs text-white">Identificação Fabril</div>
-            <div class="text-[11px] text-slate-400 mt-1">Busca Matrícula &amp; Setor no PostgreSQL</div>
+            <div class="font-bold text-xs text-white">Identificação do Usuário</div>
+            <div class="text-xs text-slate-400 mt-1">Consulta Matrícula &amp; Setor no Banco de Dados</div>
           </div>
 
-          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+          <div class="hidden md:block text-slate-600 font-mono text-xl">➔</div>
 
           <!-- Bloco 3: RAG & Raciocínio IA -->
-          <div id="flowNode3" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider">3. Inteligência</span>
-              <span class="text-xs">🧠</span>
+          <div id="flowNode3" class="flow-node w-full md:w-56 bg-slate-900 border-2 border-slate-700 rounded-xl p-4 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">3. Inteligência</span>
+              <span class="text-base">🧠</span>
             </div>
             <div class="font-bold text-xs text-white">Consulta RAG &amp; LLM</div>
-            <div class="text-[11px] text-slate-400 mt-1">Ollama pesquisa Manuais de TI</div>
+            <div class="text-xs text-slate-400 mt-1">Pesquisa Vetorial nos Manuais de TI (Ollama Local)</div>
           </div>
 
-          <div class="hidden md:block text-slate-600 font-mono text-lg flow-arrow">➔</div>
+          <div class="hidden md:block text-slate-600 font-mono text-xl">➔</div>
 
           <!-- Bloco 4: Resolução / Transbordo -->
-          <div id="flowNode4" class="flow-node w-full md:w-52 bg-slate-900 border-2 border-slate-700 rounded-xl p-3.5 shadow-lg transition-all duration-300">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">4. Ação Final</span>
-              <span class="text-xs">🎫</span>
+          <div id="flowNode4" class="flow-node w-full md:w-56 bg-slate-900 border-2 border-slate-700 rounded-xl p-4 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">4. Ação Final</span>
+              <span class="text-base">🎫</span>
             </div>
-            <div class="font-bold text-xs text-white">Protocolo &amp; Atendente</div>
-            <div class="text-[11px] text-slate-400 mt-1">Resposta Automática ou Transbordo N2</div>
+            <div class="font-bold text-xs text-white">Protocolo &amp; Atendimento</div>
+            <div class="text-xs text-slate-400 mt-1">Solução Automática ou Transbordo para Técnico N2</div>
           </div>
 
         </div>
 
         <div class="mt-4 text-xs text-slate-400 text-center">
-          💡 Os fluxos são salvos nativamente no banco de dados e executados sem latência de rede entre aplicações separadas.
+          💡 <strong>Vantagem competitiva:</strong> Sem custos adicionais de servidores para automação e sem risco de falha de comunicação entre ferramentas separadas.
         </div>
       </div>
     </div>
@@ -289,10 +284,10 @@
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <h3 class="font-bold text-base text-white">📐 Sidebar com Transição Suave (Next.js 14)</h3>
-            <p class="text-xs text-slate-400">Alterne entre o modo expandido (260px) e compacto (72px) idêntico ao painel oficial.</p>
+            <h3 class="font-bold text-base text-white">📐 Sidebar Retrátil com Transição Suave (Next.js 14)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Alterne entre o modo expandido (240px) e compacto (72px) idêntico ao painel oficial.</p>
           </div>
-          <button onclick="toggleDemoSidebar()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs flex items-center gap-1.5 transition-all">
+          <button onclick="toggleDemoSidebar()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs flex items-center gap-2 transition-all">
             <span>⇄</span> Expandir / Recolher Sidebar
           </button>
         </div>
@@ -301,31 +296,31 @@
         <div class="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden h-[360px]">
           <!-- Sidebar Animada -->
           <div id="demoSidebar" class="w-[240px] bg-slate-900 border-r border-slate-800 transition-all duration-300 ease-in-out p-3 flex flex-col justify-between">
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 mb-3">
+            <div class="space-y-2">
+              <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 mb-2">
                 <div class="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold shrink-0">W</div>
                 <div class="sidebar-text font-bold text-xs text-white truncate">Central WhatsApp IA</div>
               </div>
 
               <!-- Itens da Sidebar -->
-              <div class="flex items-center gap-3 p-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs cursor-pointer">
-                <span class="text-sm">💬</span>
+              <div class="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs cursor-pointer">
+                <span class="text-base">💬</span>
                 <span class="sidebar-text truncate">Atendimento (Chat)</span>
               </div>
-              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
-                <span class="text-sm">🎫</span>
+              <div class="flex items-center gap-3 p-2.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-base">🎫</span>
                 <span class="sidebar-text truncate">Protocolos &amp; Histórico</span>
               </div>
-              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
-                <span class="text-sm">📚</span>
+              <div class="flex items-center gap-3 p-2.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-base">📚</span>
                 <span class="sidebar-text truncate">Base de Conhecimento</span>
               </div>
-              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
-                <span class="text-sm">⚡</span>
+              <div class="flex items-center gap-3 p-2.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-base">⚡</span>
                 <span class="sidebar-text truncate">Motor de Fluxos</span>
               </div>
-              <div class="flex items-center gap-3 p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
-                <span class="text-sm">⚙️</span>
+              <div class="flex items-center gap-3 p-2.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white text-xs cursor-pointer">
+                <span class="text-base">⚙️</span>
                 <span class="sidebar-text truncate">Configurações</span>
               </div>
             </div>
@@ -335,13 +330,13 @@
               <div class="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white shrink-0">ADM</div>
               <div class="sidebar-text min-w-0">
                 <div class="font-bold text-xs text-white truncate">Admin TI</div>
-                <div class="text-[10px] text-emerald-400">Online</div>
+                <div class="text-xs text-emerald-400">Online</div>
               </div>
             </div>
           </div>
 
           <!-- Conteúdo da Direita -->
-          <div class="flex-1 p-5 flex flex-col justify-center items-center text-center">
+          <div class="flex-1 p-6 flex flex-col justify-center items-center text-center">
             <div class="h-16 w-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-2xl mb-3">
               🖥️
             </div>
@@ -364,16 +359,16 @@
             <h4 class="font-bold text-sm text-emerald-400 flex items-center gap-2">
               <span>📱</span> Gateway Baileys (Multi-Device)
             </h4>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               Plug &amp; Play
             </span>
           </div>
           <p class="text-xs text-slate-300 mb-4">
-            Conexão instantânea via QR Code direto de qualquer celular ou chip de teste/fábrica. Sem taxas por mensagem.
+            Conexão instantânea via QR Code direto de qualquer aparelho celular ou chip da fábrica. Sem taxas por mensagem.
           </p>
 
           <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center flex flex-col items-center">
-            <div class="h-28 w-28 bg-white p-2 rounded-lg shadow-inner flex items-center justify-center text-slate-900 font-mono text-[9px] relative overflow-hidden">
+            <div class="h-28 w-28 bg-white p-2 rounded-lg shadow-inner flex items-center justify-center text-slate-900 font-mono text-xs relative overflow-hidden">
               <div class="grid grid-cols-4 gap-1 w-full h-full opacity-80">
                 <div class="bg-black rounded-sm"></div><div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div>
                 <div class="bg-black rounded-sm"></div><div></div><div class="bg-black rounded-sm"></div><div></div>
@@ -382,7 +377,7 @@
               </div>
             </div>
             <div class="mt-2 text-xs font-semibold text-emerald-400">Sessão Conectada (Online)</div>
-            <div class="text-[11px] text-slate-400">Porta interna :3002 isolada</div>
+            <div class="text-xs text-slate-400">Porta interna :3002 isolada</div>
           </div>
         </div>
 
@@ -392,24 +387,24 @@
             <h4 class="font-bold text-sm text-blue-400 flex items-center gap-2">
               <span>🌐</span> Meta Cloud API Oficial
             </h4>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
               Oficial Meta WABA
             </span>
           </div>
           <p class="text-xs text-slate-300 mb-4">
-            Para linhas oficiais corporativas de alto tráfego com selo de verificação verde e garantia oficial da Meta.
+            Para linhas corporativas de alto tráfego com selo de verificação verde e garantia oficial da Meta.
           </p>
 
-          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
-            <div class="flex justify-between py-1 border-b border-slate-800/80">
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5 text-xs">
+            <div class="flex justify-between py-1.5 border-b border-slate-800/80">
               <span class="text-slate-400">Webhook Status:</span>
               <span class="font-bold text-emerald-400">Verificado (200 OK)</span>
             </div>
-            <div class="flex justify-between py-1 border-b border-slate-800/80">
+            <div class="flex justify-between py-1.5 border-b border-slate-800/80">
               <span class="text-slate-400">Número Homologado:</span>
               <span class="font-mono text-white">+55 63 3222-XXXX</span>
             </div>
-            <div class="flex justify-between py-1">
+            <div class="flex justify-between py-1.5">
               <span class="text-slate-400">Troca via .env:</span>
               <span class="font-bold text-blue-300">WHATSAPP_PROVIDER=META_CLOUD</span>
             </div>
@@ -426,7 +421,7 @@
         <span>Produção: <strong>Porta 80/443</strong> | Teste: <strong>Porta 8080</strong></span>
       </div>
       <div>
-        <span>Deploy com 1 Clique: <code class="text-emerald-400 bg-slate-800 px-1.5 py-0.5 rounded">PUBLICAR_TESTE_EM_PRODUCAO.bat</code></span>
+        <span>Deploy Seguro em 1 Clique: <code class="text-emerald-400 bg-slate-800 px-2 py-0.5 rounded font-mono">PUBLICAR_TESTE_EM_PRODUCAO.bat</code></span>
       </div>
     </div>
 
@@ -450,7 +445,7 @@
       const isUser = msg.sender === 'user';
 
       const div = document.createElement('div');
-      div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} animate-fadeIn`;
+      div.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
 
       div.innerHTML = `
         <div class="max-w-[85%] rounded-2xl p-3 text-xs shadow-md ${
@@ -459,7 +454,7 @@
             : 'bg-slate-800 border border-slate-700 text-slate-100 rounded-tl-none'
         }">
           <div class="whitespace-pre-line leading-relaxed">${msg.text}</div>
-          <div class="text-[10px] mt-1 text-right ${isUser ? 'text-emerald-200' : 'text-slate-400'}">${msg.time}</div>
+          <div class="text-xs mt-1 text-right ${isUser ? 'text-emerald-200' : 'text-slate-400'}">${msg.time}</div>
         </div>
       `;
       chatBox.appendChild(div);
@@ -494,6 +489,10 @@
       runChatStep();
     }
 
+    function handleEnter(e) {
+      if (e.key === 'Enter') sendUserMessage();
+    }
+
     function sendUserMessage() {
       const input = document.getElementById('userCustomInput');
       const val = input.value.trim();
@@ -510,7 +509,7 @@
         renderChatMessage({
           sender: 'bot',
           time: 'Agora',
-          text: `🤖 [Suporte TI Automático]\nMensagem processada pela IA local (sem n8n).\nConsulta à base de conhecimento realizada com sucesso sobre: "${val}". Protocolo atualizado.`
+          text: `🤖 [Suporte TI Automático]\nMensagem processada pela IA local (100% Sem N8N).\nConsulta à base de conhecimento realizada com sucesso sobre: "${val}". Protocolo atualizado.`
         });
       }, 1400);
     }
@@ -542,16 +541,18 @@
         document.getElementById('flowNode4')
       ];
 
-      nodes.forEach(n => n.classList.remove('border-emerald-400', 'bg-emerald-950/60', 'scale-105'));
+      nodes.forEach(n => {
+        n.classList.remove('flow-active', 'bg-emerald-950/60', 'scale-105');
+      });
 
       let step = 0;
       const interval = setInterval(() => {
         if (step > 0) {
-          nodes[step - 1].classList.remove('border-emerald-400', 'bg-emerald-950/60', 'scale-105');
+          nodes[step - 1].classList.remove('flow-active', 'bg-emerald-950/60', 'scale-105');
           nodes[step - 1].classList.add('border-emerald-500/40');
         }
         if (step < nodes.length) {
-          nodes[step].classList.add('border-emerald-400', 'bg-emerald-950/60', 'scale-105');
+          nodes[step].classList.add('flow-active', 'bg-emerald-950/60', 'scale-105');
           step++;
         } else {
           clearInterval(interval);
