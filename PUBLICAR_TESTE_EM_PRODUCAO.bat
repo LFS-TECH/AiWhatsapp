@@ -57,29 +57,29 @@ echo =====================================================================
 :: 1. Backend compilado
 if exist "teste\backend_dist" (
     echo [+] Copiando backend_dist...
-    xcopy /E /I /Y "teste\backend_dist" "migracao\backend_dist" >nul
+    xcopy /E /I /Y "teste\backend_dist" "prod\backend_dist" >nul
 )
 
 :: 2. Frontend customizado
 if exist "teste\frontend_custom" (
     echo [+] Copiando frontend_custom...
-    xcopy /E /I /Y "teste\frontend_custom" "migracao\frontend_custom" >nul
+    xcopy /E /I /Y "teste\frontend_custom" "prod\frontend_custom" >nul
 )
 
 :: 3. Schema e Migracoes Prisma
 if exist "teste\prisma" (
     echo [+] Copiando schema Prisma e migracoes...
-    xcopy /E /I /Y "teste\prisma" "migracao\prisma" >nul
+    xcopy /E /I /Y "teste\prisma" "prod\prisma" >nul
 )
 
 :: 4. Configuracoes do sistema
 if exist "teste\system-settings.json" (
     echo [+] Copiando system-settings.json...
-    copy /Y "teste\system-settings.json" "migracao\system-settings.json" >nul
+    copy /Y "teste\system-settings.json" "prod\system-settings.json" >nul
 )
 if exist "teste\inactivity-config.json" (
     echo [+] Copiando inactivity-config.json...
-    copy /Y "teste\inactivity-config.json" "migracao\inactivity-config.json" >nul
+    copy /Y "teste\inactivity-config.json" "prod\inactivity-config.json" >nul
 )
 echo Arquivos sincronizados com sucesso!
 
@@ -101,8 +101,8 @@ echo =====================================================================
 echo [ETAPA 4/5] Atualizando Conteineres Docker de Producao...
 echo =====================================================================
 :: Sobe novos conteineres e recarrega servicos modificados sem desligar o restante
-docker compose -f migracao\docker-compose.yml up -d --remove-orphans
-docker compose -f migracao\docker-compose.yml restart api_central painel_web >nul 2>&1
+docker compose -f prod\docker-compose.yml up -d --remove-orphans
+docker compose -f prod\docker-compose.yml restart api_central painel_web >nul 2>&1
 
 echo.
 echo =====================================================================

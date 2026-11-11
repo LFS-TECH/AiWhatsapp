@@ -37,7 +37,7 @@ docker cp "backups_seguranca\%ARQUIVO%" whatsapp_banco_dados:/tmp/restore.sql
 docker exec whatsapp_banco_dados psql -U postgres -d whatsapp_ai -f /tmp/restore.sql >nul 2>&1
 
 echo Reiniciando API Central...
-docker compose -f migracao\docker-compose.yml restart api_central >nul 2>&1
+docker compose -f prod\docker-compose.yml restart api_central >nul 2>&1
 
 color 0A
 echo.

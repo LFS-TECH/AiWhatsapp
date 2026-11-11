@@ -13,7 +13,6 @@
 *.crt
 
 # 2. BANCOS DE DADOS E BACKUPS
-# Bases de dados SQLite, Prisma, Postgres dumps e backups
 *.db
 *.db-journal
 *.sqlite
@@ -25,8 +24,8 @@
 *.bak*
 dados/
 dados/**
-migracao/dados/
-migracao/dados/**
+prod/dados/
+prod/dados/**
 teste/dados/
 teste/dados/**
 backups_seguranca/
@@ -40,6 +39,8 @@ whatsapp_sessions/
 .wwebjs_cache/
 **/whatsapp_session/
 **/whatsapp_session/**
+prod/whatsapp_session/
+prod/whatsapp_session/**
 teste/whatsapp_session/
 teste/whatsapp_session/**
 
@@ -51,7 +52,7 @@ teste/whatsapp_session/**
 *.rar
 *.iso
 imagens_docker.tar
-migracao/dados/imagens_docker.tar
+prod/dados/imagens_docker.tar
 
 # 5. DADOS DE USUÁRIOS, MÍDIAS E UPLOADS EM TEMPO DE EXECUÇÃO
 storage/audio/
@@ -62,8 +63,8 @@ storage/flow_backups/
 storage/images/
 storage/signatures/
 storage/temporary/
-migracao/storage/**
-!migracao/storage/.gitkeep
+prod/storage/**
+!prod/storage/.gitkeep
 teste/storage/**
 !teste/storage/.gitkeep
 
@@ -94,3 +95,7 @@ $RECYCLE.BIN/
 logs/
 *.swp
 *.swo
+
+# 9. LINKS E JUNÇÕES DE SISTEMA LEGADAS
+migracao
+migracao/

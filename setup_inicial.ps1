@@ -127,7 +127,7 @@ if ($tipoAmbiente -eq "2") {
     $defaultProxyPort = "8080"
 } else {
     $isProd = $true
-    $targetDir = "migracao"
+    $targetDir = "prod"
     $defaultPrefix = "whatsapp"
     $defaultDbPort = "5434"
     $defaultDbName = "whatsapp_ai"
