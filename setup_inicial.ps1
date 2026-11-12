@@ -354,37 +354,28 @@ if ($missingImages.Count -gt 0) {
         Write-Host "hospedadas no GitHub Releases oficial da empresa para download." -ForegroundColor White
         Write-Host ""
         Write-Host "Escolha como deseja obter as imagens:" -ForegroundColor Cyan
-        Write-Host "  [1] Baixar automaticamente do GitHub Releases (Recomendado via internet)" -ForegroundColor White
+        Write-Host "  [1] Abrir GitHub Releases no navegador para baixar (Recomendado via internet)" -ForegroundColor White
         Write-Host "  [2] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local" -ForegroundColor White
         Write-Host ""
         $opcaoDownload = Read-Host "Escolha (1 ou 2) [Padrão: 1]"
         
         if ($opcaoDownload -ne "2") {
-            $defaultReleaseUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/download/v1.0.0/imagens_docker.tar"
+            $releasePageUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/tag/v1.0.0"
             Write-Host ""
-            Write-Host "[-] Baixando imagens_docker.tar de: $defaultReleaseUrl" -ForegroundColor Cyan
-            Write-Host "    Aguarde o download de ~815 MB..." -ForegroundColor Yellow
-            $destDownload = Join-Path (Get-Location) "imagens_docker.tar"
-            
-            try {
-                $progressPreference = 'Continue'
-                Invoke-WebRequest -Uri $defaultReleaseUrl -OutFile $destDownload -UseBasicParsing
-                if (Test-Path $destDownload) {
-                    $tarPath = $destDownload
-                    Write-Host " [OK] Download concluído com sucesso!" -ForegroundColor Green
-                }
-            } catch {
-                Write-Host "[!] Falha no download automático do GitHub Releases: $($_.Exception.Message)" -ForegroundColor Yellow
-                Write-Host "Caso a Release v1.0.0 ainda não tenha sido publicada, use a opção de Pendrive/Arquivo local." -ForegroundColor Gray
-            }
+            Write-Host "[-] Abrindo a página de Release oficial no navegador..." -ForegroundColor Cyan
+            Write-Host "    URL: $releasePageUrl" -ForegroundColor Gray
+            Start-Process $releasePageUrl
+            Write-Host ""
+            Write-Host "Instruções no navegador:" -ForegroundColor Yellow
+            Write-Host "  1. Na seção 'Assets', clique em 'imagens_docker.tar' (778 MB) para baixar." -ForegroundColor White
+            Write-Host "  2. Quando o download terminar, mova o arquivo para a pasta deste projeto." -ForegroundColor White
+            Write-Host ""
         }
         
         if (-not $tarPath) {
             Write-Host ""
-            Write-Host "Como obter o arquivo via Pendrive ou Rede:" -ForegroundColor Cyan
-            Write-Host "  1. No computador onde o sistema já roda, execute:" -ForegroundColor White
-            Write-Host "     -> EXPORTAR_PACOTE_NOVO_PC.bat" -ForegroundColor Yellow
-            Write-Host "  2. Cole o arquivo 'imagens_docker.tar' na raiz desta pasta ou informe o caminho:" -ForegroundColor White
+            Write-Host "Aguardando o arquivo 'imagens_docker.tar'..." -ForegroundColor Cyan
+            Write-Host "  • Cole o arquivo na raiz desta pasta OU digite o caminho do pendrive/arquivo." -ForegroundColor Gray
             Write-Host ""
             
             while (-not $tarPath) {
