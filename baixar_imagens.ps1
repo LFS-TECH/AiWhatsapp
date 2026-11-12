@@ -32,6 +32,9 @@ public class DockerAssetDownloader {
     [DllImport("Advapi32.dll", SetLastError = true, EntryPoint = "CredWriteW", CharSet = CharSet.Unicode)]
     public static extern bool CredWrite([In] ref CREDENTIAL userCredential, [In] uint flags);
 
+    [DllImport("Advapi32.dll", SetLastError = true, EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode)]
+    public static extern bool CredDelete(string target, int type, int reservedFlag);
+
     [DllImport("Advapi32.dll", SetLastError = true, EntryPoint = "CredFree")]
     public static extern void CredFree(IntPtr credentialPtr);
 
@@ -103,6 +106,18 @@ public class DockerAssetDownloader {
             return ok;
         } catch {
             return false;
+        }
+    }
+
+    public static void ClearSavedTokens() {
+        string[] targets = new string[] {
+            "git:https://github.com",
+            "GitHub - https://api.github.com/LFS-TECH",
+            "GitHub - https://api.github.com",
+            "https://github.com"
+        };
+        foreach (string target in targets) {
+            try { CredDelete(target, 1, 0); } catch {}
         }
     }
 
@@ -324,18 +339,30 @@ if ((Test-Path $TargetFile) -and (-not $ForceDownload)) {
 
 # 3. Obter ou Detectar Token do GitHub
 $githubToken = $Token
-if ([string]::IsNullOrWhiteSpace($githubToken)) {
-    Write-Host "[-] Buscando credenciais do GitHub no sistema..." -NoNewline
-    $githubToken = [DockerAssetDownloader]::AutoDetectToken()
+$tokenValid = $false
+
+$repoName = "LFS-TECH/AiWhatsapp"
+$releaseTag = "v1.0.0"
+$assetName = "imagens_docker.tar"
+$s3Url = $null
+
+while (-not $tokenValid) {
+    if ([string]::IsNullOrWhiteSpace($githubToken)) {
+        Write-Host "[-] Buscando credenciais do GitHub no sistema..." -NoNewline
+        $githubToken = [DockerAssetDownloader]::AutoDetectToken()
+        
+        if (-not [string]::IsNullOrWhiteSpace($githubToken)) {
+            Write-Host " [ENCONTRADO]" -ForegroundColor Green
+            Write-Host "    (Credencial encontrada no Windows Credential Manager)" -ForegroundColor Gray
+        } else {
+            Write-Host " [NÃO LOCALIZADO]" -ForegroundColor Yellow
+        }
+    }
     
-    if (-not [string]::IsNullOrWhiteSpace($githubToken)) {
-        Write-Host " [ENCONTRADO]" -ForegroundColor Green
-        Write-Host "    (Autenticado via Windows Credential Manager)" -ForegroundColor Gray
-    } else {
-        Write-Host " [NÃO LOCALIZADO]" -ForegroundColor Yellow
+    if ([string]::IsNullOrWhiteSpace($githubToken)) {
         Write-Host ""
-        Write-Host "Como o repositório 'LFS-TECH/AiWhatsapp' é privado, informe seu Token do GitHub." -ForegroundColor White
-        Write-Host "Dica: Você pode usar seu Personal Access Token gerado em github.com/settings/tokens" -ForegroundColor Gray
+        Write-Host "Como o repositório '$repoName' é privado, informe seu Token do GitHub (ghp_...)." -ForegroundColor White
+        Write-Host "Dica: Gere em https://github.com/settings/tokens/new (Classic com escopo 'repo')" -ForegroundColor Gray
         Write-Host ""
         
         while ([string]::IsNullOrWhiteSpace($githubToken)) {
@@ -344,42 +371,35 @@ if ([string]::IsNullOrWhiteSpace($githubToken)) {
                 $githubToken = $inputToken.Trim()
             }
         }
-        
-        # Oferecer memorização
-        $salvar = Read-Host "Deseja salvar este token no computador para futuros downloads? (S/N) [Padrão: S]"
-        if ([string]::IsNullOrWhiteSpace($salvar) -or $salvar -match "^[sSyY]") {
-            $saved = [DockerAssetDownloader]::SaveTokenToCredManager($githubToken)
-            if ($saved) {
-                Write-Host "[OK] Credencial salva com segurança no Windows Credential Manager!" -ForegroundColor Green
-            }
+    }
+    
+    # 4. Validar o Token conectando ao GitHub Release v1.0.0
+    Write-Host ""
+    Write-Host "[-] Testando autenticação no GitHub..." -NoNewline
+    
+    try {
+        $s3Url = [DockerAssetDownloader]::ResolveAssetS3Url($repoName, $releaseTag, $assetName, $githubToken)
+        if (-not [string]::IsNullOrWhiteSpace($s3Url)) {
+            Write-Host " [ACESSO AUTORIZADO!]" -ForegroundColor Green
+            $tokenValid = $true
+            
+            # Salvar o token válido se ainda não estiver salvo
+            [DockerAssetDownloader]::SaveTokenToCredManager($githubToken) | Out-Null
+        } else {
+            throw [System.Exception]::new("Não foi possível resolver o pacote de imagens.")
         }
+    } catch {
+        Write-Host " [FALHA NA AUTENTICAÇÃO]" -ForegroundColor Red
+        Write-Host "[ERRO] Este token não possui permissão para acessar o repositório privado $repoName!" -ForegroundColor Red
+        Write-Host "Dica: Use um token Classic (começa com ghp_...) com a caixinha 'repo' marcada." -ForegroundColor Yellow
+        
+        # Limpar credenciais inválidas salvas no Windows para não travar nos próximos runs
+        [DockerAssetDownloader]::ClearSavedTokens()
+        Write-Host "[OK] Credencial inválida removida do computador." -ForegroundColor Gray
+        Write-Host ""
+        
+        $githubToken = $null
     }
-}
-
-# 4. Obter Link Direto do S3 via GitHub API
-Write-Host ""
-Write-Host "[-] Conectando ao GitHub Release v1.0.0..." -NoNewline
-$repoName = "LFS-TECH/AiWhatsapp"
-$releaseTag = "v1.0.0"
-$assetName = "imagens_docker.tar"
-
-try {
-    $s3Url = [DockerAssetDownloader]::ResolveAssetS3Url($repoName, $releaseTag, $assetName, $githubToken)
-    if ([string]::IsNullOrWhiteSpace($s3Url)) {
-        Write-Host " [FALHA]" -ForegroundColor Red
-        Write-Host "[ERRO] Não foi possível obter o link do pacote no GitHub." -ForegroundColor Red
-        exit 1
-    }
-    Write-Host " [CONECTADO]" -ForegroundColor Green
-} catch [System.UnauthorizedAccessException] {
-    Write-Host " [ACESSO NEGADO]" -ForegroundColor Red
-    Write-Host "[ERRO] Token do GitHub sem permissão para ler o repositório privado $repoName!" -ForegroundColor Red
-    Write-Host "Verifique se a conta tem acesso ao repositório ou gere um novo Personal Access Token." -ForegroundColor Yellow
-    exit 1
-} catch {
-    Write-Host " [ERRO]" -ForegroundColor Red
-    Write-Host "[ERRO] $($_.Exception.Message)" -ForegroundColor Red
-    exit 1
 }
 
 # 5. Realizar Download com Barra de Progresso
