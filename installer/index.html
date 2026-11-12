@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instalador Web - WhatsApp AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .step-active {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+    }
+    .step-done {
+      background: #047857;
+      color: #ffffff;
+    }
+    .step-inactive {
+      background: #1e293b;
+      color: #64748b;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1322; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+
+  <!-- Background decorative glows -->
+  <div class="fixed top-0 left-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="fixed bottom-0 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-0.5 shadow-lg shadow-emerald-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+            <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 8V4H8"></path>
+              <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+              <path d="M2 14h2"></path>
+              <path d="M20 14h2"></path>
+              <path d="M15 13v2"></path>
+              <path d="M9 13v2"></path>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+            WhatsApp AI
+            <span class="text-[10px] uppercase font-semibold px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">Assistente Web</span>
+          </h1>
+          <p class="text-xs text-slate-400">Instalador e Configurador Corporativo Local</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-400">
+        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="header-status">Modo Local Plug & Play</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-8 flex-1">
+    
+    <!-- Stepper Navigation -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between relative">
+        <div class="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 w-full bg-slate-800 -z-10"></div>
+        <div id="step-bar" class="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-500 transition-all duration-300 -z-10" style="width: 0%;"></div>
+
+        <!-- Step 1 -->
+        <button onclick="goToStep(1)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-1" class="w-9 h-9 rounded-full step-active flex items-center justify-center font-bold text-sm transition-all duration-200">1</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-300">Diagnóstico</span>
+        </button>
+
+        <!-- Step 2 -->
+        <button onclick="goToStep(2)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-2" class="w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm transition-all duration-200">2</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-500">Portas</span>
+        </button>
+
+        <!-- Step 3 -->
+        <button onclick="goToStep(3)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-3" class="w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm transition-all duration-200">3</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-500">Banco</span>
+        </button>
+
+        <!-- Step 4 -->
+        <button onclick="goToStep(4)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-4" class="w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm transition-all duration-200">4</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-500">Motor IA</span>
+        </button>
+
+        <!-- Step 5 -->
+        <button onclick="goToStep(5)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-5" class="w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm transition-all duration-200">5</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-500">Admin</span>
+        </button>
+
+        <!-- Step 6 -->
+        <button onclick="goToStep(6)" class="flex flex-col items-center group cursor-pointer">
+          <div id="badge-6" class="w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm transition-all duration-200">6</div>
+          <span class="text-[11px] font-medium mt-1.5 text-slate-500">Instalação</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 1: DIAGNÓSTICO -->
+    <div id="step-content-1" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🩺</span> Verificação de Pré-requisitos do Sistema
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">O assistente inspeciona seu ambiente para garantir que o computador tem capacidade para rodar a aplicação.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <!-- Docker Card -->
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="h-10 w-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-xl shrink-0">🐳</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Docker Engine</span>
+              <span id="diag-docker-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400">Verificando...</span>
+            </div>
+            <p id="diag-docker-desc" class="text-[11px] text-slate-400 mt-0.5 truncate">Checando serviço Docker...</p>
+          </div>
+        </div>
+
+        <!-- CPU Card -->
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="h-10 w-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl shrink-0">⚙️</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Processador (CPU)</span>
+              <span id="diag-cpu-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400">--</span>
+            </div>
+            <p id="diag-cpu-desc" class="text-[11px] text-slate-400 mt-0.5 truncate">Recomendado: 4 cores ou mais</p>
+          </div>
+        </div>
+
+        <!-- RAM Card -->
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="h-10 w-10 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center text-xl shrink-0">🧠</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Memória RAM</span>
+              <span id="diag-ram-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400">--</span>
+            </div>
+            <p id="diag-ram-desc" class="text-[11px] text-slate-400 mt-0.5 truncate">Recomendado: 8 GB a 16 GB</p>
+          </div>
+        </div>
+
+        <!-- Disk Card -->
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="h-10 w-10 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-xl shrink-0">💾</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Espaço em Disco</span>
+              <span id="diag-disk-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400">--</span>
+            </div>
+            <p id="diag-disk-desc" class="text-[11px] text-slate-400 mt-0.5 truncate">Mínimo: 20 GB livres</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button onclick="fetchSystemInfo()" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+          <span>🔄</span> Reavaliar Diagnóstico
+        </button>
+        <button onclick="goToStep(2)" type="button" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+          <span>Avançar para Portas</span> <span>➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: AMBIENTE & PORTAS -->
+    <div id="step-content-2" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl hidden transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🌐</span> Ambiente & Portas de Rede Local
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Configuração direta de portas HTTP sem necessidade de Nginx ou certificados SSL locais.</p>
+      </div>
+
+      <!-- Environment Radio Cards -->
+      <div class="mb-6">
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Selecione o Ambiente:</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/20 flex items-start gap-3 cursor-pointer hover:border-emerald-500 transition-all">
+            <input type="radio" name="target_env" value="prod" checked onchange="updateDefaultPorts()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+            <div>
+              <span class="text-xs font-bold text-white block">🚀 Produção (Oficial / Empresa)</span>
+              <span class="text-[11px] text-slate-400 mt-0.5 block leading-relaxed">Ambiente oficial de atendimento e roteamento corporativo.</span>
+            </div>
+          </label>
+          <label class="p-4 rounded-xl border border-slate-800 bg-slate-900/40 flex items-start gap-3 cursor-pointer hover:border-slate-700 transition-all">
+            <input type="radio" name="target_env" value="teste" onchange="updateDefaultPorts()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+            <div>
+              <span class="text-xs font-bold text-white block">🧪 Teste / Homologação</span>
+              <span class="text-[11px] text-slate-400 mt-0.5 block leading-relaxed">Ambiente isolado para testes de novos fluxos e simulações.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Port Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Porta do Painel Web</label>
+          <input type="number" id="inp-web-port" value="3700" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+          <span class="text-[10px] text-slate-500 mt-1 block">Ex: 3000, 3700, 8080</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Porta da API Backend</label>
+          <input type="number" id="inp-api-port" value="3001" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+          <span class="text-[10px] text-slate-500 mt-1 block">Ex: 3001, 3005</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Porta do Gateway WhatsApp</label>
+          <input type="number" id="inp-wa-port" value="3002" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+          <span class="text-[10px] text-slate-500 mt-1 block">Ex: 3002, 3006</span>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-xs text-slate-400 flex items-center gap-2 mb-6">
+        <span class="text-emerald-400 text-base">ℹ️</span>
+        <span>Você acessará o painel diretamente pelo endereço: <strong id="preview-url" class="text-white font-mono">http://localhost:3700</strong></span>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button onclick="goToStep(1)" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+          <span>⬅️</span> Voltar
+        </button>
+        <button onclick="goToStep(3)" type="button" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+          <span>Configurar Banco de Dados</span> <span>➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 3: BANCO DE DADOS -->
+    <div id="step-content-3" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl hidden transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🗄️</span> Configuração do PostgreSQL
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Defina as credenciais da base de dados relacional que armazena conversas, protocolos e atendentes.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Usuário do Banco</label>
+          <input type="text" id="inp-db-user" value="postgres" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Senha do Banco</label>
+          <input type="password" id="inp-db-pass" value="postgres_seguro_2026" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nome da Base de Dados</label>
+          <input type="text" id="inp-db-name" value="whatsapp_ai" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Porta Externa do Banco</label>
+          <input type="number" id="inp-db-port" value="5434" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+      </div>
+
+      <!-- Test Connection Button & Result -->
+      <div class="mb-6">
+        <button onclick="testDbConnection()" id="btn-test-db" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 rounded-lg flex items-center gap-2 transition-all">
+          <span>🔍</span> Testar Conexão com o PostgreSQL
+        </button>
+        <div id="test-db-feedback" class="mt-2 text-xs hidden"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button onclick="goToStep(2)" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+          <span>⬅️</span> Voltar
+        </button>
+        <button onclick="goToStep(4)" type="button" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+          <span>Escolher Motor de IA</span> <span>➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 4: INTELIGÊNCIA ARTIFICIAL -->
+    <div id="step-content-4" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl hidden transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🧠</span> Seleção do Motor de Inteligência Artificial
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Escolha como a IA do sistema irá processar intenções, abrir chamados e consultar manuais.</p>
+      </div>
+
+      <div class="space-y-3 mb-6">
+        <!-- Option 1: Ollama Local -->
+        <label class="p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/20 flex items-start gap-3 cursor-pointer hover:border-emerald-500 transition-all">
+          <input type="radio" name="ai_provider" value="ollama" checked onchange="toggleAiFields()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🏠 Ollama Local Autônomo (Recomendado)</span>
+              <span class="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400">100% Offline</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Executa no próprio servidor da empresa. Dados e conversas nunca saem da sua rede interna.</p>
+            <div id="ollama-select" class="mt-3 grid grid-cols-2 gap-2">
+              <label class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="ai_model" value="qwen2.5:3b" checked>
+                <span>Qwen 2.5:3b (Rápido)</span>
+              </label>
+              <label class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="ai_model" value="llama3.2" >
+                <span>Llama 3.2</span>
+              </label>
+            </div>
+          </div>
+        </label>
+
+        <!-- Option 2: Cloud OpenAI / Gemini -->
+        <label class="p-4 rounded-xl border border-slate-800 bg-slate-900/40 flex items-start gap-3 cursor-pointer hover:border-slate-700 transition-all">
+          <input type="radio" name="ai_provider" value="cloud" onchange="toggleAiFields()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">☁️ IA em Nuvem (OpenAI / Google Gemini)</span>
+              <span class="text-[10px] px-2 py-0.5 rounded font-bold bg-blue-500/20 text-blue-400">Alta Potência</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Ideal para computadores com menor capacidade de memória RAM, usando API de nuvem.</p>
+            <div id="cloud-inputs" class="mt-3 space-y-2 hidden">
+              <div>
+                <label class="block text-[11px] text-slate-300 mb-1">Chave de API (API Key)</label>
+                <input type="password" id="inp-ai-key" placeholder="sk-... ou AIza..." class="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white font-mono">
+              </div>
+            </div>
+          </div>
+        </label>
+
+        <!-- Option 3: Configurar Depois -->
+        <label class="p-4 rounded-xl border border-slate-800 bg-slate-900/40 flex items-start gap-3 cursor-pointer hover:border-slate-700 transition-all">
+          <input type="radio" name="ai_provider" value="none" onchange="toggleAiFields()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+          <div>
+            <span class="text-xs font-bold text-white block">⏭️ Configurar Depois no Painel</span>
+            <span class="text-[11px] text-slate-400 mt-0.5 block">Permite avançar a instalação e parametrizar a IA posteriormente pela tela de configurações gerais.</span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Extra Toggles: Whisper & OCR -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="chk-whisper" checked class="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500">
+          <div>
+            <span class="text-xs font-bold text-white block">🎙️ Transcrição Whisper</span>
+            <span class="text-[10px] text-slate-400">Transcreve áudios do WhatsApp para texto pt-BR</span>
+          </div>
+        </label>
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="chk-ocr" checked class="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500">
+          <div>
+            <span class="text-xs font-bold text-white block">👁️ Visão Computacional / OCR</span>
+            <span class="text-[10px] text-slate-400">Lê crachás, comprovantes e fotos enviadas</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button onclick="goToStep(3)" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+          <span>⬅️</span> Voltar
+        </button>
+        <button onclick="goToStep(5)" type="button" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+          <span>Criar Administrador</span> <span>➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 5: ADMINISTRADOR -->
+    <div id="step-content-5" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl hidden transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>👤</span> Conta do Administrador Geral
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Crie o usuário principal que terá acesso completo às conversas, relatórios e configurações.</p>
+      </div>
+
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nome Completo</label>
+          <input type="text" id="inp-admin-name" value="Administrador TI" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">E-mail Corporativo de Login</label>
+          <input type="email" id="inp-admin-email" value="admin@tocantins.ind.br" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Senha de Acesso</label>
+            <input type="password" id="inp-admin-pass" value="Admin@2026" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Confirmar Senha</label>
+            <input type="password" id="inp-admin-pass2" value="Admin@2026" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button onclick="goToStep(4)" type="button" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+          <span>⬅️</span> Voltar
+        </button>
+        <button onclick="goToStep(6)" type="button" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+          <span>Revisar e Instalar</span> <span>➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 6: EXECUÇÃO & PROGRESSO -->
+    <div id="step-content-6" class="glass-card p-6 sm:p-8 rounded-2xl shadow-xl hidden transition-all">
+      <div class="border-b border-slate-800 pb-4 mb-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>⚡</span> Instalação do Servidor em Tempo Real
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Acompanhe a inicialização dos contêineres e configuração do banco de dados na tela.</p>
+      </div>
+
+      <!-- Resumo pré-instalação -->
+      <div id="pre-install-box" class="space-y-4 mb-6">
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-2">
+          <div class="flex justify-between"><span class="text-slate-400">Ambiente Selecionado:</span> <span id="sum-env" class="font-bold text-emerald-400">PRODUÇÃO</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Porta Web:</span> <span id="sum-web-port" class="font-mono text-white">3700</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Banco de Dados:</span> <span id="sum-db" class="font-mono text-white">whatsapp_ai (PostgreSQL)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Administrador:</span> <span id="sum-admin" class="font-mono text-white">admin@tocantins.ind.br</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Modo de Acesso:</span> <span class="text-emerald-400 font-semibold">Local Direto HTTP (Sem Nginx)</span></div>
+        </div>
+
+        <button onclick="startInstallation()" id="btn-start-install" type="button" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded-xl shadow-xl shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer">
+          <span>🚀 Iniciar Instalação Automatizada Agora</span>
+        </button>
+      </div>
+
+      <!-- Live Execution View -->
+      <div id="live-install-box" class="hidden space-y-4">
+        <!-- Progress Bar -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5 font-semibold">
+            <span id="install-current-task" class="text-slate-300">Iniciando instalação...</span>
+            <span id="install-percent" class="text-emerald-400 font-mono">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div id="install-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Real-Time Console / Terminal Log Output -->
+        <div class="bg-black/90 border border-slate-800 rounded-xl p-4 font-mono text-xs text-slate-300 h-52 overflow-y-auto space-y-1" id="install-console">
+          <div class="text-slate-500">[00:00] Motor de instalação web inicializado.</div>
+        </div>
+
+        <!-- Success Complete Card -->
+        <div id="install-success-card" class="p-6 rounded-xl bg-emerald-950/40 border border-emerald-500/50 text-center space-y-3 hidden">
+          <div class="text-3xl">🎉</div>
+          <h3 class="text-lg font-bold text-white">Servidor Instalado e Pronto para Operação!</h3>
+          <p class="text-xs text-slate-300">Todos os microsserviços estão ativos e o banco de dados está sincronizado.</p>
+          <div class="pt-2">
+            <a id="btn-go-to-app" href="#" class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition-all">
+              <span>🚀 Acessar o Painel de Atendimento Agora</span> <span>➔</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-900 bg-slate-950 py-4 text-center text-[11px] text-slate-500">
+    WhatsApp AI &copy; 2026 - Central Corporativa de Atendimento Inteligente &bull; TI Tocantins
+  </footer>
+
+  <!-- Client-side Logic -->
+  <script>
+    let currentStep = 1;
+    let systemInfo = null;
+
+    function goToStep(step) {
+      if (step < 1 || step > 6) return;
+      document.querySelectorAll('[id^="step-content-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`step-content-${step}`).classList.remove('hidden');
+
+      // Update Stepper
+      for (let i = 1; i <= 6; i++) {
+        const badge = document.getElementById(`badge-${i}`);
+        if (!badge) continue;
+        if (i < step) {
+          badge.className = 'w-9 h-9 rounded-full step-done flex items-center justify-center font-bold text-sm';
+          badge.innerText = '✓';
+        } else if (i === step) {
+          badge.className = 'w-9 h-9 rounded-full step-active flex items-center justify-center font-bold text-sm';
+          badge.innerText = i;
+        } else {
+          badge.className = 'w-9 h-9 rounded-full step-inactive flex items-center justify-center font-bold text-sm';
+          badge.innerText = i;
+        }
+      }
+
+      const progress = ((step - 1) / 5) * 100;
+      document.getElementById('step-bar').style.width = `${progress}%`;
+      currentStep = step;
+
+      if (step === 6) {
+        updateSummary();
+      }
+    }
+
+    function updateDefaultPorts() {
+      const env = document.querySelector('input[name="target_env"]:checked').value;
+      if (env === 'teste') {
+        document.getElementById('inp-web-port').value = '3705';
+        document.getElementById('inp-api-port').value = '3005';
+        document.getElementById('inp-wa-port').value = '3006';
+        document.getElementById('inp-db-port').value = '5435';
+        document.getElementById('inp-db-name').value = 'whatsapp_ai_teste';
+      } else {
+        document.getElementById('inp-web-port').value = '3700';
+        document.getElementById('inp-api-port').value = '3001';
+        document.getElementById('inp-wa-port').value = '3002';
+        document.getElementById('inp-db-port').value = '5434';
+        document.getElementById('inp-db-name').value = 'whatsapp_ai';
+      }
+      updatePreviewUrl();
+    }
+
+    function updatePreviewUrl() {
+      const port = document.getElementById('inp-web-port').value || '3700';
+      document.getElementById('preview-url').innerText = `http://localhost:${port}`;
+    }
+
+    document.getElementById('inp-web-port').addEventListener('input', updatePreviewUrl);
+
+    function toggleAiFields() {
+      const provider = document.querySelector('input[name="ai_provider"]:checked').value;
+      const ollamaDiv = document.getElementById('ollama-select');
+      const cloudDiv = document.getElementById('cloud-inputs');
+
+      if (provider === 'ollama') {
+        ollamaDiv.classList.remove('hidden');
+        cloudDiv.classList.add('hidden');
+      } else if (provider === 'cloud') {
+        ollamaDiv.classList.add('hidden');
+        cloudDiv.classList.remove('hidden');
+      } else {
+        ollamaDiv.classList.add('hidden');
+        cloudDiv.classList.add('hidden');
+      }
+    }
+
+    function updateSummary() {
+      const env = document.querySelector('input[name="target_env"]:checked').value;
+      document.getElementById('sum-env').innerText = env === 'prod' ? 'PRODUÇÃO (OFICIAL)' : 'TESTE / HOMOLOGAÇÃO';
+      document.getElementById('sum-web-port').innerText = document.getElementById('inp-web-port').value;
+      document.getElementById('sum-db').innerText = document.getElementById('inp-db-name').value;
+      document.getElementById('sum-admin').innerText = document.getElementById('inp-admin-email').value;
+    }
+
+    async function fetchSystemInfo() {
+      try {
+        const res = await fetch('/api/system-info');
+        if (res.ok) {
+          systemInfo = await res.json();
+          renderSystemInfo(systemInfo);
+        }
+      } catch (err) {
+        console.warn('Erro ao obter diagnostico:', err);
+      }
+    }
+
+    function renderSystemInfo(info) {
+      // Docker
+      const dockerBadge = document.getElementById('diag-docker-badge');
+      const dockerDesc = document.getElementById('diag-docker-desc');
+      if (info.docker_running) {
+        dockerBadge.innerText = 'Ativo ✔️';
+        dockerBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400';
+        dockerDesc.innerText = 'Docker Desktop está em execução';
+      } else {
+        dockerBadge.innerText = 'Parado ⚠️';
+        dockerBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-400';
+        dockerDesc.innerText = 'Inicie o Docker Desktop no Windows';
+      }
+
+      // CPU
+      const cpuBadge = document.getElementById('diag-cpu-badge');
+      const cpuDesc = document.getElementById('diag-cpu-desc');
+      cpuBadge.innerText = `${info.cpu} Cores`;
+      cpuBadge.className = info.cpu >= 4 
+        ? 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400'
+        : 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-400';
+      cpuDesc.innerText = `${info.cpu} núcleos lógicos detectados`;
+
+      // RAM
+      const ramBadge = document.getElementById('diag-ram-badge');
+      const ramDesc = document.getElementById('diag-ram-desc');
+      ramBadge.innerText = `${info.ram_total} GB`;
+      ramBadge.className = info.ram_total >= 8
+        ? 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400'
+        : 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-400';
+      ramDesc.innerText = `${info.ram_free} GB de RAM livre no momento`;
+
+      // Disk
+      const diskBadge = document.getElementById('diag-disk-badge');
+      const diskDesc = document.getElementById('diag-disk-desc');
+      diskBadge.innerText = `${info.disk_free} GB Livres`;
+      diskBadge.className = info.disk_free >= 20
+        ? 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400'
+        : 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-400';
+      diskDesc.innerText = `Disco (${info.drive}:) com espaço adequado`;
+    }
+
+    async function testDbConnection() {
+      const btn = document.getElementById('btn-test-db');
+      const fb = document.getElementById('test-db-feedback');
+      btn.innerText = 'Testando conexão...';
+      btn.disabled = true;
+
+      const payload = {
+        db_user: document.getElementById('inp-db-user').value,
+        db_pass: document.getElementById('inp-db-pass').value,
+        db_name: document.getElementById('inp-db-name').value,
+        db_port: document.getElementById('inp-db-port').value,
+      };
+
+      try {
+        const res = await fetch('/api/test-db', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        fb.classList.remove('hidden');
+        if (data.ok) {
+          fb.innerText = '✔️ Conexão com o PostgreSQL validada com sucesso!';
+          fb.className = 'mt-2 text-xs text-emerald-400 font-semibold';
+        } else {
+          fb.innerText = `ℹ️ ${data.message || 'O banco será inicializado automaticamente na etapa de instalação.'}`;
+          fb.className = 'mt-2 text-xs text-slate-400';
+        }
+      } catch (err) {
+        fb.classList.remove('hidden');
+        fb.innerText = 'ℹ️ O banco de dados será inicializado e criado automaticamente na instalação.';
+        fb.className = 'mt-2 text-xs text-slate-400';
+      } finally {
+        btn.innerText = '🔍 Testar Conexão com o PostgreSQL';
+        btn.disabled = false;
+      }
+    }
+
+    async function startInstallation() {
+      const p1 = document.getElementById('inp-admin-pass').value;
+      const p2 = document.getElementById('inp-admin-pass2').value;
+      if (p1 !== p2) {
+        alert('As senhas do administrador não coincidem!');
+        goToStep(5);
+        return;
+      }
+
+      document.getElementById('pre-install-box').classList.add('hidden');
+      document.getElementById('live-install-box').classList.remove('hidden');
+
+      const payload = {
+        target_env: document.querySelector('input[name="target_env"]:checked').value,
+        web_port: document.getElementById('inp-web-port').value,
+        api_port: document.getElementById('inp-api-port').value,
+        wa_port: document.getElementById('inp-wa-port').value,
+        db_user: document.getElementById('inp-db-user').value,
+        db_pass: document.getElementById('inp-db-pass').value,
+        db_name: document.getElementById('inp-db-name').value,
+        db_port: document.getElementById('inp-db-port').value,
+        ai_provider: document.querySelector('input[name="ai_provider"]:checked').value,
+        ai_model: document.querySelector('input[name="ai_model"]:checked')?.value || 'qwen2.5:3b',
+        ai_key: document.getElementById('inp-ai-key').value,
+        enable_whisper: document.getElementById('chk-whisper').checked,
+        enable_ocr: document.getElementById('chk-ocr').checked,
+        admin_name: document.getElementById('inp-admin-name').value,
+        admin_email: document.getElementById('inp-admin-email').value,
+        admin_pass: p1
+      };
+
+      try {
+        await fetch('/api/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error('Falha ao acionar instalacao:', err);
+      }
+
+      // Poll status
+      pollInstallationStatus(payload.web_port);
+    }
+
+    function addLog(text) {
+      const consoleBox = document.getElementById('install-console');
+      const div = document.createElement('div');
+      div.innerText = text;
+      consoleBox.appendChild(div);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    function pollInstallationStatus(webPort) {
+      const interval = setInterval(async () => {
+        try {
+          const res = await fetch('/api/install-status');
+          if (res.ok) {
+            const data = await res.json();
+            
+            if (data.logs && data.logs.length) {
+              const consoleBox = document.getElementById('install-console');
+              consoleBox.innerHTML = '';
+              data.logs.forEach(l => {
+                const div = document.createElement('div');
+                div.innerText = l;
+                consoleBox.appendChild(div);
+              });
+              consoleBox.scrollTop = consoleBox.scrollHeight;
+            }
+
+            if (data.percent) {
+              document.getElementById('install-percent').innerText = `${data.percent}%`;
+              document.getElementById('install-progress-bar').style.width = `${data.percent}%`;
+            }
+
+            if (data.current_task) {
+              document.getElementById('install-current-task').innerText = data.current_task;
+            }
+
+            if (data.done) {
+              clearInterval(interval);
+              document.getElementById('install-percent').innerText = '100%';
+              document.getElementById('install-progress-bar').style.width = '100%';
+              document.getElementById('install-success-card').classList.remove('hidden');
+              const url = data.redirect_url || `http://localhost:${webPort}`;
+              document.getElementById('btn-go-to-app').href = url;
+            }
+          }
+        } catch (e) {}
+      }, 1500);
+    }
+
+    // Auto-init
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchSystemInfo();
+    });
+  </script>
+</body>
+</html>
