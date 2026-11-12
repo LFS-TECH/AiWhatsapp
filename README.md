@@ -15,8 +15,6 @@
 **Central Corporativa de Atendimento Omnichannel projetada para Suporte de TI e Operações Fabris.**  
 *Equipada com Inteligência Artificial Autônoma, Base de Conhecimento RAG Parametrizada, Transcrição Whisper, OCR e Arquitetura Dupla de Ambientes (Produção & Teste Isolados) — **tudo em uma única plataforma, sem necessidade de N8N**.*
 
-> 🚀 **Simulador & Demonstração Interativa**: Abra o arquivo [`docs/demonstracao_interativa.html`](docs/demonstracao_interativa.html) em qualquer navegador moderno para ver o sistema em funcionamento com animações de chat de TI, motor de fluxos, transições de sidebar e alternância de temas e provedores!
-
 </div>
 
 ---
@@ -33,53 +31,86 @@
 
 ---
 
-## 📸 Galeria de Telas do Sistema
+## 🎬 Animações Reais do Sistema em Operação
+
+<div align="center">
+
+### 1. Sidebar Retrátil Fluida (Next.js 14)
+Transição animada com persistência de estado no navegador, adaptando ícones e títulos sem quebrar o grid de atendimento.
+<br><br>
+<img src="docs/gifs/animacao_sidebar.gif" alt="Animação da Sidebar Retrátil" width="95%" />
+
+<br><br>
+
+### 2. Alternância Dinâmica de Temas (Dark Mode & Light Mode)
+Suporte nativo a temas Escuro e Claro com alto contraste, paleta consistente e transições imediatas.
+<br><br>
+<img src="docs/gifs/animacao_troca_tema.gif" alt="Animação de Troca de Tema" width="95%" />
+
+<br><br>
+
+### 3. Atendimento de Suporte de TI com IA & RAG
+Triagem de colaboradores por matrícula, protocolo automatizado, histórico em tempo real e consulta vetorial aos manuais técnicos.
+<br><br>
+<img src="docs/gifs/animacao_chat_suporte.gif" alt="Animação do Atendimento e Chat de TI" width="95%" />
+
+</div>
+
+---
+
+## 📸 Galeria de Telas Oficiais (Tema Escuro & Tema Claro)
 
 ### 1. Central de Atendimento & Conversas em Tempo Real
-Interface moderna com WebSockets em tempo real, fila de espera, transbordo manual/automático, visualização de mídias, áudios transcritos e status de presença dos atendentes.
-<div align="center">
-  <img src="docs/screenshots/01_dashboard_conversas.png" alt="Central de Conversas e Atendimento" width="95%" />
-</div>
+Interface moderna com WebSockets, fila de espera, transbordo inteligente, transcrição Whisper e identificação de colaboradores.
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/01_dashboard_conversas_dark.png" alt="Conversas Dark" width="100%" /> | <img src="docs/screenshots/01_dashboard_conversas_light.png" alt="Conversas Light" width="100%" /> |
 
 ---
 
-### 2. Motor Visual de Fluxos & Automação de IA
-Crie árvores de decisão, fluxos conversacionais, menus dinâmicos de autoatendimento e regras de direcionamento por departamento sem necessidade de programar.
-<div align="center">
-  <img src="docs/screenshots/02_motor_fluxos_ia.png" alt="Motor de Fluxos e Automação" width="95%" />
-</div>
+### 2. Motor Visual de Fluxos & Automação de IA (100% Sem N8N)
+Árvores de decisão e regras de negócio integradas nativamente na aplicação, sem dependência de ferramentas externas como N8N ou Typebot.
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/02_motor_fluxos_ia_dark.png" alt="Fluxos Dark" width="100%" /> | <img src="docs/screenshots/02_motor_fluxos_ia_light.png" alt="Fluxos Light" width="100%" /> |
 
 ---
 
-### 3. Gestão de Protocolos & Histórico Operacional
-Rastreabilidade completa de atendimentos com geração de protocolos únicos, identificação de colaboradores (matrícula, setor e unidade) e auditoria de tickets finalizados.
-<div align="center">
-  <img src="docs/screenshots/03_protocolos_chamados.png" alt="Protocolos e Chamados" width="95%" />
-</div>
+### 3. Gestão de Protocolos & Histórico de Chamados de TI
+Rastreabilidade de incidentes com geração de protocolos únicos (`#TI-2026-XXXXX`), associação de matrículas e registro de encerramento.
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/03_protocolos_chamados_dark.png" alt="Protocolos Dark" width="100%" /> | <img src="docs/screenshots/03_protocolos_chamados_light.png" alt="Protocolos Light" width="100%" /> |
 
 ---
 
-### 4. Base de Conhecimento RAG (Retrieval-Augmented Generation)
-Alimente a IA com manuais, PDFs, políticas internas e procedimentos corporativos para que ela responda com precisão cirúrgica baseada nos documentos oficiais da empresa.
-<div align="center">
-  <img src="docs/screenshots/04_base_conhecimento_rag.png" alt="Base de Conhecimento RAG" width="95%" />
-</div>
+### 4. Base de Conhecimento RAG de TI (Parametrizada por Categoria)
+Alimentação da IA com manuais operacionais (VPN Fortinet, Active Directory, TOTVS Protheus, Impressoras Zebra e GLPI) para respostas precisas.
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/04_base_conhecimento_rag_dark.png" alt="RAG Dark" width="100%" /> | <img src="docs/screenshots/04_base_conhecimento_rag_light.png" alt="RAG Light" width="100%" /> |
 
 ---
 
 ### 5. Configurações Administrativas do Sistema
-Personalização visual completa (logotipos, cores e identidade visual da empresa), tempos de inatividade, inteligência multimodal e parametrização dos provedores de WhatsApp.
-<div align="center">
-  <img src="docs/screenshots/05_configuracoes_gerais.png" alt="Painel de Configurações" width="95%" />
-</div>
+Personalização visual da empresa, tempos de inatividade, inteligência multimodal e seleção do conector WhatsApp (Baileys vs Meta Cloud API).
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/05_configuracoes_gerais_dark.png" alt="Configurações Dark" width="100%" /> | <img src="docs/screenshots/05_configuracoes_gerais_light.png" alt="Configurações Light" width="100%" /> |
 
 ---
 
-### 6. Painel Monitor Operacional & Auditoria
-Acompanhamento em telão/dashboard para supervisores acompanharem chamados pendentes, operadores online, alertas de SLA e trilhas de auditoria de segurança.
-<div align="center">
-  <img src="docs/screenshots/02_tela_monitor.png" alt="Modo Monitor Operacional" width="95%" />
-</div>
+### 6. Auditoria de Segurança & Logs Operacionais
+Trilha de auditoria completa com registro de acessos, alterações de permissão e histórico de eventos administrativos.
+
+| Modo Escuro (Dark) | Modo Claro (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/06_auditoria_seguranca_dark.png" alt="Auditoria Dark" width="100%" /> | <img src="docs/screenshots/06_auditoria_seguranca_light.png" alt="Auditoria Light" width="100%" /> |
 
 ---
 
