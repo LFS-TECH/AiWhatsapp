@@ -135,6 +135,46 @@ try {
                 if ($LASTEXITCODE -eq 0) { $dockerOk = $true }
             } catch {}
 
+            # Verificar se as imagens essenciais já estão presentes no Docker local
+            $imagesInDocker = $false
+            if ($dockerOk) {
+                try {
+                    $imgApi = (docker images -q aiwhatsapp-api_central 2>$null)
+                    $imgWeb = (docker images -q aiwhatsapp-painel_web 2>$null)
+                    if ($imgApi -and $imgWeb) {
+                        $imagesInDocker = $true
+                    }
+                } catch {}
+            }
+
+            # Se não estiverem no Docker, verificar se o arquivo imagens_docker.tar existe nos caminhos conhecidos
+            $tarFoundVal = $false
+            $desktopTar = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\imagens_docker.tar")
+            $knownTarPaths = @(
+                "imagens_docker.tar",
+                (Join-Path $PSScriptRoot "imagens_docker.tar"),
+                "dados\imagens_docker.tar",
+                (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
+                "prod\dados\imagens_docker.tar",
+                (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
+                "teste\dados\imagens_docker.tar",
+                (Join-Path $PSScriptRoot "teste\dados\imagens_docker.tar"),
+                $desktopTar
+            )
+
+            foreach ($tp in $knownTarPaths) {
+                if (Test-Path $tp) {
+                    try {
+                        $tarFoundVal = (Resolve-Path $tp).Path
+                    } catch {
+                        $tarFoundVal = $tp
+                    }
+                    break
+                }
+            }
+
+            $imagesReady = [bool]($imagesInDocker -or ($tarFoundVal -ne $false))
+
             $jsonObj = @{
                 cpu = $cpu
                 ram_total = $ramTotal
@@ -142,6 +182,9 @@ try {
                 drive = $drive
                 disk_free = $diskFree
                 docker_running = $dockerOk
+                images_in_docker = [bool]$imagesInDocker
+                tar_found = $tarFoundVal
+                images_ready = $imagesReady
             }
 
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json))

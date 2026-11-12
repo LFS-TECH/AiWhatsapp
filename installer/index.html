@@ -328,6 +328,68 @@
             <span class="text-amber-400">Suficiente para mídias & RAG</span>
           </div>
         </div>
+
+        <!-- AiWhatsApp Images (778 MB) Card -->
+        <div class="sm:col-span-2 p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 flex flex-col justify-between transition-all group">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">📦</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-200">Imagens do AiWhatsApp (778 MB)</span>
+                <span id="diag-images-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400">Verificando...</span>
+              </div>
+              <p id="diag-images-desc" class="text-[11px] text-slate-400 mt-0.5 truncate">Verificando disponibilidade do pacote pré-compilado...</p>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-500">
+            <span>Pacote Pré-compilado: Backend API + Painel Web</span>
+            <span id="diag-images-sub" class="text-slate-400 font-medium">778 MB • Instalação Instantânea</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner Explicativo Amigável (Exibido caso falte o pacote de imagens) -->
+      <div id="banner-images-missing" class="hidden mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/40 text-xs text-amber-200 space-y-3 shadow-lg shadow-amber-500/5">
+        <div class="flex items-start gap-3.5">
+          <div class="h-10 w-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center justify-center text-xl shrink-0 shadow-md">
+            📦
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-extrabold text-amber-300 text-sm">Pacote de Imagens Docker Não Encontrado (778 MB)</h4>
+              <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">Download Necessário</span>
+            </div>
+            <p class="text-[11px] text-amber-100/90 mt-1 leading-relaxed">
+              O instalador opera com um pacote de imagens pré-compiladas de <strong>778 MB</strong> (<code class="text-amber-200 font-mono">imagens_docker.tar</code>) contendo o Backend e o Painel Web prontos para subir em segundos. Como o pacote ainda não foi encontrado localmente nem no Docker, escolha como prefere obtê-lo:
+            </p>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-amber-500/20 space-y-1">
+                <div class="font-bold text-amber-200 flex items-center gap-1.5">
+                  <span>⚡</span> Opção 1: Download Automático via Script
+                </div>
+                <p class="text-slate-400 text-[10px] leading-relaxed">
+                  Execute o script <code class="text-amber-300 font-mono px-1 py-0.5 bg-slate-900 rounded border border-slate-800">BAIXAR_IMAGENS_DIRETO.bat</code> na pasta raiz para baixar o pacote oficial com barra de progresso.
+                </p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-amber-500/20 space-y-1">
+                <div class="font-bold text-amber-200 flex items-center gap-1.5">
+                  <span>📂</span> Opção 2: Pendrive / Rede Local
+                </div>
+                <p class="text-slate-400 text-[10px] leading-relaxed">
+                  Copie o arquivo <code class="text-amber-300 font-mono px-1 py-0.5 bg-slate-900 rounded border border-slate-800">imagens_docker.tar</code> diretamente para a pasta raiz do projeto ou na subpasta <code class="text-amber-300 font-mono px-1 py-0.5 bg-slate-900 rounded border border-slate-800">dados/</code>.
+                </p>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[10px] text-amber-200/70">
+                ℹ️ Ou apenas prossiga normalmente: o instalador tentará baixar automaticamente durante a instalação.
+              </span>
+              <button onclick="fetchSystemInfo(true)" type="button" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold rounded-lg border border-amber-500/40 inline-flex items-center gap-1.5 transition-all cursor-pointer">
+                <span>🔄</span> Já copiei o arquivo, reavaliar agora
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="flex items-center justify-between pt-4 border-t border-slate-800/80">
@@ -410,6 +472,51 @@
           <span id="preview-url" class="text-sm font-mono font-bold text-emerald-400 truncate block mt-0.5">http://localhost:3700</span>
         </div>
         <span class="hidden sm:inline-block text-[10px] uppercase font-bold px-2 py-1 bg-emerald-500/10 text-emerald-400 rounded-md border border-emerald-500/20">Sem Certificados SSL</span>
+      </div>
+
+      <!-- 3. Opções Avançadas: Token do GitHub (Sanfona / Expansível Opcional) -->
+      <div class="mb-6">
+        <details class="group rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 transition-all duration-200 hover:border-slate-700 [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex items-center justify-between cursor-pointer select-none text-xs font-semibold text-slate-300 hover:text-white transition-colors">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">🐙</span>
+              <span class="font-bold">Token do GitHub (Opcional - caso precise baixar as imagens de repositório privado)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-slate-500 font-mono uppercase tracking-wider group-open:hidden">Abrir</span>
+              <span class="text-[10px] text-slate-500 font-mono uppercase tracking-wider hidden group-open:inline">Recolher</span>
+              <span class="text-slate-500 group-open:rotate-180 transition-transform duration-200 text-xs">▼</span>
+            </div>
+          </summary>
+          
+          <div class="mt-4 pt-3.5 border-t border-slate-800/80 space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                <span>Personal Access Token (PAT) do GitHub</span>
+                <span class="text-[10px] text-slate-500 font-mono">Opcional</span>
+              </label>
+              <div class="relative">
+                <input type="password" id="inp-github-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (Deixe em branco se já tiver o arquivo ou para repositório público)" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-xs text-white font-mono pr-10 border border-slate-800 focus:border-emerald-500">
+                <button onclick="togglePassVisibility('inp-github-token', this)" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer p-1">👁️</button>
+              </div>
+            </div>
+            
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-400 space-y-1.5 leading-relaxed">
+              <div class="flex items-center gap-1.5 text-slate-200 font-bold">
+                <span>💡</span> <span>Quando informar este token?</span>
+              </div>
+              <p>
+                Apenas se as imagens Docker do AiWhatsApp estiverem em um repositório GitHub <strong>privado</strong> e você precisar que o instalador faça o download das Releases automaticamente.
+              </p>
+              <p>
+                <strong>Como obter:</strong> No GitHub, acesse <em>Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic)</em>, gere um token com permissão <code class="text-emerald-400 font-mono">repo</code> ou <code class="text-emerald-400 font-mono">read:packages</code> e cole acima.
+              </p>
+              <p class="text-[10px] text-slate-500 italic">
+                Se você já possui o arquivo <code class="font-mono text-slate-400">imagens_docker.tar</code> copiado localmente ou se as imagens já estão carregadas no Docker, <strong>deixe este campo em branco</strong>.
+              </p>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="flex items-center justify-between pt-4 border-t border-slate-800">
@@ -695,6 +802,7 @@
           <div class="flex justify-between items-center"><span class="text-slate-400">Porta Web Direta:</span> <span id="sum-web-port" class="font-mono text-white">3700</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Base de Dados:</span> <span id="sum-db" class="font-mono text-white">whatsapp_ai (PostgreSQL)</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Administrador:</span> <span id="sum-admin" class="font-mono text-white font-bold">admin@admin.com</span></div>
+          <div id="sum-github-row" class="hidden flex justify-between items-center"><span class="text-slate-400">Token GitHub:</span> <span class="text-emerald-400 font-mono font-bold">Configurado (Privado)</span></div>
           <!-- SENHA EM DESTAQUE NO RESUMO -->
           <div class="flex justify-between items-center bg-amber-500/15 p-2.5 rounded-lg border border-amber-500/40">
             <span class="text-amber-300 font-extrabold flex items-center gap-1.5">🔑 Senha Configurada:</span>
@@ -1116,6 +1224,16 @@
       const pass = document.getElementById('inp-admin-pass').value;
       const sumPass = document.getElementById('sum-pass');
       if (sumPass) sumPass.innerText = pass;
+
+      const ghToken = document.getElementById('inp-github-token')?.value?.trim();
+      const sumGhRow = document.getElementById('sum-github-row');
+      if (sumGhRow) {
+        if (ghToken) {
+          sumGhRow.classList.remove('hidden');
+        } else {
+          sumGhRow.classList.add('hidden');
+        }
+      }
     }
 
     async function fetchSystemInfo(playAudioFlag = false) {
@@ -1138,7 +1256,13 @@
       if (info.docker_running) {
         dockerBadge.innerText = 'Ativo ✔️';
         dockerBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400';
-        dockerDesc.innerText = 'Docker Desktop está operando perfeitamente';
+        if (info.images_in_docker) {
+          dockerDesc.innerText = 'Docker ativo e imagens locais prontas ✔️';
+        } else if (info.tar_found) {
+          dockerDesc.innerText = 'Docker ativo e pacote .tar pronto ✔️';
+        } else {
+          dockerDesc.innerText = 'Docker ativo (imagens serão baixadas) ⬇️';
+        }
       } else {
         dockerBadge.innerText = 'Parado ⚠️';
         dockerBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-400';
@@ -1173,6 +1297,72 @@
         ? 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400'
         : 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-400';
       diskDesc.innerText = `Partição (${info.drive}:) com espaço adequado`;
+
+      // Imagens do AiWhatsApp (778 MB)
+      const imagesBadge = document.getElementById('diag-images-badge');
+      const imagesDesc = document.getElementById('diag-images-desc');
+      const imagesSub = document.getElementById('diag-images-sub');
+      const imagesBanner = document.getElementById('banner-images-missing');
+
+      const hasDockerImages = Boolean(info.images_in_docker);
+      const hasTar = Boolean(info.tar_found && info.tar_found !== 'false' && info.tar_found !== false);
+
+      if (hasDockerImages) {
+        if (imagesBadge) {
+          imagesBadge.innerText = 'Carregadas no Docker';
+          imagesBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400';
+        }
+        if (imagesDesc) {
+          imagesDesc.innerText = 'Imagens prontas para inicialização rápida.';
+        }
+        if (imagesSub) {
+          imagesSub.innerText = 'Pronto para subir contêineres (~15s)';
+          imagesSub.className = 'text-emerald-400 font-medium';
+        }
+        if (imagesBanner) imagesBanner.classList.add('hidden');
+      } else if (hasTar) {
+        if (imagesBadge) {
+          imagesBadge.innerText = 'Pacote .tar Encontrado';
+          imagesBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400';
+        }
+        if (imagesDesc) {
+          const detail = (typeof info.tar_found === 'string' && info.tar_found !== 'true') ? ` (${info.tar_found})` : '';
+          imagesDesc.innerText = `O pacote imagens_docker.tar será importado automaticamente.${detail}`;
+        }
+        if (imagesSub) {
+          imagesSub.innerText = 'Pacote 778 MB pronto para carga';
+          imagesSub.className = 'text-emerald-400 font-medium';
+        }
+        if (imagesBanner) imagesBanner.classList.add('hidden');
+      } else {
+        if (imagesBadge) {
+          imagesBadge.innerText = 'Download Necessário';
+          imagesBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-400';
+        }
+        if (imagesDesc) {
+          imagesDesc.innerText = 'O instalador baixará o pacote ou você pode usar BAIXAR_IMAGENS_DIRETO.bat.';
+        }
+        if (imagesSub) {
+          imagesSub.innerText = 'Requer download ou cópia do arquivo .tar';
+          imagesSub.className = 'text-amber-400 font-medium';
+        }
+        if (imagesBanner) imagesBanner.classList.remove('hidden');
+      }
+
+      // Atualiza badge de compatibilidade geral
+      const diagScore = document.getElementById('diag-score');
+      if (diagScore && diagScore.parentElement) {
+        if (!info.docker_running) {
+          diagScore.innerText = 'Docker Inativo';
+          diagScore.parentElement.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold w-fit';
+        } else if (!hasDockerImages && !hasTar) {
+          diagScore.innerText = 'Compatível (Download Pendente)';
+          diagScore.parentElement.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold w-fit';
+        } else {
+          diagScore.innerText = '100% Compatível & Pronto';
+          diagScore.parentElement.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold w-fit';
+        }
+      }
     }
 
     async function testDbConnection() {
@@ -1249,7 +1439,8 @@
         enable_ocr: document.getElementById('chk-ocr').checked,
         admin_name: document.getElementById('inp-admin-name').value,
         admin_email: document.getElementById('inp-admin-email').value,
-        admin_pass: p1
+        admin_pass: p1,
+        github_token: document.getElementById('inp-github-token')?.value?.trim() || ''
       };
 
       try {

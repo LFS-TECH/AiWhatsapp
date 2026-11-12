@@ -17,6 +17,27 @@ function Generate-SecureSecret {
     return [System.BitConverter]::ToString($bytes).Replace("-", "").ToLower()
 }
 
+function Test-RequiredDockerImages {
+    try {
+        $apiImg = (docker images -q aiwhatsapp-api_central 2>$null)
+        $webImg = (docker images -q aiwhatsapp-painel_web 2>$null)
+        return [bool]($apiImg -and $webImg)
+    } catch {
+        return $false
+    }
+}
+
+function Get-ContainerRunningStatus {
+    param([string]$ContainerName)
+    try {
+        $out = docker ps --filter "name=^/${ContainerName}$" --format "{{.Status}}" 2>$null
+        if ([string]::IsNullOrWhiteSpace($out)) { return $null }
+        return ($out | Out-String).Trim()
+    } catch {
+        return $null
+    }
+}
+
 $progressObj = [PSCustomObject]@{
     percent = 5
     current_task = "Iniciando processo de instalação..."
@@ -64,25 +85,99 @@ try {
 
     Update-Progress -Percent 10 -Task "Validando pré-requisitos e pacotes Docker..." -Log "Iniciando configuração do ambiente: $($data.target_env.ToUpper())"
 
-    # 2. Carregar imagens se pacote .tar estiver presente E se as imagens não existirem
-    $requiredImages = @("aiwhatsapp-api_central:latest", "aiwhatsapp-painel_web:latest")
-    $needLoad = $false
-    foreach ($img in $requiredImages) {
-        $found = docker images -q $img 2>$null
-        if (-not $found) { $needLoad = $true; break }
-    }
+    # 2. Validar e carregar imagens Docker obrigatórias
+    Update-Progress -Percent 15 -Task "Verificando integridade das imagens Docker..." -Log "Checando presença de 'aiwhatsapp-api_central' e 'aiwhatsapp-painel_web' no Docker..."
 
-    if ($needLoad) {
-        $possiveisTar = @("imagens_docker.tar", "$targetDir\dados\imagens_docker.tar", "prod\dados\imagens_docker.tar", "dados\imagens_docker.tar")
-        foreach ($p in $possiveisTar) {
+    $imagesInDocker = Test-RequiredDockerImages
+
+    if (-not $imagesInDocker) {
+        Update-Progress -Percent 18 -Task "Imagens ausentes no Docker. Buscando pacote de imagens local..." -Log "Imagens não encontradas no Docker local. Buscando arquivo imagens_docker.tar..."
+
+        $desktopTar = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\imagens_docker.tar")
+        $knownTarPaths = @(
+            (Join-Path $PSScriptRoot "imagens_docker.tar"),
+            "imagens_docker.tar",
+            (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
+            "dados\imagens_docker.tar",
+            (Join-Path $PSScriptRoot "$targetDir\dados\imagens_docker.tar"),
+            "$targetDir\dados\imagens_docker.tar",
+            (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
+            "prod\dados\imagens_docker.tar",
+            (Join-Path $PSScriptRoot "teste\dados\imagens_docker.tar"),
+            "teste\dados\imagens_docker.tar",
+            $desktopTar
+        )
+
+        $foundTar = $null
+        foreach ($p in $knownTarPaths) {
             if (Test-Path $p) {
-                Update-Progress -Percent 20 -Task "Importando imagens Docker pré-compiladas..." -Log "Carregando pacote: $p"
-                docker load -i $p >$null 2>&1
+                try {
+                    $foundTar = (Resolve-Path $p).Path
+                } catch {
+                    $foundTar = $p
+                }
                 break
             }
         }
+
+        if ($foundTar) {
+            Update-Progress -Percent 20 -Task "Importando imagens Docker pré-compiladas..." -Log "Pacote de imagens encontrado em: $foundTar"
+            Update-Progress -Percent 22 -Task "Carregando camadas no Docker (Aguarde 1 a 2 min)..." -Log "Executando 'docker load -i `"$foundTar`"'..."
+            $loadOut = docker load -i $foundTar 2>&1
+            $loadExitCode = $LASTEXITCODE
+            if ($loadExitCode -eq 0) {
+                Update-Progress -Percent 28 -Task "Imagens importadas com sucesso no Docker..." -Log "docker load concluído com sucesso."
+            } else {
+                $loadErr = ($loadOut | Out-String).Trim()
+                Update-Progress -Percent 22 -Task "Aviso na importação do pacote .tar..." -Log "Aviso: docker load retornou código $($loadExitCode): $loadErr"
+            }
+            $imagesInDocker = Test-RequiredDockerImages
+        }
+
+        # Se não encontrar ou ainda não estiverem no Docker, tentar baixar automaticamente chamando baixar_imagens.ps1
+        if (-not $imagesInDocker) {
+            $downloaderScript = Join-Path $PSScriptRoot "baixar_imagens.ps1"
+            $targetDadosDir = Join-Path $PSScriptRoot "dados"
+            if (-not (Test-Path $targetDadosDir)) {
+                New-Item -ItemType Directory -Path $targetDadosDir -Force | Out-Null
+            }
+            $targetTarFile = Join-Path $targetDadosDir "imagens_docker.tar"
+
+            if (Test-Path $downloaderScript) {
+                Update-Progress -Percent 20 -Task "Baixando imagens Docker via baixar_imagens.ps1..." -Log "Iniciando download automático para '$targetTarFile'..."
+                
+                $tokenArg = ""
+                if (-not [string]::IsNullOrWhiteSpace($data.github_token)) {
+                    $tokenArg = " -Token `"$($data.github_token.ToString().Trim())`""
+                }
+                
+                $downloadProcess = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$downloaderScript`" -TargetFile `"$targetTarFile`"$tokenArg -AutoLoad" -Wait -PassThru -NoNewWindow
+                
+                if ($downloadProcess.ExitCode -eq 0) {
+                    Update-Progress -Percent 28 -Task "Download de imagens concluído com sucesso..." -Log "baixar_imagens.ps1 executado com sucesso (ExitCode 0)."
+                } else {
+                    Update-Progress -Percent 22 -Task "Falha no download das imagens..." -Log "baixar_imagens.ps1 falhou com código de saída: $($downloadProcess.ExitCode)"
+                }
+            } else {
+                Update-Progress -Percent 20 -Task "Script de download não encontrado..." -Log "AVISO: Script baixar_imagens.ps1 não encontrado em $downloaderScript"
+            }
+
+            # Se o arquivo foi baixado mas ainda não carregado no Docker
+            if ((Test-Path $targetTarFile) -and (-not (Test-RequiredDockerImages))) {
+                Update-Progress -Percent 25 -Task "Carregando pacote baixado no Docker..." -Log "Executando docker load no arquivo baixado: $targetTarFile"
+                $loadOut2 = docker load -i $targetTarFile 2>&1
+            }
+
+            $imagesInDocker = Test-RequiredDockerImages
+        }
+
+        # Se ainda assim as imagens não estiverem no Docker, LANÇAR ERRO EXPLÍCITO e abortar!
+        if (-not $imagesInDocker) {
+            $errMsg = "As imagens Docker essenciais (aiwhatsapp-api_central, aiwhatsapp-painel_web) não estão disponíveis no Docker e não foi possível localizá-las ou baixá-las automaticamente. Execute o script 'baixar_imagens.ps1' manualmente no terminal antes de continuar."
+            throw $errMsg
+        }
     } else {
-        Update-Progress -Percent 20 -Task "Imagens Docker já presentes localmente..." -Log "Imagens pré-compiladas já carregadas no Docker local."
+        Update-Progress -Percent 28 -Task "Imagens Docker validadas com sucesso..." -Log "Imagens essenciais (aiwhatsapp-api_central, aiwhatsapp-painel_web) já estão disponíveis no Docker local."
     }
 
     # 3. Gerar chaves criptográficas de 64 caracteres
@@ -162,25 +257,65 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
     Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath"
 
     # 4. Inicializar contêineres Docker
-    Update-Progress -Percent 50 -Task "Subindo contêineres Docker essenciais..." -Log "Inicializando microsserviços via Docker Compose..."
+    Update-Progress -Percent 50 -Task "Subindo contêineres Docker essenciais..." -Log "Inicializando microsserviços via Docker Compose em '$targetDir'..."
     Push-Location $targetFullPath
-    docker compose up -d
-    Pop-Location
+    try {
+        $composeOutput = docker compose up -d 2>&1
+        $composeExitCode = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+
+    if ($composeExitCode -ne 0) {
+        $composeErrText = ($composeOutput | Out-String).Trim()
+        throw "Falha ao inicializar contêineres com 'docker compose up -d' no ambiente $targetDir (Código $composeExitCode). Detalhes do Docker: $composeErrText"
+    }
+
+    Update-Progress -Percent 55 -Task "Contêineres criados. Verificando execução..." -Log "Docker compose concluído. Validando contêineres essenciais..."
+
+    # Nomes dos contêineres essenciais
+    $containerBanco = if ($isProd) { "whatsapp_banco_dados" } else { "whatsapp_teste_banco" }
+    $containerRedis = if ($isProd) { "whatsapp_cache_redis" } else { "whatsapp_teste_redis" }
+    $containerApi = if ($isProd) { "whatsapp_api_central" } else { "whatsapp_teste_api" }
+    $containerPainel = if ($isProd) { "whatsapp_painel_web" } else { "whatsapp_teste_painel" }
+
+    # Checagem ativa com docker ps: verificar se estão de fato em execução (Status: Up)
+    $essentialContainers = @($containerBanco, $containerRedis, $containerApi, $containerPainel)
+    foreach ($cName in $essentialContainers) {
+        $isRunning = $false
+        $statusText = ""
+        for ($retry = 0; $retry -lt 8; $retry++) {
+            $statusText = Get-ContainerRunningStatus -ContainerName $cName
+            if ($statusText -and $statusText -match "^Up") {
+                $isRunning = $true
+                break
+            }
+            Start-Sleep -Seconds 2
+        }
+
+        if (-not $isRunning) {
+            $containerLogs = (docker logs --tail 30 $cName 2>&1 | Out-String).Trim()
+            throw "O contêiner essencial '$cName' não está em execução (Status: '$statusText'). Logs recentes do contêiner: $containerLogs"
+        } else {
+            Update-Progress -Percent 58 -Task "Contêiner '$cName' verificado..." -Log "Contêiner '$cName' está ativo e operando ($statusText)."
+        }
+    }
 
     # 5. Aguardar PostgreSQL e garantir permissões
-    Update-Progress -Percent 65 -Task "Configurando banco de dados PostgreSQL..." -Log "Aguardando inicialização do PostgreSQL..."
-    $containerBanco = if ($isProd) { "whatsapp_banco_dados" } else { "whatsapp_teste_banco" }
-    $containerApi = if ($isProd) { "whatsapp_api_central" } else { "whatsapp_teste_api" }
+    Update-Progress -Percent 65 -Task "Configurando banco de dados PostgreSQL..." -Log "Aguardando PostgreSQL aceitar conexões no contêiner '$containerBanco'..."
 
     $dbReady = $false
     for ($i = 0; $i -lt 30; $i++) {
-        docker exec $containerBanco pg_isready >$null 2>&1
+        $readyOut = docker exec $containerBanco pg_isready 2>&1
         if ($LASTEXITCODE -eq 0) { $dbReady = $true; break }
         Start-Sleep -Seconds 2
     }
 
     if (-not $dbReady) {
-        Update-Progress -Percent 70 -Task "PostgreSQL demorou a responder..." -Log "Aviso: PostgreSQL demorou a responder, prosseguindo com checagens..."
+        $pgLogs = (docker logs --tail 30 $containerBanco 2>&1 | Out-String).Trim()
+        throw "O PostgreSQL no contêiner '$containerBanco' não respondeu ao teste de prontidão (pg_isready) após 60 segundos. Logs do banco: $pgLogs"
+    } else {
+        Update-Progress -Percent 70 -Task "PostgreSQL pronto..." -Log "PostgreSQL está pronto para receber conexões."
     }
 
     # Garantir role e base de forma idempotente (sem erros se ja existirem)
@@ -197,16 +332,33 @@ END
 `$`$;
 "@
     # Tenta com o usuário configurado ou com postgres
-    $sqlSafeInit | docker exec -i $containerBanco psql -U postgres >$null 2>&1
+    $sqlOut1 = $sqlSafeInit | docker exec -i $containerBanco psql -U postgres 2>&1
     if ($LASTEXITCODE -ne 0) {
-        $sqlSafeInit | docker exec -i $containerBanco psql -U $dbUser -d postgres >$null 2>&1
+        $sqlOut2 = $sqlSafeInit | docker exec -i $containerBanco psql -U $dbUser -d postgres 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            $sqlErr = ($sqlOut2 | Out-String).Trim()
+            Update-Progress -Percent 75 -Task "Aviso na configuração SQL..." -Log "Aviso ao configurar role SQL no banco (não fatal se banco já existente): $sqlErr"
+        }
     }
 
     # 6. Sincronizar Prisma
-    Update-Progress -Percent 80 -Task "Sincronizando tabelas com Prisma ORM..." -Log "Reiniciando API e sincronizando schema..."
-    docker restart $containerApi >$null 2>&1
+    Update-Progress -Percent 80 -Task "Sincronizando tabelas com Prisma ORM..." -Log "Reiniciando API ($containerApi) para aplicar variáveis de ambiente..."
+    $restartOut = docker restart $containerApi 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $restartErr = ($restartOut | Out-String).Trim()
+        Update-Progress -Percent 80 -Task "Aviso ao reiniciar API..." -Log "Aviso ao reiniciar $($containerApi): $restartErr"
+    }
     Start-Sleep -Seconds 5
-    docker exec $containerApi npx prisma db push --skip-generate >$null 2>&1
+
+    Update-Progress -Percent 83 -Task "Aplicando schema do Prisma no banco de dados..." -Log "Executando 'npx prisma db push' no contêiner $containerApi..."
+    $prismaOut = docker exec $containerApi npx prisma db push --skip-generate 2>&1
+    $prismaExitCode = $LASTEXITCODE
+    if ($prismaExitCode -eq 0) {
+        Update-Progress -Percent 87 -Task "Banco de dados sincronizado com sucesso..." -Log "Prisma DB Push finalizado com sucesso."
+    } else {
+        $prismaErrText = ($prismaOut | Out-String).Trim()
+        throw "Falha ao sincronizar o schema do banco de dados com Prisma (ExitCode $prismaExitCode): $prismaErrText"
+    }
 
     # 7. Criar Administrador de Forma Segura (Usando Payload JSON para evitar bugs de escape)
     Update-Progress -Percent 90 -Task "Criando conta de Administrador..." -Log "Injetando usuário '$($data.admin_email)' com bcrypt..."
@@ -228,7 +380,8 @@ async function main() {
     for await (const chunk of process.stdin) {
         raw += chunk;
     }
-    const data = JSON.parse(raw);
+    const cleanRaw = raw.replace(/^\uFEFF/, '').trim();
+    const data = JSON.parse(cleanRaw);
     const passwordHash = await bcrypt.hash(data.password, 10);
     const user = await prisma.user.upsert({
         where: { email: data.email },
@@ -247,12 +400,14 @@ main()
 '@
 
     $encodedNodeScript = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($nodeRunnerScript))
-    $adminPayload | docker exec -i $containerApi node -e "eval(Buffer.from('$encodedNodeScript', 'base64').toString('utf8'))" >$null 2>&1
+    $adminOut = $adminPayload | docker exec -i $containerApi node -e "eval(Buffer.from('$encodedNodeScript', 'base64').toString('utf8'))" 2>&1
+    $adminExitCode = $LASTEXITCODE
 
-    if ($LASTEXITCODE -eq 0) {
-        Update-Progress -Percent 95 -Task "Administrador provisionado com sucesso..." -Log "Conta de Administrador pronta para login!"
+    if ($adminExitCode -eq 0) {
+        Update-Progress -Percent 95 -Task "Administrador provisionado com sucesso..." -Log "Conta de Administrador pronta para login: $($data.admin_email)"
     } else {
-        Update-Progress -Percent 95 -Task "Aviso na conta de administrador..." -Log "Aviso: verifique credenciais no login."
+        $adminErrText = ($adminOut | Out-String).Trim()
+        throw "Falha crítica ao provisionar o usuário Administrador no banco de dados (ExitCode $adminExitCode): $adminErrText"
     }
 
     # 8. Conclusão
@@ -261,5 +416,8 @@ main()
 
 } catch {
     $err = $_.Exception.Message
-    Update-Progress -Percent 100 -Task "Falha na instalação: $err" -Log "ERRO CRÍTICO: $err" -Error $err
+    $failPercent = if ($progressObj.percent -gt 0 -and $progressObj.percent -lt 100) { $progressObj.percent } else { 50 }
+    Update-Progress -Percent $failPercent -Task "Falha na instalação: $err" -Log "ERRO CRÍTICO: $err" -Done $false -Error $err
+    Write-Host "[ERRO CRÍTICO] $err" -ForegroundColor Red
+    exit 1
 }
