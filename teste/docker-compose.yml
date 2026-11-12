@@ -12,8 +12,10 @@ services:
       - api_central
     ports:
       - "8080:80"
+      - "8443:443"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../ssl:/etc/nginx/ssl:ro
     networks:
       default:
         aliases:

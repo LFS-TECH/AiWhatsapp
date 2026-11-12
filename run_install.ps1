@@ -194,9 +194,47 @@ try {
     $apiPort = if ([string]::IsNullOrWhiteSpace($data.api_port)) { if ($isProd) { "3001" } else { "3005" } } else { $data.api_port.ToString().Trim() }
     $waPort = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { if ($isProd) { "3002" } else { "3006" } } else { $data.wa_port.ToString().Trim() }
 
-    $aiProvider = if ([string]::IsNullOrWhiteSpace($data.ai_provider)) { "local" } else { $data.ai_provider }
-    $aiBase = if ($aiProvider -eq "cloud") { "https://api.openai.com/v1" } else { "http://host.docker.internal:11434" }
-    $aiModel = if ($aiProvider -eq "cloud") { "gpt-4o-mini" } else { if ([string]::IsNullOrWhiteSpace($data.ai_model)) { "qwen2.5:3b" } else { $data.ai_model } }
+    # 5. Configurar Parametros de IA
+    $rawProvider = if ([string]::IsNullOrWhiteSpace($data.ai_provider)) { "ollama" } else { $data.ai_provider.ToString().ToLower().Trim() }
+    $aiProviderFormatted = "LOCAL_OLLAMA"
+    $aiBase = "http://host.docker.internal:11434"
+    $aiModel = "qwen2.5:3b"
+    $aiApiKey = ""
+    $aiExternalModel = "gpt-4o-mini"
+    $botEnabled = "true"
+
+    if ($rawProvider -eq "openai") {
+        $aiProviderFormatted = "OPENAI"
+        $aiBase = "https://api.openai.com/v1"
+        $aiExternalModel = if ([string]::IsNullOrWhiteSpace($data.ai_model)) { "gpt-4o-mini" } else { $data.ai_model.ToString().Trim() }
+        $aiModel = $aiExternalModel
+        $aiApiKey = if ([string]::IsNullOrWhiteSpace($data.ai_key)) { "" } else { $data.ai_key.ToString().Trim() }
+        $botEnabled = "true"
+    } elseif ($rawProvider -eq "gemini") {
+        $aiProviderFormatted = "GEMINI"
+        $aiExternalModel = if ([string]::IsNullOrWhiteSpace($data.ai_model)) { "gemini-1.5-flash" } else { $data.ai_model.ToString().Trim() }
+        $aiModel = $aiExternalModel
+        $aiApiKey = if ([string]::IsNullOrWhiteSpace($data.ai_key)) { "" } else { $data.ai_key.ToString().Trim() }
+        $botEnabled = "true"
+    } elseif ($rawProvider -eq "claude") {
+        $aiProviderFormatted = "CLAUDE"
+        $aiBase = "https://api.anthropic.com/v1"
+        $aiExternalModel = if ([string]::IsNullOrWhiteSpace($data.ai_model)) { "claude-3-5-haiku-20241022" } else { $data.ai_model.ToString().Trim() }
+        $aiModel = $aiExternalModel
+        $aiApiKey = if ([string]::IsNullOrWhiteSpace($data.ai_key)) { "" } else { $data.ai_key.ToString().Trim() }
+        $botEnabled = "true"
+    } elseif ($rawProvider -eq "human" -or $rawProvider -eq "none") {
+        $aiProviderFormatted = "NONE"
+        $botEnabled = "false"
+        $aiModel = "none"
+    } else {
+        # ollama / local
+        $aiProviderFormatted = "LOCAL_OLLAMA"
+        $aiBase = if ([string]::IsNullOrWhiteSpace($data.ai_base_url)) { "http://host.docker.internal:11434" } else { $data.ai_base_url.ToString().Trim() }
+        $aiModel = if ([string]::IsNullOrWhiteSpace($data.ai_model)) { "qwen2.5:3b" } else { $data.ai_model.ToString().Trim() }
+        $botEnabled = "true"
+    }
+
     $nodeEnv = if ($isProd) { "production" } else { "development" }
 
     $targetFullPath = Join-Path $PSScriptRoot $targetDir
@@ -233,10 +271,13 @@ FRONTEND_PORT=$webPort
 MOBILE_APP_PORT=3800
 WHATSAPP_PORT=$waPort
 
-# 5. IA
-AI_PROVIDER=$aiProvider
+# 5. Inteligencia Artificial & Atendimento
+AI_PROVIDER=$aiProviderFormatted
 AI_BASE_URL=$aiBase
 AI_MODEL=$aiModel
+AI_API_KEY=$aiApiKey
+AI_EXTERNAL_MODEL=$aiExternalModel
+BOT_ENABLED=$botEnabled
 AI_FALLBACK_MODE=true
 
 # 6. WhatsApp Gateway

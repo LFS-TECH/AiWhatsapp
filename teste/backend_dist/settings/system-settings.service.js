@@ -11,12 +11,12 @@ const DEFAULT_SETTINGS = {
     metaCloudAccessToken: process.env.META_CLOUD_ACCESS_TOKEN || '',
     metaCloudPhoneNumberId: process.env.META_CLOUD_PHONE_NUMBER_ID || '',
     metaCloudWabaId: process.env.META_CLOUD_WABA_ID || '',
-    metaCloudVerifyToken: process.env.META_CLOUD_VERIFY_TOKEN || 'tocantins_meta_token_secret',
+    metaCloudVerifyToken: process.env.META_CLOUD_VERIFY_TOKEN || 'whatsapp_meta_token_secret',
     metaCloudApiVersion: process.env.META_CLOUD_API_VERSION || 'v20.0',
     metaCloudPublicUrl: process.env.BACKEND_URL || '',
-    aiProvider: 'LOCAL_OLLAMA',
-    aiApiKey: '',
-    aiExternalModel: 'gpt-4o-mini',
+    aiProvider: process.env.AI_PROVIDER || 'LOCAL_OLLAMA',
+    aiApiKey: process.env.AI_API_KEY || '',
+    aiExternalModel: process.env.AI_EXTERNAL_MODEL || 'gpt-4o-mini',
     aiLocalModel: process.env.AI_MODEL || 'qwen2.5:3b',
     aiSynthesisEnabled: true,
     syncOldMessages: true,
@@ -100,7 +100,7 @@ const DEFAULT_SETTINGS = {
     transcriptionEnabled: true,
     transcriptionProvider: 'groq',
     transcriptionApiKey: process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '',
-    transcriptionPrompt: 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da Tocantins Embalagens',
+    transcriptionPrompt: 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da empresa',
     scheduledAbsences: [],
     businessHoursEnabled: true,
     businessHoursStart: '07:25',
@@ -155,12 +155,12 @@ const DEFAULT_SETTINGS = {
     missedCallAutoReject: true,
     missedCallAction: 'MESSAGE',
     missedCallRedirectFlowId: null,
-    missedCallAutoRejectMessage: '📞 *Ligação Recusada - Suporte de TI Tocantins*\n\n' +
+    missedCallAutoRejectMessage: '📞 *Ligação Recusada - Suporte de TI*\n\n' +
         'Olá! Notamos que você tentou nos ligar por voz/vídeo pelo WhatsApp.\n\n' +
         'ℹ️ *Aviso importante:*\n' +
         'Este canal corporativo atende exclusivamente através de *mensagens de texto e áudio*, além da abertura de chamados no sistema.\n\n' +
         'Por favor, digite aqui a sua dúvida, problema ou solicitação (ou envie mensagem de áudio). Nossa equipe e a IA irão te atender por aqui!',
-    missedCallMessage: '📞 *Chamada Não Atendida - Suporte de TI Tocantins*\n\n' +
+    missedCallMessage: '📞 *Chamada Não Atendida - Suporte de TI*\n\n' +
         'Olá! Identificamos que você nos ligou e no momento não pudemos atender sua chamada de voz/vídeo.\n\n' +
         'ℹ️ *Orientações:*\n' +
         'Para agilizar seu atendimento, por favor descreva aqui por mensagem de texto ou áudio a sua necessidade ou solicitação. Nossa equipe de TI dará retorno assim que possível!',
@@ -231,7 +231,7 @@ class SystemSettingsService {
                 : (this.settings.transcriptionApiKey ?? ''),
             transcriptionPrompt: newSettings.transcriptionPrompt !== undefined
                 ? String(newSettings.transcriptionPrompt)
-                : (this.settings.transcriptionPrompt ?? 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da Tocantins Embalagens'),
+                : (this.settings.transcriptionPrompt ?? 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da empresa'),
             scheduledAbsences: Array.isArray(newSettings.scheduledAbsences)
                 ? newSettings.scheduledAbsences
                 : (this.settings.scheduledAbsences ?? []),
@@ -466,7 +466,7 @@ class SystemSettingsService {
                 : (this.settings.metaCloudWabaId ?? ''),
             metaCloudVerifyToken: newSettings.metaCloudVerifyToken !== undefined
                 ? String(newSettings.metaCloudVerifyToken)
-                : (this.settings.metaCloudVerifyToken ?? 'tocantins_meta_token_secret'),
+                : (this.settings.metaCloudVerifyToken ?? 'whatsapp_meta_token_secret'),
             metaCloudApiVersion: newSettings.metaCloudApiVersion !== undefined
                 ? String(newSettings.metaCloudApiVersion)
                 : (this.settings.metaCloudApiVersion ?? 'v20.0'),
