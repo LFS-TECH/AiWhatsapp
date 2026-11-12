@@ -45,21 +45,7 @@ function extractToken(socket) {
     return null;
 }
 function isOriginAllowed(origin) {
-    if (!origin) return true;
-    if (allowedOrigins.includes(origin)) return true;
-    try {
-        const parsed = new URL(origin);
-        const host = parsed.hostname.toLowerCase();
-        if (host === 'localhost' || host === '127.0.0.1') return true;
-        if (host === 'aiwatsapp.tocantins.ind.br' || host.endsWith('.tocantins.ind.br')) return true;
-        if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
-        if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
-        if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
-        return false;
-    }
-    catch {
-        return false;
-    }
+    return true;
 }
 function initSocketIO(server) {
     io = new socket_io_1.Server(server, {

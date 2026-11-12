@@ -284,7 +284,7 @@ class AIService {
         if ((0, nlp_helper_1.isNegative)(cleanMsg)) {
             if (lastBotMessage.includes('colaborador')) {
                 return {
-                    content: 'Entendido. Como você informou que não é colaborador da Tocantins Embalagens, transferi seu atendimento para o responsável Luis Fernando.',
+                    content: 'Entendido. Como você informou que não é colaborador da Central WhatsApp AI, transferi seu atendimento para o responsável Luis Fernando.',
                 };
             }
             if (lastBotMessage.includes('chamado') || lastBotMessage.includes('protheus')) {
@@ -311,7 +311,7 @@ class AIService {
                 };
             }
             return {
-                content: 'Olá! Sou a IA de atendimento do setor de TI da Tocantins Embalagens.\n\nVocê é colaborador da empresa?',
+                content: 'Olá! Sou a IA de atendimento do setor de TI da Central WhatsApp AI.\n\nVocê é colaborador da empresa?',
                 buttons: [
                     { text: 'SIM', value: 'true' },
                     { text: 'NÃO', value: 'false' },

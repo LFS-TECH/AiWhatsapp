@@ -1412,7 +1412,7 @@ class FlowEngineService {
             }
         }
         let isInitialStartTurn = false;
-        if (currentNode.type === 'START' || cleanInput === '__START_FLOW__') {
+        if (currentNode.type === 'START' || cleanInput === '__START_FLOW__' || !lastOutgoingMsg) {
             isInitialStartTurn = true;
             if (currentNode.type === 'START') {
                 if (config.targetFlowId) {
@@ -2048,7 +2048,7 @@ class FlowEngineService {
                             config.contactCard = {
                                 name: chosenAttendant.name,
                                 phone: variables.atendente_telefone,
-                                organization: 'Tocantins Embalagens - TI',
+                                organization: 'Central de Atendimento',
                                 role: variables.atendente_departamento,
                             };
                         }
@@ -2650,7 +2650,7 @@ class FlowEngineService {
                 const firstName = colabName.split(' ')[0];
                 prefixMessage = `✅ *Cadastro concluído com sucesso, ${firstName}!*
 
-Seus dados foram registrados com sucesso no sistema da Tocantins Embalagens.`;
+Seus dados foram registrados com sucesso no sistema da Central WhatsApp AI.`;
                 replyText = `Como podemos te ajudar hoje? Escolha uma das opções abaixo:`;
                 replyButtons = [
                     { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },

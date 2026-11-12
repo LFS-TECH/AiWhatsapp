@@ -151,7 +151,7 @@ const DEFAULT_SETTINGS = {
     unforeseenAbsenceMediaName: null,
     unforeseenAbsenceAttachContact: false,
     unforeseenAbsenceContactCards: [],
-    protheusMaintenanceEnabled: true,
+    protheusMaintenanceEnabled: false,
     protheusMaintenanceDay: 2,
     protheusMaintenanceStartHour: '06:00',
     protheusMaintenanceEndHour: '09:30',

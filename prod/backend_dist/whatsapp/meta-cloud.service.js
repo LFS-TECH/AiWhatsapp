@@ -19,7 +19,7 @@ class MetaCloudService {
         const accessToken = s.metaCloudAccessToken || process.env.META_CLOUD_ACCESS_TOKEN || '';
         const phoneNumberId = s.metaCloudPhoneNumberId || process.env.META_CLOUD_PHONE_NUMBER_ID || '';
         const wabaId = s.metaCloudWabaId || process.env.META_CLOUD_WABA_ID || '';
-        const verifyToken = s.metaCloudVerifyToken || process.env.META_CLOUD_VERIFY_TOKEN || 'tocantins_meta_token_secret';
+        const verifyToken = s.metaCloudVerifyToken || process.env.META_CLOUD_VERIFY_TOKEN || 'Empresa_meta_token_secret';
         const apiVersion = s.metaCloudApiVersion || process.env.META_CLOUD_API_VERSION || 'v20.0';
         const publicUrl = s.metaCloudPublicUrl || process.env.BACKEND_URL || 'http://localhost:3001';
         return {
@@ -197,7 +197,7 @@ class MetaCloudService {
                     },
                 ],
                 org: {
-                    company: c.organization || 'Tocantins Embalagens',
+                    company: c.organization || 'Central WhatsApp AI',
                     title: c.role || 'Suporte Técnico',
                 },
             }));

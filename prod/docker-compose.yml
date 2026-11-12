@@ -183,6 +183,8 @@ services:
       - ./frontend_custom/server/atendentes.html:/app/.next/server/app/atendentes.html:ro
       - ./frontend_custom/chunks/configuracoes-page.js:/app/.next/static/chunks/app/(dashboard)/configuracoes/page-1962a19df54fd7ce.js:ro
       - ./frontend_custom/server/configuracoes-page.js:/app/.next/server/app/(dashboard)/configuracoes/page.js:ro
+      - ./frontend_custom/chunks/prompts-page.js:/app/.next/static/chunks/app/(dashboard)/prompts/page-17aac2db60843aff.js:ro
+      - ./frontend_custom/server/prompts-page.js:/app/.next/server/app/(dashboard)/prompts/page.js:ro
     networks:
       default:
         aliases:
