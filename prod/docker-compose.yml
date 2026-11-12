@@ -163,6 +163,9 @@ services:
       - ./frontend_custom/chunks/page-81b986297ebea8e7.js:/app/.next/static/chunks/app/login/page-81b986297ebea8e7.js:ro
       - ./frontend_custom/server/page.js:/app/.next/server/app/login/page.js:ro
       - ./frontend_custom/server/login.html:/app/.next/server/app/login.html:ro
+      - ./frontend_custom/chunks/dashboard-page.js:/app/.next/static/chunks/app/(dashboard)/page-24d84576e0c050f7.js:ro
+      - ./frontend_custom/server/dashboard-page.js:/app/.next/server/app/(dashboard)/page.js:ro
+      - ./frontend_custom/chunks/202-aa373beff885f6c5.js:/app/.next/static/chunks/202-aa373beff885f6c5.js:ro
       - ./frontend_custom/chunks/contatos-page-e6b97c911608bede.js:/app/.next/static/chunks/app/(dashboard)/contatos/page-e6b97c911608bede.js:ro
       - ./frontend_custom/server/contatos-page.js:/app/.next/server/app/(dashboard)/contatos/page.js:ro
       - ./frontend_custom/server/565.js:/app/.next/server/chunks/565.js:ro
