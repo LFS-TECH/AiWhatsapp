@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ========================================================
-echo  INSTALANDO CERTIFICADO SSL DA TOCANTINS NO WINDOWS
+echo  INSTALANDO CERTIFICADO SSL CORPORATIVO NO WINDOWS
 echo ========================================================
 echo.
 echo Adicionando certificado ao repositorio de Autoridades Confiáveis...

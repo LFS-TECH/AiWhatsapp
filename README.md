@@ -378,10 +378,11 @@ docker info
 ---
 
 ### 🌐 Passo 2: Iniciar o Assistente Web de Instalação
-Navegue até a pasta de instaladores e execute:
+Basta executar com dois cliques o instalador diretamente na raiz do repositório:
 ```cmd
-executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat
+1_INSTALAR_OU_ATUALIZAR.bat
 ```
+*(Ou se preferir, execute `executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat`)*
 * O script iniciará um servidor web local leve e **abrirá automaticamente seu navegador** em:
   👉 **`http://localhost:5000`**
 
@@ -423,6 +424,19 @@ executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat
    - Clique em **🚀 Iniciar Instalação Automatizada Agora**.
    - Acompanhe a barra de progresso em tempo real (0% a 100%), checklist visual das etapas e console de logs do Docker.
    - Ao concluir, o navegador redireciona automaticamente para a tela de login oficial!
+
+---
+
+## ⚡ Atalhos Rápidos na Raiz do Repositório
+
+Para máxima agilidade no Windows, os principais comandos estão disponíveis diretamente na pasta raiz do projeto:
+
+| Arquivo `.bat` na Raiz | Ação Executada | Destino |
+| :--- | :--- | :--- |
+| **`1_INSTALAR_OU_ATUALIZAR.bat`** | Abre o instalador web interativo visual | `http://localhost:5000` |
+| **`2_INICIAR_PRODUCAO.bat`** | Sobe os contêineres oficiais de Produção em segundo plano | `http://localhost:3700` |
+| **`3_INICIAR_TESTES.bat`** | Sobe o ambiente de Homologação / Teste com isolamento total | `http://localhost:8080` |
+| **`4_PUBLICAR_TESTE_EM_PRODUCAO.bat`** | Aplica as novidades de teste em produção com backup automático | `http://localhost:3700` |
 
 ---
 

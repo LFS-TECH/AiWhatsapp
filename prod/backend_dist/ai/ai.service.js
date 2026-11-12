@@ -429,14 +429,15 @@ Resumo Executivo do Atendimento:`;
         if (formatted.isSpecificItem || sysSettings.aiSynthesisEnabled === false) {
             return formatted;
         }
-        const systemPrompt = `Você é a IA de Suporte de TI da ${sysSettings.companyName || 'Tocantins Embalagens'}.
-Seu objetivo é responder à dúvida do colaborador estritamente com base no documento interno oficial fornecido.
+        const rawSynthesisPrompt = sysSettings.aiSynthesisPrompt || system_settings_service_1.DEFAULT_SETTINGS?.aiSynthesisPrompt || `Você é a IA de Suporte e Síntese de Conhecimento.
+Seu objetivo é responder à dúvida do usuário estritamente com base no documento interno oficial fornecido.
 
 [DIRETRIZES DE RESPOSTA]:
 1. Seja extremamente conciso, profissional e direto (no máximo 2 a 3 frases curtas).
-2. Se a dúvida solicitar dados técnicos, senhas de servidores/sistemas, logins, IPs, comandos ou portas expressamente presentes no documento interno fornecido, informe-os com exatidão sem aplicar recusas ou rodeios, visto que o acesso do colaborador a este procedimento já foi previamente validado de acordo com seu setor. Jamais invente dados e nunca revele segredos internos da aplicação (como JWT_SECRET ou chaves de API).
+2. Se a dúvida solicitar dados técnicos, senhas de servidores/sistemas, logins, IPs, comandos ou portas expressamente presentes no documento interno fornecido, informe-os com exatidão sem aplicar recusas ou rodeios, visto que o acesso do usuário a este procedimento já foi previamente validado. Jamais invente dados e nunca revele segredos internos da aplicação (como JWT_SECRET ou chaves de API).
 3. Não copie o documento inteiro nem despeje seções desnecessárias. Vá direto à resposta exata.
 4. Se o documento não trouxer a informação com certeza, declare educadamente que o dado específico não consta no manual e sugira falar com um atendente.`;
+        const systemPrompt = rawSynthesisPrompt.replace(/\{empresa\}/gi, sysSettings.companyName || 'Empresa');
         const userMessage = `[DOCUMENTO INTERNO]: ${params.doc.title}\n${params.doc.content}\n\n[PERGUNTA DO COLABORADOR]: ${params.userQuery}`;
         let synthesizedText = null;
         try {

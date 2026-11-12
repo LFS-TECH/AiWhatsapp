@@ -1,7 +1,7 @@
 name: whatsapp-ai
 
 services:
-  # 0. Proxy Reverso Nginx (Entrada HTTP 80 / HTTPS 443 e DNS AD aiwatsapp.tocantins.ind.br)
+  # 0. Proxy Reverso Nginx (Entrada HTTP 80 / HTTPS 443)
   nginx_proxy:
     image: nginx:alpine
     container_name: whatsapp_nginx_proxy
@@ -9,7 +9,7 @@ services:
     profiles: ["with-nginx"]
     labels:
       org.opencontainers.image.title: "Proxy Reverso & Gateway de Rede (Nginx)"
-      org.opencontainers.image.description: "Ponto único de entrada web corporativo nas portas 80/443 e DNS AD aiwatsapp.tocantins.ind.br"
+      org.opencontainers.image.description: "Ponto único de entrada web corporativo nas portas 80/443"
       com.whatsappai.category: "Roteamento & Proxy"
       com.whatsappai.role: "Gateway Web Corporativo"
     depends_on:
@@ -110,7 +110,7 @@ services:
       AI_FALLBACK_MODE: ${AI_FALLBACK_MODE:-true}
       WHATSAPP_GATEWAY_URL: http://whatsapp_conexao:3002
       AI_MEDIA_URL: http://ia_imagens_video:9005
-      FRONTEND_URL: ${FRONTEND_URL:-https://aiwatsapp.tocantins.ind.br}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3700}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-internal_service_secret_dev}
       STORAGE_PATH: /app/storage
       BACKEND_URL: http://api_central:3001

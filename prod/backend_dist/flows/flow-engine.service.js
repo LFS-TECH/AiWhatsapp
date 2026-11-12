@@ -732,6 +732,11 @@ class FlowEngineService {
             (matchedFallbackText && (matchedFallbackText.includes('atendente') || matchedFallbackText.includes('humano'))) ||
             upperInput === 'FALAR_HUMANO' ||
             upperInput === 'FALAREM_HUMANO' ||
+            cleanInput === '1' ||
+            rawClean === '1' ||
+            normInput === '1' ||
+            normInput === '1. falar com atendente' ||
+            normInput === '1 - falar com atendente' ||
             normInput === '3. preciso falar com um atendente urgentemente' ||
             normInput === '3 - preciso falar com um atendente urgentemente' ||
             normInput === 'preciso falar com um atendente urgentemente' ||
@@ -962,15 +967,29 @@ class FlowEngineService {
         const isHowToOpenTicketAction = matchedFallbackAction === 'COMO_ABRIR' ||
             (matchedFallbackText && matchedFallbackText.includes('chamado') && !matchedFallbackText.includes('atendente')) ||
             upperInput === 'COMO_ABRIR' ||
+            cleanInput === '2' ||
+            rawClean === '2' ||
+            normInput === '2' ||
             normInput === 'como abrir chamado' ||
             normInput === 'como abrir um chamado' ||
             normInput === 'como abrir chamado no protheus' ||
             normInput === 'como abrir' ||
             normInput === 'tutorial chamado' ||
             normInput === '2 como abrir chamado' ||
+            normInput === '2. como abrir chamado' ||
+            normInput === '2 - como abrir chamado' ||
             (matchedButtonFromPrevious && ((matchedButtonFromPrevious.value || '').toUpperCase() === 'COMO_ABRIR' ||
                 (0, nlp_helper_1.normalizeText)(matchedButtonFromPrevious.text || '').includes('como abrir') ||
                 (0, nlp_helper_1.normalizeText)(matchedButtonFromPrevious.text || '').includes('abrir chamado')));
+        if (isHowToOpenTicketAction) {
+            const result = await this.provideKnowledgeArticle('como abrir chamado no protheus', conversation, contact, variables, {
+                ticketWaitOnSuccess: true,
+                customPromptSuffix: 'Assim que você abrir o chamado, envie o *número do chamado* aqui (ex: 12345):',
+            });
+            if (result) {
+                return result;
+            }
+        }
         const isEntendidoPlantao = matchedFallbackAction === 'ENTENDIDO_PLANTAO' ||
             upperInput === 'ENTENDIDO_PLANTAO' ||
             normInput === 'entendido' ||

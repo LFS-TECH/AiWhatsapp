@@ -9,6 +9,7 @@ const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const prisma_1 = __importDefault(require("../common/prisma"));
 const auth_middleware_1 = require("../auth/auth.middleware");
+const test_flows_seeder_1 = require("./test-flows.seeder");
 const router = (0, express_1.Router)();
 const uploadDir = path_1.default.resolve(process.env.STORAGE_PATH || './storage', 'documents');
 if (!fs_1.default.existsSync(uploadDir)) {
@@ -101,6 +102,24 @@ router.get('/:id', async (req, res) => {
         if (!flow)
             return res.status(404).json({ error: 'Fluxo não encontrado.' });
         return res.json(flow);
+    }
+    catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+router.post('/install-welcome-flow', async (req, res) => {
+    try {
+        const result = await (0, test_flows_seeder_1.installWelcomeFlow)();
+        return res.json(result);
+    }
+    catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+router.post('/install-test-flows', async (req, res) => {
+    try {
+        const result = await (0, test_flows_seeder_1.installTestFlows)();
+        return res.json(result);
     }
     catch (err) {
         return res.status(500).json({ error: err.message });

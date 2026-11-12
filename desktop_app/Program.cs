@@ -8,7 +8,7 @@ namespace WhatsAppAI.Desktop
     static class Program
     {
         private const string AppTitle = "WhatsApp AI - Painel de Atendimento";
-        private const string TargetUrl = "https://aiwatsapp.tocantins.ind.br";
+        private const string TargetUrl = "http://localhost:3700";
 
         [STAThread]
         static void Main(string[] args)

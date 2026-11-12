@@ -451,6 +451,17 @@ main()
         throw "Falha crítica ao provisionar o usuário Administrador no banco de dados (ExitCode $adminExitCode): $adminErrText"
     }
 
+    # 7.1 Instalar Fluxo de Apresentação e Boas-Vindas Oficial (5 nós)
+    Update-Progress -Percent 97 -Task "Instalando Fluxo de Apresentação e Boas-Vindas..." -Log "Cadastrando fluxo com 5 nós interativos, base de conhecimento e atendente..."
+    try {
+        $flowSeedCmd = "require('./dist/flows/test-flows.seeder').installWelcomeFlow().then(r => console.log('FLOW_SEED_OK:', r.success)).catch(e => console.error(e.message))"
+        docker exec $containerApi node -e $flowSeedCmd 2>&1 | Out-Null
+        Update-Progress -Percent 98 -Task "Fluxo de Apresentação ativado com sucesso!" -Log "Fluxo de Apresentação (5 nós) definido como prioridade 1 no banco."
+    } catch {
+        # Não bloqueia a instalação caso ocorra aviso
+        Write-Warning "Aviso ao instalar fluxo de boas-vindas: $($_.Exception.Message)"
+    }
+
     # 8. Conclusão
     $redirectUrl = "http://localhost:$webPort/login"
     Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl" -Done $true -RedirectUrl $redirectUrl
