@@ -32,33 +32,15 @@ if not exist "ssl\server.crt" (
 )
 
 echo.
-echo Qual ambiente voce deseja configurar com HTTPS?
-echo   [1] Producao (Oficial - Portas 80 e 443)
-echo   [2] Teste (Portas 8080 e 8443)
+echo [+] Habilitando Proxy Reverso Nginx com perfil with-nginx nas portas 80 e 443...
+docker compose -f prod\docker-compose.yml --profile with-nginx up -d nginx_proxy
+
 echo.
-set /p AMB_OPT="Escolha (1 ou 2) [Padrao: 1]: "
-if "%AMB_OPT%"=="" set AMB_OPT=1
-
-if "%AMB_OPT%"=="2" (
-    echo [+] Reiniciando Nginx de TESTE com perfil with-nginx...
-    docker compose -f teste\docker-compose.yml --profile with-nginx up -d nginx_proxy
-    echo.
-    echo =====================================================================
-    echo   HTTPS ATIVADO NO AMBIENTE DE TESTE!
-    echo =====================================================================
-    echo   HTTP:  http://localhost:8080
-    echo   HTTPS: https://localhost:8443
-) else (
-    echo [+] Reiniciando Nginx de PRODUCAO com perfil with-nginx...
-    docker compose -f prod\docker-compose.yml --profile with-nginx up -d nginx_proxy
-    echo.
-    echo =====================================================================
-    echo   HTTPS ATIVADO NO AMBIENTE DE PRODUCAO!
-    echo =====================================================================
-    echo   HTTP:  http://localhost
-    echo   HTTPS: https://localhost (porta padrao 443)
-)
-
+echo =====================================================================
+echo                HTTPS ATIVADO COM SUCESSO!
+echo =====================================================================
+echo   HTTP:  http://localhost (porta padrao 80)
+echo   HTTPS: https://localhost (porta padrao 443)
 echo =====================================================================
 echo.
 pause

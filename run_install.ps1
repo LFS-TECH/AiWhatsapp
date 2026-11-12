@@ -80,10 +80,10 @@ try {
     $configContent = [System.IO.File]::ReadAllText($ConfigFile, [System.Text.Encoding]::UTF8)
     $data = $configContent | ConvertFrom-Json
 
-    $targetDir = if ($data.target_env -eq "teste") { "teste" } else { "prod" }
-    $isProd = ($targetDir -eq "prod")
+    $targetDir = "prod"
+    $isProd = $true
 
-    Update-Progress -Percent 10 -Task "Validando pré-requisitos e pacotes Docker..." -Log "Iniciando configuração do ambiente: $($data.target_env.ToUpper())"
+    Update-Progress -Percent 10 -Task "Validando pré-requisitos e pacotes Docker..." -Log "Iniciando configuração do ambiente de PRODUÇÃO CENTRALIZADO"
 
     # 2. Validar e carregar imagens Docker obrigatórias
     Update-Progress -Percent 15 -Task "Verificando integridade das imagens Docker..." -Log "Checando presença de 'aiwhatsapp-api_central' e 'aiwhatsapp-painel_web' no Docker..."
@@ -99,12 +99,8 @@ try {
             "imagens_docker.tar",
             (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
             "dados\imagens_docker.tar",
-            (Join-Path $PSScriptRoot "$targetDir\dados\imagens_docker.tar"),
-            "$targetDir\dados\imagens_docker.tar",
             (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
             "prod\dados\imagens_docker.tar",
-            (Join-Path $PSScriptRoot "teste\dados\imagens_docker.tar"),
-            "teste\dados\imagens_docker.tar",
             $desktopTar
         )
 
@@ -189,10 +185,10 @@ try {
     $dbUser = if ([string]::IsNullOrWhiteSpace($data.db_user)) { "postgres" } else { $data.db_user.Trim() }
     $dbPass = if ([string]::IsNullOrWhiteSpace($data.db_pass)) { "postgres_seguro_2026" } else { $data.db_pass }
     $dbName = if ([string]::IsNullOrWhiteSpace($data.db_name)) { "whatsapp_ai" } else { $data.db_name.Trim() }
-    $dbPort = if ([string]::IsNullOrWhiteSpace($data.db_port)) { if ($isProd) { "5434" } else { "5435" } } else { $data.db_port.ToString().Trim() }
-    $webPort = if ([string]::IsNullOrWhiteSpace($data.web_port)) { if ($isProd) { "3700" } else { "3705" } } else { $data.web_port.ToString().Trim() }
-    $apiPort = if ([string]::IsNullOrWhiteSpace($data.api_port)) { if ($isProd) { "3001" } else { "3005" } } else { $data.api_port.ToString().Trim() }
-    $waPort = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { if ($isProd) { "3002" } else { "3006" } } else { $data.wa_port.ToString().Trim() }
+    $dbPort = if ([string]::IsNullOrWhiteSpace($data.db_port)) { "5434" } else { $data.db_port.ToString().Trim() }
+    $webPort = if ([string]::IsNullOrWhiteSpace($data.web_port)) { "3700" } else { $data.web_port.ToString().Trim() }
+    $apiPort = if ([string]::IsNullOrWhiteSpace($data.api_port)) { "3001" } else { $data.api_port.ToString().Trim() }
+    $waPort = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { "3002" } else { $data.wa_port.ToString().Trim() }
 
     # 5. Configurar Parametros de IA
     $rawProvider = if ([string]::IsNullOrWhiteSpace($data.ai_provider)) { "ollama" } else { $data.ai_provider.ToString().ToLower().Trim() }
@@ -314,11 +310,11 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
 
     Update-Progress -Percent 55 -Task "Contêineres criados. Verificando execução..." -Log "Docker compose concluído. Validando contêineres essenciais..."
 
-    # Nomes dos contêineres essenciais
-    $containerBanco = if ($isProd) { "whatsapp_banco_dados" } else { "whatsapp_teste_banco" }
-    $containerRedis = if ($isProd) { "whatsapp_cache_redis" } else { "whatsapp_teste_redis" }
-    $containerApi = if ($isProd) { "whatsapp_api_central" } else { "whatsapp_teste_api" }
-    $containerPainel = if ($isProd) { "whatsapp_painel_web" } else { "whatsapp_teste_painel" }
+    # Nomes dos contêineres essenciais (Stack Central de Produção)
+    $containerBanco = "whatsapp_banco_dados"
+    $containerRedis = "whatsapp_cache_redis"
+    $containerApi = "whatsapp_api_central"
+    $containerPainel = "whatsapp_painel_web"
 
     # Checagem ativa com docker ps: verificar se estão de fato em execução (Status: Up)
     $essentialContainers = @($containerBanco, $containerRedis, $containerApi, $containerPainel)
@@ -451,14 +447,19 @@ main()
         throw "Falha crítica ao provisionar o usuário Administrador no banco de dados (ExitCode $adminExitCode): $adminErrText"
     }
 
-    # 7.1 Instalar Fluxo de Apresentação e Boas-Vindas Oficial (5 nós)
-    Update-Progress -Percent 97 -Task "Instalando Fluxo de Apresentação e Boas-Vindas..." -Log "Cadastrando fluxo com 5 nós interativos, base de conhecimento e atendente..."
+    # 7.1 Instalar Fluxo de Apresentação e Boas-Vindas Oficial (5 nós) com Prioridade 1
+    Update-Progress -Percent 97 -Task "Instalando Fluxo de Apresentação e Boas-Vindas..." -Log "Cadastrando fluxo com 5 nós interativos, base de conhecimento e atendente (Prioridade 1)..."
     try {
-        $flowSeedCmd = "require('./dist/flows/test-flows.seeder').installWelcomeFlow().then(r => console.log('FLOW_SEED_OK:', r.success)).catch(e => console.error(e.message))"
-        docker exec $containerApi node -e $flowSeedCmd 2>&1 | Out-Null
-        Update-Progress -Percent 98 -Task "Fluxo de Apresentação ativado com sucesso!" -Log "Fluxo de Apresentação (5 nós) definido como prioridade 1 no banco."
+        $flowSeedCmd = "require('./dist/flows/test-flows.seeder').installWelcomeFlow().then(r => console.log('FLOW_SEED_OK:', r.success)).catch(e => { console.error('FLOW_SEED_ERR:', e.message); process.exit(1); })"
+        $seedOut = docker exec $containerApi node -e $flowSeedCmd 2>&1
+        $seedExitCode = $LASTEXITCODE
+        if ($seedExitCode -eq 0) {
+            Update-Progress -Percent 98 -Task "Fluxo de Apresentação ativado com sucesso!" -Log "Fluxo de Apresentação e Boas-Vindas (5 nós) instalado com sucesso e definido como prioridade 1 no banco."
+        } else {
+            $seedErr = ($seedOut | Out-String).Trim()
+            Update-Progress -Percent 98 -Task "Aviso no seeder de fluxo..." -Log "Aviso ao instalar fluxo de boas-vindas: $seedErr"
+        }
     } catch {
-        # Não bloqueia a instalação caso ocorra aviso
         Write-Warning "Aviso ao instalar fluxo de boas-vindas: $($_.Exception.Message)"
     }
 

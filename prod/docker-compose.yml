@@ -6,7 +6,6 @@ services:
     image: nginx:alpine
     container_name: whatsapp_nginx_proxy
     restart: always
-    profiles: ["with-nginx"]
     labels:
       org.opencontainers.image.title: "Proxy Reverso & Gateway de Rede (Nginx)"
       org.opencontainers.image.description: "Ponto único de entrada web corporativo nas portas 80/443"
@@ -15,6 +14,7 @@ services:
     depends_on:
       - painel_web
       - api_central
+      - app_atendimento_mobile
     ports:
       - "80:80"
       - "443:443"
@@ -206,6 +206,7 @@ services:
     networks:
       default:
         aliases:
+          - app_atendimento_mobile
           - mobile_app
 
   # 5. Gateway de Conexão WhatsApp (Baileys Multi-Device)

@@ -157,8 +157,6 @@ try {
                 (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
                 "prod\dados\imagens_docker.tar",
                 (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
-                "teste\dados\imagens_docker.tar",
-                (Join-Path $PSScriptRoot "teste\dados\imagens_docker.tar"),
                 $desktopTar
             )
 

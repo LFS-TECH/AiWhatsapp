@@ -413,32 +413,20 @@
         <p class="text-xs text-slate-400 mt-1">Defina como a aplicação responderá no seu computador sem interferir com outros sistemas.</p>
       </div>
 
-      <!-- Environment Selection -->
+      <!-- Informações do Ambiente Unificado -->
       <div class="mb-6">
-        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2.5">1. Selecione o Tipo de Instalação:</label>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label class="p-4 rounded-xl border border-emerald-500/50 bg-emerald-950/20 flex items-start gap-3.5 cursor-pointer hover:border-emerald-400 transition-all">
-            <input type="radio" name="target_env" value="prod" checked onchange="updateDefaultPorts()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
-            <div>
-              <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                <span>🚀</span> Produção Corporativa (Oficial)
-              </span>
-              <span class="text-[11px] text-slate-400 mt-1 block leading-relaxed">
-                Recomendado para servidores da fábrica ou computador principal de atendimento.
-              </span>
-            </div>
-          </label>
-          <label class="p-4 rounded-xl border border-slate-800 bg-slate-900/40 flex items-start gap-3.5 cursor-pointer hover:border-slate-700 transition-all">
-            <input type="radio" name="target_env" value="teste" onchange="updateDefaultPorts()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
-            <div>
-              <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                <span>🧪</span> Teste / Homologação Isolado
-              </span>
-              <span class="text-[11px] text-slate-400 mt-1 block leading-relaxed">
-                Utiliza portas secundárias (3705 / 3005) para não conflitar com produção.
-              </span>
-            </div>
-          </label>
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2.5">1. Ambiente de Implantação:</label>
+        <div class="p-4 rounded-xl border border-emerald-500/50 bg-emerald-950/20 flex items-start gap-3.5">
+          <input type="hidden" name="target_env" id="inp-target-env" value="prod">
+          <div class="h-10 w-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg shrink-0">🚀</div>
+          <div>
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              Produção Corporativa Unificada (Oficial)
+            </span>
+            <span class="text-[11px] text-slate-400 mt-1 block leading-relaxed">
+              O sistema opera em stack única e centralizada diretamente na pasta <code>prod\</code> com persistência e alta disponibilidade.
+            </span>
+          </div>
         </div>
       </div>
 
@@ -454,7 +442,7 @@
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">API Backend Central</label>
             <input type="number" id="inp-api-port" value="3001" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm text-white font-mono">
-            <span class="text-[10px] text-slate-500 mt-1 block">Ex: 3001, 3005</span>
+            <span class="text-[10px] text-slate-500 mt-1 block">Padrão: 3001</span>
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">WhatsApp Gateway</label>
@@ -1269,20 +1257,11 @@
     }
 
     function updateDefaultPorts() {
-      const env = document.querySelector('input[name="target_env"]:checked').value;
-      if (env === 'teste') {
-        document.getElementById('inp-web-port').value = '3705';
-        document.getElementById('inp-api-port').value = '3005';
-        document.getElementById('inp-wa-port').value = '3006';
-        document.getElementById('inp-db-port').value = '5435';
-        document.getElementById('inp-db-name').value = 'whatsapp_ai_teste';
-      } else {
-        document.getElementById('inp-web-port').value = '3700';
-        document.getElementById('inp-api-port').value = '3001';
-        document.getElementById('inp-wa-port').value = '3002';
-        document.getElementById('inp-db-port').value = '5434';
-        document.getElementById('inp-db-name').value = 'whatsapp_ai';
-      }
+      document.getElementById('inp-web-port').value = '3700';
+      document.getElementById('inp-api-port').value = '3001';
+      document.getElementById('inp-wa-port').value = '3002';
+      document.getElementById('inp-db-port').value = '5434';
+      document.getElementById('inp-db-name').value = 'whatsapp_ai';
       updatePreviewUrl();
     }
 
@@ -1335,8 +1314,7 @@
     }
 
     function updateSummary() {
-      const env = document.querySelector('input[name="target_env"]:checked').value;
-      document.getElementById('sum-env').innerText = env === 'prod' ? 'PRODUÇÃO CORPORATIVA' : 'TESTE / HOMOLOGAÇÃO';
+      document.getElementById('sum-env').innerText = 'PRODUÇÃO CORPORATIVA (Oficial)';
       document.getElementById('sum-web-port').innerText = document.getElementById('inp-web-port').value;
       document.getElementById('sum-db').innerText = document.getElementById('inp-db-name').value;
       document.getElementById('sum-admin').innerText = document.getElementById('inp-admin-email').value;
@@ -1587,7 +1565,7 @@
       }
 
       const payload = {
-        target_env: document.querySelector('input[name="target_env"]:checked').value,
+        target_env: 'prod',
         web_port: document.getElementById('inp-web-port').value,
         api_port: document.getElementById('inp-api-port').value,
         wa_port: document.getElementById('inp-wa-port').value,

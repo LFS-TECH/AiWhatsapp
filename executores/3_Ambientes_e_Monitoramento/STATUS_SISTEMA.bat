@@ -1,19 +1,29 @@
 @echo off
 chcp 65001 >nul
-title STATUS DOS AMBIENTES - WHATSAPP AI
+title STATUS DO SISTEMA - WHATSAPP AI
 color 0A
 
 cd /d "%~dp0..\.."
 
 echo =====================================================================
-echo       WHATSAPP AI - STATUS DOS AMBIENTES (PROD vs TESTE)
+echo                WHATSAPP AI - STATUS DOS MICROSSERVICOS
 echo =====================================================================
 echo.
-echo [1] AMBIENTE DE PRODUCAO (Oficial):
+echo Contêineres em execução no Docker:
+echo.
 docker ps --filter "label=com.docker.compose.project=whatsapp-ai" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 echo.
-echo [2] AMBIENTE DE TESTE (Faixa 5435 / 3005 / 3705 / 8080):
-docker ps --filter "label=com.docker.compose.project=whatsapp-teste" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-echo.
 echo =====================================================================
+echo Verificacao individual dos servicos centrais:
+echo.
+for %%C in (whatsapp_painel_web whatsapp_api_central whatsapp_banco_dados whatsapp_cache_redis whatsapp_nginx_proxy whatsapp_conexao whatsapp_ia_imagens_video whatsapp_ia_texto whatsapp_app_mobile) do (
+    docker ps --filter "name=^/%%C$" --format "{{.Names}}: {{.Status}}" | findstr /i "%%C" >nul 2>&1
+    if %ERRORLEVEL% equ 0 (
+        echo  [ONLINE]  %%C
+    ) else (
+        echo  [OFFLINE] %%C
+    )
+)
+echo =====================================================================
+echo.
 pause
