@@ -348,35 +348,62 @@ if ($missingImages.Count -gt 0) {
     
     if (-not $tarPath) {
         Write-Host "=====================================================================" -ForegroundColor Yellow
-        Write-Host "  AVISO: PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO" -ForegroundColor Yellow
+        Write-Host "  PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO (815 MB)" -ForegroundColor Yellow
         Write-Host "=====================================================================" -ForegroundColor Yellow
-        Write-Host "O GitHub limita arquivos em 100MB, por isso o arquivo 'imagens_docker.tar'" -ForegroundColor White
-        Write-Host "(815 MB) não é baixado diretamente pelo git clone." -ForegroundColor White
+        Write-Host "Como o GitHub limita arquivos em 100MB, as imagens pré-compiladas ficam" -ForegroundColor White
+        Write-Host "hospedadas no GitHub Releases oficial da empresa para download." -ForegroundColor White
         Write-Host ""
-        Write-Host "Como continuar facilmente:" -ForegroundColor Cyan
-        Write-Host "  1. No computador onde o sistema já roda, use o script:" -ForegroundColor White
-        Write-Host "     -> EXPORTAR_PACOTE_NOVO_PC.bat" -ForegroundColor Yellow
-        Write-Host "  2. Copie o arquivo 'imagens_docker.tar' gerado (via pendrive, rede ou nuvem)" -ForegroundColor White
-        Write-Host "     para a pasta raiz deste projeto ou para '$targetDir\dados\'." -ForegroundColor White
-        Write-Host "  3. Ou digite o caminho completo do pendrive/arquivo abaixo." -ForegroundColor White
+        Write-Host "Escolha como deseja obter as imagens:" -ForegroundColor Cyan
+        Write-Host "  [1] Baixar automaticamente do GitHub Releases (Recomendado via internet)" -ForegroundColor White
+        Write-Host "  [2] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local" -ForegroundColor White
         Write-Host ""
+        $opcaoDownload = Read-Host "Escolha (1 ou 2) [Padrão: 1]"
         
-        while (-not $tarPath) {
-            $userPath = Read-Host "Caminho do imagens_docker.tar (ou pressione ENTER após colar na pasta)"
-            if ([string]::IsNullOrWhiteSpace($userPath)) {
-                foreach ($p in $possiveisCaminhos) {
-                    if (Test-Path $p) {
-                        $tarPath = (Resolve-Path $p).Path
-                        break
+        if ($opcaoDownload -ne "2") {
+            $defaultReleaseUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/download/v1.0.0/imagens_docker.tar"
+            Write-Host ""
+            Write-Host "[-] Baixando imagens_docker.tar de: $defaultReleaseUrl" -ForegroundColor Cyan
+            Write-Host "    Aguarde o download de ~815 MB..." -ForegroundColor Yellow
+            $destDownload = Join-Path (Get-Location) "imagens_docker.tar"
+            
+            try {
+                $progressPreference = 'Continue'
+                Invoke-WebRequest -Uri $defaultReleaseUrl -OutFile $destDownload -UseBasicParsing
+                if (Test-Path $destDownload) {
+                    $tarPath = $destDownload
+                    Write-Host " [OK] Download concluído com sucesso!" -ForegroundColor Green
+                }
+            } catch {
+                Write-Host "[!] Falha no download automático do GitHub Releases: $($_.Exception.Message)" -ForegroundColor Yellow
+                Write-Host "Caso a Release v1.0.0 ainda não tenha sido publicada, use a opção de Pendrive/Arquivo local." -ForegroundColor Gray
+            }
+        }
+        
+        if (-not $tarPath) {
+            Write-Host ""
+            Write-Host "Como obter o arquivo via Pendrive ou Rede:" -ForegroundColor Cyan
+            Write-Host "  1. No computador onde o sistema já roda, execute:" -ForegroundColor White
+            Write-Host "     -> EXPORTAR_PACOTE_NOVO_PC.bat" -ForegroundColor Yellow
+            Write-Host "  2. Cole o arquivo 'imagens_docker.tar' na raiz desta pasta ou informe o caminho:" -ForegroundColor White
+            Write-Host ""
+            
+            while (-not $tarPath) {
+                $userPath = Read-Host "Caminho do imagens_docker.tar (ou pressione ENTER após colar na pasta)"
+                if ([string]::IsNullOrWhiteSpace($userPath)) {
+                    foreach ($p in $possiveisCaminhos) {
+                        if (Test-Path $p) {
+                            $tarPath = (Resolve-Path $p).Path
+                            break
+                        }
                     }
+                    if (-not $tarPath) {
+                        Write-Host "[!] Arquivo ainda não encontrado na pasta do projeto. Tente novamente." -ForegroundColor Red
+                    }
+                } elseif (Test-Path $userPath) {
+                    $tarPath = (Resolve-Path $userPath).Path
+                } else {
+                    Write-Host "[!] Caminho inválido ou arquivo inexistente: $userPath" -ForegroundColor Red
                 }
-                if (-not $tarPath) {
-                    Write-Host "[!] Arquivo ainda não encontrado na pasta do projeto. Tente novamente." -ForegroundColor Red
-                }
-            } elseif (Test-Path $userPath) {
-                $tarPath = (Resolve-Path $userPath).Path
-            } else {
-                Write-Host "[!] Caminho inválido ou arquivo inexistente: $userPath" -ForegroundColor Red
             }
         }
     }
