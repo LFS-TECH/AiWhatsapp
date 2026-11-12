@@ -171,6 +171,7 @@ services:
       - ./frontend_custom/chunks/auditoria-page.js:/app/.next/static/chunks/app/(dashboard)/auditoria/page-06ca00ba8807bfa6.js:ro
       - ./frontend_custom/server/auditoria-page.js:/app/.next/server/app/(dashboard)/auditoria/page.js:ro
       - ./frontend_custom/chunks/fluxos-page.js:/app/.next/static/chunks/app/(dashboard)/fluxos/page-561f475c3efcd049.js:ro
+      - ./frontend_custom/chunks/fluxos-page.js:/app/.next/static/chunks/app/(dashboard)/fluxos/page-561f475c3efcd050.js:ro
       - ./frontend_custom/server/fluxos-page.js:/app/.next/server/app/(dashboard)/fluxos/page.js:ro
       - ./frontend_custom/chunks/conhecimento-page.js:/app/.next/static/chunks/app/(dashboard)/conhecimento/page-6684f07f320b6f73.js:ro
       - ./frontend_custom/server/conhecimento-page.js:/app/.next/server/app/(dashboard)/conhecimento/page.js:ro
