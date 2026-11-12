@@ -9,10 +9,10 @@ async function main() {
   // 1. Usuários
   const adminPasswordHash = await bcrypt.hash('admin123', 10);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@tocantins.com.br' },
+    where: { email: 'admin@admin.com' },
     update: {},
     create: {
-      email: 'admin@tocantins.com.br',
+      email: 'admin@admin.com',
       passwordHash: adminPasswordHash,
       name: 'Administrador TI',
       role: 'ADMIN',
@@ -22,12 +22,12 @@ async function main() {
 
   const attendantPasswordHash = await bcrypt.hash('atendente123', 10);
   const attendantLuis = await prisma.user.upsert({
-    where: { email: 'luis.fernando@tocantins.com.br' },
+    where: { email: 'atendente@empresa.com.br' },
     update: {},
     create: {
-      email: 'luis.fernando@tocantins.com.br',
+      email: 'atendente@empresa.com.br',
       passwordHash: attendantPasswordHash,
-      name: 'Luis Fernando',
+      name: 'Atendente Suporte',
       role: 'ATTENDANT',
       active: true,
     },
@@ -232,7 +232,7 @@ async function main() {
         type: 'BUTTON',
         name: 'Pergunta: É Colaborador?',
         configuration: JSON.stringify({
-          question: 'Olá {{nome}}!\n\nVocê é colaborador da Tocantins Embalagens?',
+          question: 'Olá {{nome}}!\n\nVocê é colaborador da empresa?',
           variable: 'colaborador',
           buttons: [
             { text: 'SIM', value: 'true', next: 'node_ask_problem' },
@@ -248,8 +248,8 @@ async function main() {
         type: 'TRANSFER',
         name: 'Assunto Externo',
         configuration: JSON.stringify({
-          message: 'Entendido. Como você não é colaborador da Tocantins Embalagens, encaminhei seu contato para o responsável Luis Fernando.',
-          targetUser: 'Luis Fernando',
+          message: 'Entendido. Como você não é colaborador da empresa, encaminhei seu contato para a equipe de atendimento.',
+          targetUser: 'Equipe de Atendimento',
           targetStatus: 'EXTERNAL',
         }),
         positionX: 300,

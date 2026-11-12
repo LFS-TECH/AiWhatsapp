@@ -589,40 +589,80 @@
         <h2 class="text-xl font-bold text-white flex items-center gap-2">
           <span>👤</span> Conta do Administrador Geral
         </h2>
-        <p class="text-xs text-slate-400 mt-1">Esse será o primeiro usuário com privilégios totais de gestão e supervisão.</p>
+        <p class="text-xs text-slate-400 mt-1">Esse será o primeiro usuário com privilégios totais de gestão e supervisão do sistema.</p>
       </div>
 
-      <div class="space-y-4 mb-6">
+      <!-- ALERTA CRÍTICO DE RECOMENDAÇÃO DE SENHA -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-2 border-amber-500/50 text-amber-200 text-xs flex gap-3.5 items-start mb-6 shadow-xl shadow-amber-500/10">
+        <div class="h-11 w-11 shrink-0 rounded-xl bg-amber-500/25 border border-amber-500/50 flex items-center justify-center text-2xl shadow-md">
+          ⚠️
+        </div>
+        <div class="space-y-1">
+          <strong class="text-amber-300 block text-sm font-extrabold tracking-wide uppercase">RECOMENDAÇÃO CRÍTICA — ANOTE OU SALVE SUA SENHA AGORA!</strong>
+          <p class="text-xs text-amber-100/90 leading-relaxed">
+            Esta senha será exigida <strong>exatamente com as mesmas maiúsculas, minúsculas e números</strong> na tela de login. Anote-a agora ou copie-a em um gerenciador seguro antes de clicar em avançar!
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-5 mb-6">
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Nome Completo</label>
-          <input type="text" id="inp-admin-name" value="Administrador TI" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm text-white">
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Nome Completo do Administrador</label>
+          <input type="text" id="inp-admin-name" value="Administrador TI" class="w-full px-4 py-3 glass-input rounded-xl text-sm text-white">
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">E-mail de Login Corporativo</label>
-          <input type="email" id="inp-admin-email" value="admin@tocantins.ind.br" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm text-white font-mono">
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">E-mail de Login Corporativo</label>
+          <input type="email" id="inp-admin-email" value="admin@admin.com" class="w-full px-4 py-3 glass-input rounded-xl text-sm text-white font-mono">
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Senha de Acesso</label>
-            <div class="relative">
-              <input type="password" id="inp-admin-pass" value="Admin@2026" oninput="checkPasswordStrength()" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm text-white font-mono pr-10">
-              <button onclick="togglePassVisibility('inp-admin-pass', this)" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">👁️</button>
+
+        <!-- SENHA BEM GRANDE EM DESTAQUE TOTAL -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border-2 border-amber-500/40 space-y-4 shadow-xl">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span>🔑 Senha de Acesso (Mestre)</span>
+                <span class="text-[10px] text-amber-400 font-mono lowercase">mínimo 6 caracteres</span>
+              </label>
+              <div class="relative">
+                <input type="password" id="inp-admin-pass" value="Admin@2026" oninput="checkPasswordStrength()" class="w-full px-4 py-3.5 glass-input rounded-xl text-lg sm:text-xl font-black text-amber-300 font-mono tracking-wider pr-12 border-2 border-amber-500/50 focus:border-amber-400 bg-black/40">
+                <button onclick="togglePassVisibility('inp-admin-pass', this)" type="button" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-base cursor-pointer p-1">👁️</button>
+              </div>
+              <!-- Password Strength Bar -->
+              <div class="mt-2.5 flex gap-1 h-1.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                <div id="pass-bar-1" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
+                <div id="pass-bar-2" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
+                <div id="pass-bar-3" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
+                <div id="pass-bar-4" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
+              </div>
+              <div class="flex justify-between items-center mt-1">
+                <span id="pass-label" class="text-[11px] text-emerald-400 font-bold">Senha Forte</span>
+                <span class="text-[10px] text-slate-500">Dica: use letras e números</span>
+              </div>
             </div>
-            <!-- Password Strength Bar -->
-            <div class="mt-2 flex gap-1 h-1 w-full bg-slate-900 rounded-full overflow-hidden">
-              <div id="pass-bar-1" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
-              <div id="pass-bar-2" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
-              <div id="pass-bar-3" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
-              <div id="pass-bar-4" class="h-full w-1/4 bg-emerald-500 rounded-full"></div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1.5">
+                <span>Confirmar Senha</span>
+              </label>
+              <div class="relative">
+                <input type="password" id="inp-admin-pass2" value="Admin@2026" class="w-full px-4 py-3.5 glass-input rounded-xl text-lg sm:text-xl font-black text-amber-300 font-mono tracking-wider pr-12 border-2 border-amber-500/50 focus:border-amber-400 bg-black/40">
+                <button onclick="togglePassVisibility('inp-admin-pass2', this)" type="button" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-base cursor-pointer p-1">👁️</button>
+              </div>
+              <div class="mt-2.5 text-[11px] text-slate-400 flex items-center gap-1.5">
+                <span>ℹ️</span> <span>Repita exatamente a mesma senha acima</span>
+              </div>
             </div>
-            <span id="pass-label" class="text-[10px] text-emerald-400 font-semibold mt-1 block">Senha Forte</span>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Confirmar Senha</label>
-            <div class="relative">
-              <input type="password" id="inp-admin-pass2" value="Admin@2026" class="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm text-white font-mono pr-10">
-              <button onclick="togglePassVisibility('inp-admin-pass2', this)" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">👁️</button>
+
+          <!-- Preview da Senha Digitada com Copia Rápida -->
+          <div class="p-3 bg-black/60 rounded-xl border border-amber-500/30 flex justify-between items-center text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 font-sans font-medium">Sua senha em texto claro:</span>
+              <span id="preview-typed-pass" class="font-mono text-base font-black text-amber-300 select-all tracking-wider">Admin@2026</span>
             </div>
+            <button type="button" onclick="copyPasswordDirect('inp-admin-pass')" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-[11px] font-bold border border-amber-500/40 cursor-pointer transition-all">
+              📋 Copiar
+            </button>
           </div>
         </div>
       </div>
@@ -654,7 +694,12 @@
           <div class="flex justify-between items-center"><span class="text-slate-400">Ambiente Alvo:</span> <span id="sum-env" class="font-bold text-emerald-400">PRODUÇÃO</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Porta Web Direta:</span> <span id="sum-web-port" class="font-mono text-white">3700</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Base de Dados:</span> <span id="sum-db" class="font-mono text-white">whatsapp_ai (PostgreSQL)</span></div>
-          <div class="flex justify-between items-center"><span class="text-slate-400">Administrador:</span> <span id="sum-admin" class="font-mono text-white">admin@tocantins.ind.br</span></div>
+          <div class="flex justify-between items-center"><span class="text-slate-400">Administrador:</span> <span id="sum-admin" class="font-mono text-white font-bold">admin@admin.com</span></div>
+          <!-- SENHA EM DESTAQUE NO RESUMO -->
+          <div class="flex justify-between items-center bg-amber-500/15 p-2.5 rounded-lg border border-amber-500/40">
+            <span class="text-amber-300 font-extrabold flex items-center gap-1.5">🔑 Senha Configurada:</span>
+            <span id="sum-pass" class="font-mono text-amber-200 font-black text-base tracking-wider bg-slate-950 px-3 py-1 rounded border border-amber-500/50 shadow-inner">Admin@2026</span>
+          </div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Modo de Operação:</span> <span class="text-emerald-400 font-bold">100% Local • Zero Nginx • Sem Certificados</span></div>
         </div>
 
@@ -706,23 +751,54 @@
         </div>
 
         <!-- Success Complete Card -->
-        <div id="install-success-card" class="p-6 rounded-2xl bg-gradient-to-b from-emerald-950/60 to-slate-900/90 border border-emerald-500/50 text-center space-y-4 hidden shadow-2xl shadow-emerald-500/20">
+        <div id="install-success-card" class="p-6 sm:p-8 rounded-2xl bg-gradient-to-b from-emerald-950/60 to-slate-900/90 border-2 border-emerald-500/60 text-center space-y-5 hidden shadow-2xl shadow-emerald-500/20">
           <div class="h-16 w-16 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
             🎉
           </div>
           <div>
-            <h3 class="text-xl font-bold text-white">Servidor Instalado com Sucesso!</h3>
-            <p class="text-xs text-slate-300 mt-1">Todos os microsserviços estão ativos, banco sincronizado e o login está pronto.</p>
+            <h3 class="text-2xl font-black text-white">Servidor Instalado com Sucesso!</h3>
+            <p class="text-xs text-slate-300 mt-1">Todos os microsserviços estão ativos e o banco de dados está sincronizado.</p>
           </div>
 
-          <div class="p-3 bg-slate-950/60 rounded-xl border border-slate-800 max-w-sm mx-auto text-xs text-left space-y-1.5 font-mono">
-            <div class="flex justify-between"><span class="text-slate-500">URL:</span> <span id="suc-url" class="text-emerald-400 font-bold">http://localhost:3700</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">E-mail:</span> <span id="suc-email" class="text-white">admin@tocantins.ind.br</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Status:</span> <span class="text-emerald-400">OPERACIONAL</span></div>
+          <!-- CARTÃO DE CREDENCIAIS COM SENHA BEM GRANDE E ALERTA -->
+          <div class="p-4 sm:p-5 bg-slate-950/90 rounded-2xl border-2 border-emerald-500/60 max-w-md mx-auto text-left space-y-3.5 shadow-2xl">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 border-b border-slate-800 pb-2.5 flex items-center justify-between">
+              <span class="flex items-center gap-1.5">🔑 Credenciais de Login (Guarde Agora)</span>
+              <span class="px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px] font-bold">ADMINISTRADOR</span>
+            </div>
+
+            <div class="space-y-2.5 font-mono text-xs">
+              <div class="flex justify-between items-center bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 font-sans font-medium">E-mail:</span>
+                <span id="suc-email" class="text-white font-bold text-sm select-all">admin@admin.com</span>
+              </div>
+
+              <!-- SENHA BEM GRANDE EM DESTAQUE -->
+              <div class="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-3.5 rounded-xl border-2 border-amber-500/50 flex justify-between items-center">
+                <div>
+                  <span class="text-amber-400 block text-[10px] uppercase font-bold tracking-wider font-sans">Senha de Acesso:</span>
+                  <span id="suc-pass" class="text-amber-200 font-black text-xl sm:text-2xl tracking-widest select-all">Admin@2026</span>
+                </div>
+                <button type="button" onclick="copySuccessPassword()" id="btn-copy-pass" class="px-3.5 py-2 bg-amber-500/30 hover:bg-amber-500/40 text-amber-200 border border-amber-500/60 rounded-xl text-xs font-sans font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-md">
+                  <span>📋</span> <span id="lbl-copy-pass">Copiar Senha</span>
+                </button>
+              </div>
+
+              <div class="flex justify-between items-center text-slate-400 text-xs px-1">
+                <span class="font-sans">URL de Acesso:</span>
+                <span id="suc-url" class="text-emerald-400 font-bold underline">http://localhost:3700</span>
+              </div>
+            </div>
+
+            <!-- Alerta fixo de aviso para o usuário salvar a senha -->
+            <div class="p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs flex items-center gap-2.5">
+              <span class="text-lg">⚠️</span>
+              <span><strong>AVISO:</strong> Copie ou fotografe esta senha antes de clicar no botão abaixo para entrar!</span>
+            </div>
           </div>
 
           <div class="pt-2">
-            <a id="btn-go-to-app" href="#" class="inline-flex items-center gap-2 px-8 py-3.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold rounded-xl shadow-xl shadow-emerald-600/40 transition-all cursor-pointer">
+            <a id="btn-go-to-app" href="#" class="inline-flex items-center gap-2 px-8 py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-bold rounded-xl shadow-xl shadow-emerald-600/40 transition-all cursor-pointer">
               <span>🚀 Acessar o Painel de Atendimento Agora</span> <span>➔</span>
             </a>
           </div>
@@ -735,7 +811,7 @@
 
   <!-- Footer -->
   <footer class="border-t border-slate-900 bg-slate-950 py-4 text-center text-[11px] text-slate-500">
-    WhatsApp AI &copy; 2026 - Central Corporativa de Atendimento Inteligente &bull; TI Tocantins
+    WhatsApp AI &copy; 2026 - Central Corporativa de Atendimento Inteligente &bull; Automação & IA
   </footer>
 
   <!-- Audio Effects (Web Audio API - 100% Offline) -->
@@ -950,8 +1026,22 @@
       }
     }
 
+    function copyPasswordDirect(inputId) {
+      const input = document.getElementById(inputId);
+      const val = input.value;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(val);
+      }
+      playChime();
+      alert('Senha copiada para a área de transferência: ' + val);
+    }
+
     function checkPasswordStrength() {
       const pass = document.getElementById('inp-admin-pass').value;
+      const preview = document.getElementById('preview-typed-pass');
+      if (preview) {
+        preview.innerText = pass || '(vazia)';
+      }
       const label = document.getElementById('pass-label');
       const b1 = document.getElementById('pass-bar-1');
       const b2 = document.getElementById('pass-bar-2');
@@ -972,7 +1062,7 @@
 
       const textLabels = ['Fraca', 'Razoável', 'Boa', 'Senha Forte'];
       label.innerText = strength > 0 ? textLabels[strength - 1] : 'Muito Curta';
-      label.className = `text-[10px] font-semibold mt-1 block ${strength >= 3 ? 'text-emerald-400' : 'text-amber-400'}`;
+      label.className = `text-[11px] font-bold mt-1 block ${strength >= 3 ? 'text-emerald-400' : 'text-amber-400'}`;
     }
 
     function updateDefaultPorts() {
@@ -1023,6 +1113,9 @@
       document.getElementById('sum-web-port').innerText = document.getElementById('inp-web-port').value;
       document.getElementById('sum-db').innerText = document.getElementById('inp-db-name').value;
       document.getElementById('sum-admin').innerText = document.getElementById('inp-admin-email').value;
+      const pass = document.getElementById('inp-admin-pass').value;
+      const sumPass = document.getElementById('sum-pass');
+      if (sumPass) sumPass.innerText = pass;
     }
 
     async function fetchSystemInfo(playAudioFlag = false) {
@@ -1169,10 +1262,47 @@
         console.error('Falha ao acionar instalacao:', err);
       }
 
-      pollInstallationStatus(payload.web_port, payload.admin_email);
+      pollInstallationStatus(payload.web_port, payload.admin_email, payload.admin_pass);
     }
 
-    function pollInstallationStatus(webPort, adminEmail) {
+    function copySuccessPassword() {
+      const pass = document.getElementById('suc-pass').innerText;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(pass).then(() => {
+          showCopySuccess();
+        }).catch(() => {
+          fallbackCopyText(pass);
+        });
+      } else {
+        fallbackCopyText(pass);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showCopySuccess();
+      } catch (err) {
+        alert('Senha: ' + text);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function showCopySuccess() {
+      const lbl = document.getElementById('lbl-copy-pass');
+      if (lbl) lbl.innerText = 'Copiado!';
+      playChime();
+      setTimeout(() => {
+        if (lbl) lbl.innerText = 'Copiar Senha';
+      }, 3000);
+    }
+
+    function pollInstallationStatus(webPort, adminEmail, adminPass) {
       const interval = setInterval(async () => {
         try {
           const res = await fetch('/api/install-status');
@@ -1239,6 +1369,10 @@
               document.getElementById('btn-go-to-app').href = url;
               document.getElementById('suc-url').innerText = `http://localhost:${webPort}`;
               document.getElementById('suc-email').innerText = adminEmail;
+              const sucPass = document.getElementById('suc-pass');
+              if (sucPass && adminPass) {
+                sucPass.innerText = adminPass;
+              }
 
               playFanfare();
               launchConfetti();

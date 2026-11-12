@@ -153,8 +153,8 @@ Write-Host "--- Usuário Administrador do Painel Web ---" -ForegroundColor Cyan
 $adminNome = Read-Host "Nome Completo do Administrador [Padrão: Administrador]"
 if ([string]::IsNullOrWhiteSpace($adminNome)) { $adminNome = "Administrador" }
 
-$adminEmail = Read-Host "E-mail de Login [Padrão: admin@tocantins.ind.br]"
-if ([string]::IsNullOrWhiteSpace($adminEmail)) { $adminEmail = "admin@tocantins.ind.br" }
+$adminEmail = Read-Host "E-mail de Login [Padrão: admin@admin.com]"
+if ([string]::IsNullOrWhiteSpace($adminEmail)) { $adminEmail = "admin@admin.com" }
 
 while ($true) {
     $adminPass = Read-MaskedPassword -Prompt "Senha Administrativa (mínimo 6 caracteres):"
@@ -239,8 +239,11 @@ WHATSAPP_SESSION_PATH=/data/session
 
 # 7. Storage e URLs
 STORAGE_PATH=/app/storage
-FRONTEND_URL=https://aiwatsapp.tocantins.ind.br
-BACKEND_URL=https://aiwatsapp.tocantins.ind.br
+FRONTEND_URL=http://localhost:$webPort
+BACKEND_URL=http://localhost:$apiPort
+INTERNAL_API_URL=http://api_central:3001
+NEXT_PUBLIC_API_URL=http://localhost:$apiPort
+NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
 "@
 } else {
     $envContent = @"
@@ -537,8 +540,8 @@ Write-Host "
   ====================================================================
 " -ForegroundColor Green
 
-$urlPainel = if ($isProd) { "https://aiwatsapp.tocantins.ind.br" } else { "http://localhost:8080" }
-$urlApi = if ($isProd) { "http://localhost:3001" } else { "http://localhost:3005" }
+$urlPainel = "http://localhost:$webPort"
+$urlApi = "http://localhost:$apiPort"
 
 Write-Host "Ambiente Configurado: " -NoNewline
 if ($isProd) { Write-Host "PRODUÇÃO" -ForegroundColor Red } else { Write-Host "TESTE / HOMOLOGAÇÃO" -ForegroundColor Yellow }

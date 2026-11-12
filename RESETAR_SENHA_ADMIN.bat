@@ -37,7 +37,7 @@ echo.
 echo O que voce deseja fazer?
 echo.
 echo   [1] Definir/Criar "teste@teste" com senha "admin123"
-echo   [2] Definir/Criar "admin@tocantins.ind.br" com senha "admin123"
+echo   [2] Definir/Criar "admin@admin.com" com senha "admin123"
 echo   [3] Definir E-mail e Senha personalizados
 echo   [4] Apenas sair
 echo.
@@ -56,7 +56,7 @@ if "%OPCAO%"=="1" (
     set USER_NAME=Administrador Teste
 )
 if "%OPCAO%"=="2" (
-    set USER_EMAIL=admin@tocantins.ind.br
+    set USER_EMAIL=admin@admin.com
     set USER_PASS=admin123
     set USER_NAME=Administrador TI
 )
