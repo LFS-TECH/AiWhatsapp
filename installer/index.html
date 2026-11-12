@@ -1219,6 +1219,13 @@
               `;
             }
 
+            if (data.error) {
+              clearInterval(interval);
+              document.getElementById('install-current-task').innerHTML = `<span class="text-rose-400 font-bold">❌ Falha na Instalação: ${data.error}</span>`;
+              document.getElementById('install-progress-bar').className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+              return;
+            }
+
             if (data.done) {
               clearInterval(interval);
               document.getElementById('install-percent').innerText = '100%';

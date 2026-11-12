@@ -478,55 +478,48 @@ Write-Host " [OK]" -ForegroundColor Green
 
 Write-Host "[-] Injetando Usuário Administrador com hash seguro bcrypt..." -NoNewline
 
-$jsCode = @"
+$adminPayload = [PSCustomObject]@{
+    email = $adminEmail.Trim().ToLower()
+    password = $adminPass
+    name = $adminNome.Trim()
+} | ConvertTo-Json -Compress
+
+$nodeRunnerScript = @'
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
-    const email = process.argv[1];
-    const password = process.argv[2];
-    const name = process.argv[3];
-    const passwordHash = await bcrypt.hash(password, 10);
-    
-    await prisma.user.upsert({
-        where: { email: email },
-        update: {
-            name: name,
-            passwordHash: passwordHash,
-            role: 'ADMIN',
-            active: true
-        },
-        create: {
-            email: email,
-            name: name,
-            passwordHash: passwordHash,
-            role: 'ADMIN',
-            active: true
-        }
+    let raw = '';
+    process.stdin.setEncoding('utf8');
+    for await (const chunk of process.stdin) {
+        raw += chunk;
+    }
+    const data = JSON.parse(raw);
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    const user = await prisma.user.upsert({
+        where: { email: data.email },
+        update: { name: data.name, passwordHash: passwordHash, role: 'ADMIN', active: true },
+        create: { email: data.email, name: data.name, passwordHash: passwordHash, role: 'ADMIN', active: true }
     });
-    console.log('ADMIN_SETUP_SUCCESS');
+    console.log('ADMIN_SETUP_SUCCESS:', user.email);
 }
-main().catch(err => { console.error(err); process.exit(1); }).finally(() => prisma.\$disconnect());
-"@
 
-$encodedJs = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($jsCode))
-$runNodeCmd = "node -e `"eval(Buffer.from('$encodedJs', 'base64').toString('utf8'))`" `"$adminEmail`" `"$adminPass`" `"$adminNome`""
+main()
+    .catch(err => {
+        console.error('ADMIN_SETUP_ERROR:', err.message);
+        process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+'@
 
-docker exec $containerApi sh -c $runNodeCmd >$null 2>&1
+$encodedNodeScript = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($nodeRunnerScript))
+$adminPayload | docker exec -i $containerApi node -e "eval(Buffer.from('$encodedNodeScript', 'base64').toString('utf8'))" >$null 2>&1
+
 if ($LASTEXITCODE -eq 0) {
     Write-Host " [SUCESSO]" -ForegroundColor Green
 } else {
-    Write-Host " [AVISO - Tentando via script local]" -ForegroundColor Yellow
-    # Fallback caso execute via bash
-    docker exec $containerApi node -e "const bcrypt = require('bcryptjs'); console.log(bcrypt.hashSync('$adminPass', 10));" > temp_hash.txt 2>$null
-    if (Test-Path temp_hash.txt) {
-        $hashVal = (Get-Content temp_hash.txt -Raw).Trim()
-        Remove-Item temp_hash.txt -Force -ErrorAction SilentlyContinue
-        if ($hashVal) {
-            docker exec $containerBanco psql -U $dbUser -d $dbName -c "INSERT INTO `"User`" (id, email, `"passwordHash`", name, role, active, `"updatedAt`") VALUES (gen_random_uuid(), '$adminEmail', '$hashVal', '$adminNome', 'ADMIN', true, NOW()) ON CONFLICT (email) DO UPDATE SET `"passwordHash`" = '$hashVal', role = 'ADMIN', active = true;" >$null 2>&1
-        }
-    }
+    Write-Host " [AVISO - Falha ao criar admin via script]" -ForegroundColor Yellow
 }
 
 Write-Host "[-] Sincronizando rotas do Proxy Nginx..." -NoNewline

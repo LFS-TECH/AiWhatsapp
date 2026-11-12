@@ -175,7 +175,14 @@ try {
 
         # 4. API: Status da Instalação (Polling)
         if ($rawUrl -eq "/api/install-status" -and $request.HttpMethod -eq "GET") {
-            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($global:InstallState | ConvertTo-Json))
+            $progressFile = Join-Path $PSScriptRoot "installer\progress.json"
+            $statusJson = '{"percent":0,"current_task":"Aguardando início...","logs":[],"done":false,"error":null,"redirect_url":null}'
+            if (Test-Path $progressFile) {
+                try {
+                    $statusJson = [System.IO.File]::ReadAllText($progressFile, [System.Text.Encoding]::UTF8)
+                } catch {}
+            }
+            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes($statusJson)
             $response.ContentType = "application/json; charset=utf-8"
             $response.ContentLength64 = $jsonBytes.Length
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
@@ -187,7 +194,26 @@ try {
         if ($rawUrl -eq "/api/install" -and $request.HttpMethod -eq "POST") {
             $reader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
             $bodyText = $reader.ReadToEnd()
-            $cfg = $bodyText | ConvertFrom-Json
+
+            # Salvar configuração para o runner
+            $configFile = Join-Path $PSScriptRoot "installer\config.json"
+            $progressFile = Join-Path $PSScriptRoot "installer\progress.json"
+            [System.IO.File]::WriteAllText($configFile, $bodyText, [System.Text.Encoding]::UTF8)
+
+            # Inicializar arquivo de progresso
+            $initialProgress = @{
+                percent = 5
+                current_task = "Iniciando processo de instalação..."
+                logs = @("[$(Get-Date -Format 'HH:mm:ss')] Requisição de instalação recebida com sucesso.")
+                done = $false
+                error = $null
+                redirect_url = $null
+            } | ConvertTo-Json -Depth 5
+            [System.IO.File]::WriteAllText($progressFile, $initialProgress, [System.Text.Encoding]::UTF8)
+
+            # Iniciar runner independente via Start-Process (desacoplado, com runspace completo)
+            $runnerScript = Join-Path $PSScriptRoot "run_install.ps1"
+            Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$runnerScript`" -ConfigFile `"$configFile`"" -WindowStyle Hidden
 
             # Responder imediatamente ao frontend que a instalação começou
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes('{"status":"started"}')
@@ -195,174 +221,6 @@ try {
             $response.ContentLength64 = $jsonBytes.Length
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
             $response.Close()
-
-            # Executar tarefas de instalação em thread de background
-            [System.Threading.ThreadPool]::QueueUserWorkItem({
-                param($data)
-                try {
-                    $targetDir = if ($data.target_env -eq "teste") { "teste" } else { "prod" }
-                    $isProd = ($targetDir -eq "prod")
-
-                    $global:InstallState.percent = 10
-                    $global:InstallState.current_task = "Validando pré-requisitos e pacotes Docker..."
-                    Add-InstallLog "Iniciando configuração do ambiente: $($data.target_env.ToUpper())"
-
-                    # 1. Carregar imagens se necessário
-                    $possiveisTar = @("imagens_docker.tar", "$targetDir\dados\imagens_docker.tar", "prod\dados\imagens_docker.tar")
-                    foreach ($p in $possiveisTar) {
-                        if (Test-Path $p) {
-                            $global:InstallState.percent = 20
-                            $global:InstallState.current_task = "Importando imagens Docker..."
-                            Add-InstallLog "Carregando pacote pré-compilado: $p"
-                            docker load -i $p >$null 2>&1
-                            break
-                        }
-                    }
-
-                    # 2. Gerar chaves criptográficas de 64 caracteres
-                    $global:InstallState.percent = 30
-                    $global:InstallState.current_task = "Gerando chaves criptográficas e .env..."
-                    Add-InstallLog "Gerando segredos criptográficos (JWT e Redis)..."
-                    $jwtSecret = Generate-SecureSecret -Length 32
-                    $internalSecret = Generate-SecureSecret -Length 32
-                    $redisPass = Generate-SecureSecret -Length 16
-
-                    $dbUser = $data.db_user
-                    $dbPass = $data.db_pass
-                    $dbName = $data.db_name
-                    $dbPort = $data.db_port
-                    $webPort = $data.web_port
-                    $apiPort = $data.api_port
-                    $waPort = $data.wa_port
-
-                    $aiBase = if ($data.ai_provider -eq "cloud") { "https://api.openai.com/v1" } else { "http://host.docker.internal:11434" }
-                    $aiModel = if ($data.ai_provider -eq "cloud") { "gpt-4o-mini" } else { $data.ai_model }
-                    $nodeEnv = if ($isProd) { "production" } else { "development" }
-
-                    $envContent = @"
-APP_NAME=WhatsAppAI
-NODE_ENV=$nodeEnv
-
-# 1. Banco de Dados PostgreSQL
-DB_USER=$dbUser
-DB_PASSWORD=$dbPass
-DB_NAME=$dbName
-DB_PORT=$dbPort
-DATABASE_URL="postgresql://$($dbUser):$($dbPass)@banco_dados:5432/$($dbName)?schema=public"
-
-# 2. Redis Cache
-REDIS_HOST=cache_redis
-REDIS_PORT=6379
-REDIS_PASSWORD=$redisPass
-REDIS_URL="redis://:$($redisPass)@cache_redis:6379"
-
-# 3. Autenticacao e Seguranca
-JWT_SECRET=$jwtSecret
-JWT_EXPIRES_IN=7d
-INTERNAL_SERVICE_SECRET=$internalSecret
-
-# 4. Portas Diretas HTTP (Sem Nginx)
-BACKEND_PORT=$apiPort
-FRONTEND_PORT=$webPort
-MOBILE_APP_PORT=3800
-WHATSAPP_PORT=$waPort
-
-# 5. Inteligencia Artificial
-AI_PROVIDER=$($data.ai_provider)
-AI_BASE_URL=$aiBase
-AI_MODEL=$aiModel
-AI_API_KEY=$($data.ai_key)
-ENABLE_WHISPER=$($data.enable_whisper)
-ENABLE_OCR=$($data.enable_ocr)
-
-# 6. WhatsApp Gateway
-WHATSAPP_PROVIDER=BAILEYS
-WHATSAPP_GATEWAY_URL=http://whatsapp_conexao:3002
-WHATSAPP_SESSION_PATH=/data/session
-
-# 7. URLs Locais
-STORAGE_PATH=/app/storage
-FRONTEND_URL=http://localhost:$webPort
-BACKEND_URL=http://localhost:$apiPort
-"@
-                    $envPath = Join-Path $targetDir ".env"
-                    [System.IO.File]::WriteAllText($envPath, $envContent, [System.Text.Encoding]::UTF8)
-                    Add-InstallLog "Arquivo de configuração seguro salvo em: $envPath"
-
-                    # 3. Inicializar contêineres Docker
-                    $global:InstallState.percent = 50
-                    $global:InstallState.current_task = "Subindo contêineres Docker essenciais..."
-                    Add-InstallLog "Inicializando microsserviços via Docker Compose..."
-                    Push-Location $targetDir
-                    docker compose up -d
-                    Pop-Location
-
-                    # 4. Aguardar PostgreSQL e garantir permissões
-                    $global:InstallState.percent = 65
-                    $global:InstallState.current_task = "Configurando banco de dados PostgreSQL..."
-                    Add-InstallLog "Aguardando inicialização do PostgreSQL..."
-                    $containerBanco = if ($isProd) { "whatsapp_banco_dados" } else { "whatsapp_teste_banco" }
-                    $containerApi = if ($isProd) { "whatsapp_api_central" } else { "whatsapp_teste_api" }
-
-                    $dbReady = $false
-                    for ($i = 0; $i -lt 30; $i++) {
-                        docker exec $containerBanco pg_isready -U postgres >$null 2>&1
-                        if ($LASTEXITCODE -eq 0) { $dbReady = $true; break }
-                        Start-Sleep -Seconds 2
-                    }
-
-                    # Criar usuário e base se não existirem
-                    Add-InstallLog "Garantindo role e database para '$dbUser'..."
-                    $sqlInit = "CREATE USER `"$dbUser`" WITH SUPERUSER PASSWORD '$dbPass'; ALTER USER `"$dbUser`" WITH SUPERUSER PASSWORD '$dbPass'; CREATE DATABASE `"$dbName`" OWNER `"$dbUser`";"
-                    $sqlInit | docker exec -i $containerBanco psql -U postgres >$null 2>&1
-
-                    # 5. Sincronizar Prisma
-                    $global:InstallState.percent = 80
-                    $global:InstallState.current_task = "Sincronizando tabelas com Prisma ORM..."
-                    Add-InstallLog "Executando migração de tabelas (Prisma db push)..."
-                    docker restart $containerApi >$null 2>&1
-                    Start-Sleep -Seconds 4
-                    docker exec $containerApi npx prisma db push --skip-generate >$null 2>&1
-
-                    # 6. Criar Administrador
-                    $global:InstallState.percent = 90
-                    $global:InstallState.current_task = "Criando conta de Administrador..."
-                    Add-InstallLog "Injetando usuário '$($data.admin_email)'..."
-                    $adminEmail = $data.admin_email
-                    $adminPass = $data.admin_pass
-                    $adminName = $data.admin_name
-
-                    $jsCode = @"
-const { PrismaClient } = require('@prisma/client');
-const bcrypt = require('bcryptjs');
-const prisma = new PrismaClient();
-async function main() {
-    const passwordHash = await bcrypt.hash('$adminPass', 10);
-    await prisma.user.upsert({
-        where: { email: '$adminEmail' },
-        update: { name: '$adminName', passwordHash: passwordHash, role: 'ADMIN', active: true },
-        create: { email: '$adminEmail', name: '$adminName', passwordHash: passwordHash, role: 'ADMIN', active: true }
-    });
-}
-main().finally(() => prisma.\$disconnect());
-"@
-                    $encodedJs = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($jsCode))
-                    docker exec $containerApi node -e "eval(Buffer.from('$encodedJs', 'base64').toString('utf8'))" >$null 2>&1
-
-                    # Conclusão
-                    $global:InstallState.percent = 100
-                    $global:InstallState.current_task = "Instalação concluída com sucesso!"
-                    $redirectUrl = "http://localhost:$webPort/login"
-                    $global:InstallState.redirect_url = $redirectUrl
-                    $global:InstallState.done = $true
-                    Add-InstallLog "Servidor WhatsApp AI 100% operacional em: $redirectUrl"
-
-                } catch {
-                    $global:InstallState.error = $_.Exception.Message
-                    Add-InstallLog "ERRO NA INSTALAÇÃO: $($_.Exception.Message)"
-                }
-            }, $cfg) | Out-Null
-
             continue
         }
 

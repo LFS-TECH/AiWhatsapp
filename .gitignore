@@ -11,6 +11,8 @@
 *.pem
 *.pfx
 *.crt
+installer/config.json
+installer/progress.json
 
 # 2. BANCOS DE DADOS E BACKUPS
 *.db
