@@ -3,7 +3,7 @@
 ## 1. Regra de Ouro: Isolamento Total
 - **TODO e QUALQUER desenvolvimento, teste, modificação de código, criação de tabelas, endpoints ou ferramentas deve ser feito EXCLUSIVAMENTE no ambiente de TESTE (`.\teste\`)**.
 - **NUNCA** altere ou execute comandos destrutivos diretamente na pasta de Produção (`.\prod\`).
-- A pasta `.\prod\` é estritamente o ambiente de Produção e só deve ser atualizada via o script automatizado `PUBLICAR_TESTE_EM_PRODUCAO.bat`.
+- A pasta `.\prod\` é estritamente o ambiente de Produção e só deve ser atualizada via o script automatizado `executores\4_Deploy_e_Manutencao\PUBLICAR_TESTE_EM_PRODUCAO.bat`.
 
 ## 2. Parâmetros do Ambiente de Teste
 - **Diretório Ativo**: `.\teste\`

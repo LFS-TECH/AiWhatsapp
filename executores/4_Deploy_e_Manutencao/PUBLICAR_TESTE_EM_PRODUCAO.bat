@@ -93,7 +93,7 @@ echo  -> http://localhost:3700 (ou pelo seu Nginx em http://localhost)
 echo.
 echo Caso precise desfazer por qualquer motivo, seu backup esta salvo em:
 echo  -> %BACKUP_FILE%
-echo  (Basta executar: RESTAURAR_BACKUP_PRODUCAO.bat)
+echo  (Basta executar: executores\4_Deploy_e_Manutencao\RESTAURAR_BACKUP_PRODUCAO.bat)
 echo =====================================================================
 echo.
 pause

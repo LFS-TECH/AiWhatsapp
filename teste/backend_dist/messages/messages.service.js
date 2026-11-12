@@ -652,245 +652,30 @@ class MessagesService {
             }
             return { handled: true, flowResult, message: aiMsg, conversationId: conversation.id };
         }
-        const settings6 = system_settings_service_1.systemSettingsService.getSettings();
-        const contextMsgs = settings6.contextMemoryMessages ?? 3;
-        const history = await prisma_1.default.message.findMany({
-            where: { conversationId: conversation.id },
-            orderBy: { createdAt: 'desc' },
-            take: contextMsgs * 2,
-        });
-        const formattedHistory = history
-            .reverse()
-            .slice(-contextMsgs)
-            .map((m) => ({
-            role: m.direction === 'INCOMING' ? 'user' : 'assistant',
-            content: m.content,
-        }));
-        let variables = {};
-        try {
-            variables = JSON.parse(conversation.flowVariables || '{}');
-        }
-        catch { }
-        const aiResult = await ai_service_1.aiService.generateResponse({
-            userMessage: params.content,
-            contact,
-            conversation,
-            variables,
-            history: formattedHistory,
-        });
-        const settings6b = system_settings_service_1.systemSettingsService.getSettings();
-        if (settings6b.kbConfirmBeforeReply &&
-            aiResult._kbPending &&
-            !aiResult._isConfirmReply) {
-            const pendingDoc = aiResult._kbPending;
-            const confirmMsg = (settings6b.kbConfirmMessage || 'Encontrei informações sobre *{title}*. Posso te ajudar com isso?')
-                .replace('{title}', pendingDoc.title || 'este assunto');
-            let fv = {};
-            try {
-                fv = JSON.parse(conversation.flowVariables || '{}');
-            }
-            catch { }
-            fv._pendingKbDocId = pendingDoc.id;
-            fv._pendingKbTitle = pendingDoc.title;
-            await prisma_1.default.conversation.update({
-                where: { id: conversation.id },
-                data: { flowVariables: JSON.stringify(fv), lastMessageAt: new Date() }
-            });
-            this.aiFallbackCounters.delete(conversation.id);
-            const confirmButtons = [
-                { text: '✅ Sim, me ajude', value: 'KB_CONFIRM_YES' },
-                { text: '❌ Não, outra dúvida', value: 'KB_CONFIRM_NO' },
-            ];
-            await this.applyResponseDelay(contact.phone, isSimulated);
-            const confirmMsgDb = await prisma_1.default.message.create({
-                data: {
-                    conversationId: conversation.id,
-                    content: confirmMsg,
-                    direction: 'OUTGOING',
-                    senderType: 'AI',
-                    senderName: 'IA Central TI',
-                    type: 'BUTTON',
-                    aiGenerated: true,
-                    aiModel: 'IA Local (Confirmação KB)',
-                    buttons: JSON.stringify(confirmButtons),
-                }
-            });
-            (0, socket_1.emitNewMessage)(conversation.id, confirmMsgDb);
-            if (!isSimulated) {
-                const targetJid = this.resolveTargetJid(contact, params.remoteJid);
-                await whatsapp_service_1.whatsappService.sendMessage(contact.phone, confirmMsg, confirmButtons, targetJid, undefined, undefined, undefined, 'interactive');
-            }
-            return { handled: true, message: incomingMsg, conversationId: conversation.id };
-        }
-        if (settings6b.aiFallbackEnabled && aiResult._isFallback) {
-            const currentCount = (this.aiFallbackCounters.get(conversation.id) || 0) + 1;
-            this.aiFallbackCounters.set(conversation.id, currentCount);
-            if (currentCount >= (settings6b.aiFallbackMaxAttempts ?? 2)) {
-                this.aiFallbackCounters.delete(conversation.id);
-                if (settings6b.aiFallbackAction === 'TRANSFER_HUMAN') {
-                    if (!system_settings_service_1.systemSettingsService.isWithinBusinessHours()) {
-                        const offHoursNotice = this.formatOffHoursNotice(settings6b.businessHoursMessage);
-                        const offHoursButtons = [
-                            { text: '🚨 Plantão TI (Emergência)', value: 'PLANTAO_TI' },
-                            { text: '📋 Como abrir chamado', value: 'COMO_ABRIR' },
-                        ];
-                        await this.applyResponseDelay(contact.phone, isSimulated);
-                        const offHoursMsgDb = await prisma_1.default.message.create({
-                            data: {
-                                conversationId: conversation.id,
-                                content: offHoursNotice,
-                                direction: 'OUTGOING',
-                                senderType: 'AI',
-                                senderName: 'IA Central TI',
-                                type: 'BUTTON',
-                                aiGenerated: true,
-                                aiModel: 'Aviso Fora do Horário Comercial',
-                                buttons: JSON.stringify(offHoursButtons),
-                            },
-                        });
-                        (0, socket_1.emitNewMessage)(conversation.id, offHoursMsgDb);
-                        if (!isSimulated) {
-                            const targetJid = this.resolveTargetJid(contact, params.remoteJid);
-                            await whatsapp_service_1.whatsappService.sendMessage(contact.phone, offHoursNotice, offHoursButtons, targetJid);
-                        }
-                        return { handled: true, message: offHoursMsgDb, conversationId: conversation.id };
-                    }
-                    await prisma_1.default.conversation.update({
-                        where: { id: conversation.id },
-                        data: { status: 'WAITING_HUMAN', mode: 'MANUAL', lastMessageAt: new Date() },
-                    });
-                    const transferMsg = settings6b.aiFallbackTransferMessage || 'Transferindo para um atendente...';
-                    await this.applyResponseDelay(contact.phone, isSimulated);
-                    const transferMsgDb = await prisma_1.default.message.create({
-                        data: {
-                            conversationId: conversation.id,
-                            content: transferMsg,
-                            direction: 'OUTGOING',
-                            senderType: 'AI',
-                            senderName: 'IA Central TI',
-                            type: 'TEXT',
-                            aiGenerated: true,
-                            aiModel: 'IA Local (Fallback Transferência)',
-                        }
-                    });
-                    try {
-                        await tools_service_1.toolsService.createNotification({
-                            recipientName: 'Luis Fernando',
-                            title: 'Transferência por Falha da IA',
-                            content: `A IA não conseguiu entender a solicitação de ${contact.name || contact.phone} após várias tentativas.`,
-                            conversationId: conversation.id,
-                        });
-                    }
-                    catch (err) {
-                        console.error('Failed to create notification', err);
-                    }
-                    const updatedConversation = await prisma_1.default.conversation.findUnique({
-                        where: { id: conversation.id },
-                        include: { contact: true }
-                    });
-                    if (updatedConversation) {
-                        (0, socket_1.emitConversationUpdated)(updatedConversation);
-                    }
-                    (0, socket_1.emitNewMessage)(conversation.id, transferMsgDb);
-                    if (!isSimulated) {
-                        const targetJid = this.resolveTargetJid(contact, params.remoteJid);
-                        await whatsapp_service_1.whatsappService.sendMessage(contact.phone, transferMsg, undefined, targetJid, undefined, undefined, undefined, 'text');
-                    }
-                    return { handled: true, message: incomingMsg, conversationId: conversation.id };
-                }
-                const menuMsg = settings6b.aiFallbackMenuMessage || 'Como posso te ajudar?';
-                const menuButtons = settings6b.knowledgeFallbackButtons || [
-                    { text: '💬 Falar com Atendente', value: 'FALAR_HUMANO' },
-                    { text: '📋 Como abrir chamado', value: 'COMO_ABRIR' },
-                    { text: '❌ Finalizar Chat', value: 'FINALIZAR_CHAT' },
-                ];
-                await this.applyResponseDelay(contact.phone, isSimulated);
-                const menuMsgDb = await prisma_1.default.message.create({
-                    data: {
-                        conversationId: conversation.id,
-                        content: menuMsg,
-                        direction: 'OUTGOING',
-                        senderType: 'AI',
-                        senderName: 'IA Central TI',
-                        type: 'BUTTON',
-                        aiGenerated: true,
-                        aiModel: 'IA Local (Menu Fallback)',
-                        buttons: JSON.stringify(menuButtons),
-                    }
-                });
-                (0, socket_1.emitNewMessage)(conversation.id, menuMsgDb);
-                if (!isSimulated) {
-                    const targetJid = this.resolveTargetJid(contact, params.remoteJid);
-                    await whatsapp_service_1.whatsappService.sendMessage(contact.phone, menuMsg, menuButtons, targetJid, undefined, undefined, undefined, 'interactive');
-                }
-                return { handled: true, message: incomingMsg, conversationId: conversation.id };
-            }
-        }
-        else if (!aiResult._isFallback) {
-            this.aiFallbackCounters.delete(conversation.id);
-        }
-        await this.applyResponseDelay(contact.phone, isSimulated);
-        let msgType = 'TEXT';
-        if (aiResult.attachmentUrl) {
-            const explicitType = String(aiResult.attachmentType || '').toUpperCase();
-            const url = String(aiResult.attachmentUrl).toLowerCase();
-            if (url.match(/\.(mp4|mov|webm|avi|mkv|3gp)$/i)) {
-                msgType = 'VIDEO';
-            }
-            else if (explicitType === 'IMAGE' || url.match(/\.(jpg|jpeg|png|webp|gif|svg|bmp)$/i)) {
-                msgType = 'IMAGE';
-            }
-            else if (explicitType === 'AUDIO' || url.match(/\.(ogg|mp3|wav|m4a|aac|opus)$/i)) {
-                msgType = 'AUDIO';
-            }
-            else {
-                msgType = 'DOCUMENT';
-            }
-        }
-        else if (aiResult.buttons && aiResult.buttons.length > 0) {
-            msgType = 'BUTTON';
-        }
-        else {
-            msgType = 'TEXT';
-        }
-        const aiMsg = await prisma_1.default.message.create({
-            data: {
-                conversationId: conversation.id,
-                content: aiResult.content,
-                direction: 'OUTGOING',
-                senderType: 'AI',
-                senderName: 'IA Central TI',
-                type: msgType,
-                mediaUrl: aiResult.attachmentUrl || null,
-                mediaName: aiResult.attachmentName || null,
-                aiGenerated: true,
-                aiModel: aiResult.modelUsed,
-                buttons: aiResult.buttons ? JSON.stringify(aiResult.buttons) : null,
-            },
-        });
+        // =====================================================================
+        // DIRETRIZ ARQUITETURAL: O FLUXO MANDA EM TUDO.
+        // Se a mensagem não foi tratada por um fluxo ativo (não há fluxo criado,
+        // nenhum fluxo ativo configurado ou o fluxo não interceptou a mensagem),
+        // NENHUMA IA autônoma responde por conta própria fora de fluxo.
+        // É o fluxo que deve conter nós de IA embutida para analisar a necessidade.
+        // O sistema apenas registra a mensagem e aguarda atendimento humano no painel.
+        // =====================================================================
+        console.log(`ℹ️ [Motor de Fluxos] Mensagem recebida fora de fluxo ativo na conversa ${conversation.id}. Nenhuma resposta automatica ou IA disparada. Aguardando operador humano.`);
         await prisma_1.default.conversation.update({
             where: { id: conversation.id },
-            data: { lastMessageAt: new Date() },
+            data: {
+                status: conversation.status === 'NEW' ? 'NEW' : 'WAITING_HUMAN',
+                lastMessageAt: new Date(),
+            },
         });
-        (0, socket_1.emitNewMessage)(conversation.id, aiMsg);
-        if (!isSimulated) {
-            const targetJid = this.resolveTargetJid(contact, params.remoteJid);
-            const sendResult = await whatsapp_service_1.whatsappService.sendMessage(contact.phone, aiResult.content, aiResult.buttons, targetJid, aiResult.attachmentUrl
-                ? {
-                    url: aiResult.attachmentUrl,
-                    type: aiResult.attachmentType || (msgType === 'IMAGE' ? 'image' : msgType === 'VIDEO' ? 'video' : 'document'),
-                    name: aiResult.attachmentName || undefined,
-                }
-                : undefined);
-            if (sendResult?.messageId) {
-                aiMsg.externalId = sendResult.messageId;
-                await prisma_1.default.message.update({
-                    where: { id: aiMsg.id },
-                    data: { externalId: sendResult.messageId },
-                }).catch(() => { });
-            }
+        const updatedConversation = await prisma_1.default.conversation.findUnique({
+            where: { id: conversation.id },
+            include: { contact: true },
+        });
+        if (updatedConversation) {
+            (0, socket_1.emitConversationUpdated)(updatedConversation);
         }
-        return { handled: true, aiResult, message: aiMsg, conversationId: conversation.id };
+        return { handled: false, flowResult, message: incomingMsg, conversationId: conversation.id };
     }
     async handleMissedCall(params) {
         const settings = system_settings_service_1.systemSettingsService.getSettings();

@@ -126,7 +126,7 @@ flowchart TB
     end
 
     subgraph PROXY["🛡️ Gateway & Roteamento (Nginx)"]
-        NGINX["Proxy Reverso Nginx<br>HTTP 80 / HTTPS 443<br>aiwatsapp.tocantins.ind.br"]
+        NGINX["Proxy Reverso Nginx<br>HTTP 80 / HTTPS 443<br>whatsapp.suaempresa.local"]
     end
 
     subgraph CORE["⚙️ Núcleo da Aplicação"]
@@ -363,70 +363,80 @@ O sistema possui uma camada agnóstica de IA que permite alternar o motor confor
 
 ---
 
-## 🚀 Guia Passo a Passo de Instalação (Zero ao Deploy)
+## 🚀 Guia Passo a Passo de Instalação (Instalador Web Interativo)
 
-### 🎬 Vídeo Resumo do Funcionamento
-<div align="center">
-<img src="docs/gifs/animacao_chat_suporte.gif" alt="Funcionamento em Tempo Real" width="95%" />
-</div>
+O WhatsApp AI conta com um **Assistente de Instalação Web Interativo** (estilo GLPI / WordPress), proporcionando uma experiência visual guiada com diagnóstico prévio de hardware, seleção intuitiva de IA e execução automatizada em tempo real.
 
-<br>
+---
 
-### Passo 1: Verificar se o Docker está em Execução
-Abra o Docker Desktop e garanta que o serviço está rodando:
+### 📋 Passo 1: Pré-Requisitos e Abertura do Docker
+Antes de iniciar, certifique-se de que o **Docker Desktop** está aberto e em execução (ícone da baleia verde 🐳 na barra de tarefas do Windows):
 ```cmd
 docker info
 ```
-Se o comando retornar os dados do Docker, o sistema está pronto para ser instalado.
 
-### Passo 2: Executar o Inicializador Automatizado
-Dê dois cliques no arquivo:
-```text
-Instalar_Servidor_WhatsApp_AI.bat
-```
-Ou abra o terminal e execute:
+---
+
+### 🌐 Passo 2: Iniciar o Assistente Web de Instalação
+Navegue até a pasta de instaladores e execute:
 ```cmd
-.\Instalar_Servidor_WhatsApp_AI.bat
+executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat
+```
+* O script iniciará um servidor web local leve e **abrirá automaticamente seu navegador** em:
+  👉 **`http://localhost:5000`**
+
+---
+
+### 🧭 Passo 3: Navegação pelos 5 Passos Visuais no Navegador
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  PASSO 1: DIAGNÓSTICO   ──►  PASSO 2: AMBIENTE   ──►  PASSO 3: BANCO DADOS  │
+│  (CPU/RAM/Docker/Tar)       (Prod vs Teste)          (PostgreSQL & Portas)  │
+│                                                                             │
+│                    PASSO 4: MOTOR DE IA   ──►  PASSO 5: ADMIN & DEPLOY      │
+│                    (Ollama/OpenAI/Claude)      (Senha Crítica + Execução)   │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Passo 3: Download Automático das Imagens pelo Terminal
-Se for a primeira vez no computador, o instalador detectará que as imagens personalizadas (778 MB) não existem localmente e apresentará:
-```text
-=====================================================================
-  PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO (778 MB)
-=====================================================================
-Escolha como deseja obter as imagens:
-  [1] Baixar diretamente pelo terminal agora (Recomendado - 100% Automático)
-  [2] Abrir GitHub Releases no navegador para baixar manualmente
-  [3] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local
-```
-* Basta pressionar **ENTER** (`[1]`): o download é realizado com velocidade máxima, barra de progresso em tempo real e tempo estimado.
-* Ao finalizar, o instalador já carrega as imagens no Docker automaticamente.
+1. **🩺 Passo 1 — Diagnóstico de Hardware & Pacote Docker:**
+   - O assistente checa automaticamente: CPU mínima, memória RAM livre, status do Docker e presença do pacote de imagens (`imagens_docker.tar` - 778 MB).
+   - Caso o pacote de imagens não esteja presente, você pode informar um Token do GitHub para download automático ou baixá-lo via terminal.
 
-### Passo 4: Escolha do Ambiente & Banco de Dados
-O assistente fará perguntas simples:
-1. **Ambiente:** Escolha `[1] PRODUÇÃO` (porta 80/443) ou `[2] TESTE` (porta 8080).
-2. **PostgreSQL:** Informe usuário e senha do banco (ou pressione ENTER para aceitar os padrões recomendados).
-3. **Administrador:** Informe seu nome, e-mail de login corporativo e senha de acesso.
+2. **⚙️ Passo 2 — Ambiente Alvo & Portas de Rede:**
+   - Escolha entre **Produção Corporativa** (Portas padrão 3700 / 3001 / 5434) ou **Homologação / Teste** (Portas isoladas 3705 / 3005 / 5435).
+   - O instalador ajusta as portas de frontend, backend e gateway automaticamente.
 
-### Passo 5: Inicialização e Login Imediato
-O instalador gera as chaves de segurança criptográficas, sobe os contêineres, cria as tabelas do banco e inicializa a interface web:
-* 🌐 **Painel de Atendimento Web:** `http://localhost:3700` (ou `http://localhost:8080`)
-* 🔌 **API Central do Sistema:** `http://localhost:3001`
-* 📱 **WhatsApp Conexão:** Acesse a tela para escanear o QR Code ou cadastrar a Meta Cloud API oficial!
+3. **🐘 Passo 3 — Banco de Dados PostgreSQL:**
+   - Define nome do banco (`whatsapp_ai`), usuário e senha mestra do banco com chaves criptográficas geradas automaticamente.
 
-### 2. Operação no Dia a Dia
+4. **🧠 Passo 4 — Seleção Antecipada do Motor de IA:**
+   - Escolha antecipadamente o modelo ideal para seu cenário:
+     * **🏠 Ollama Local Autônomo (Recomendado):** Total privacidade, dados nunca saem da rede (Qwen 2.5:3b, Llama 3.2, DeepSeek 1.5b ou Mistral 7b).
+     * **🟢 OpenAI:** Modelos `gpt-4o-mini` ou `gpt-4o` com inserção de chave de API (`sk-...`).
+     * **🔵 Google Gemini:** Modelos `gemini-1.5-flash` ou `gemini-1.5-pro` com chave de API.
+     * **🟣 Anthropic Claude:** Modelos `claude-3-5-haiku` ou `claude-3-5-sonnet` com chave de API.
+     * **👤 Apenas Atendimento Humano (Sem Robô):** Desativa a IA globalmente (`BOT_ENABLED=false`) para filas operadas exclusivamente por humanos.
 
-| Ação | Como Executar |
-| :--- | :--- |
-| **Baixar Imagens Docker (Terminal)** | Dois cliques em `BAIXAR_IMAGENS_DIRETO.bat` (Baixa 778 MB direto com progresso) |
-| **Subir Base de Teste** | Dois cliques em `INICIAR_AMBIENTE_TESTE.bat` (Acesse: `http://localhost:8080`) |
-| **Clonar Produção para Teste** | Dois cliques em `CLONAR_PRODUCAO_PARA_TESTE.bat` (Copia dados frescos de prod) |
-| **Publicar Teste em Produção** | Dois cliques em `PUBLICAR_TESTE_EM_PRODUCAO.bat` (Deploy com backup preventivo) |
-| **Pausar Teste (Liberar RAM)** | Dois cliques em `PARAR_AMBIENTE_TESTE.bat` |
-| **Ver Status dos Ambientes** | Dois cliques em `STATUS_SISTEMA.bat` |
-| **Acessar Banco de Teste** | Dois cliques em `ABRIR_BANCO_TESTE.bat` (Conexão direta na porta 5435) |
-| **Restaurar Backup** | Dois cliques em `RESTAURAR_BACKUP_PRODUCAO.bat` |
+5. **🔑 Passo 5 — Administrador & Execução em 1 Clique:**
+   - **Recomendação Crítica de Senha:** O instalador exibe um alerta âmbar em destaque com a senha definida e botão de cópia com 1 clique para você salvar antes de iniciar.
+   - Clique em **🚀 Iniciar Instalação Automatizada Agora**.
+   - Acompanhe a barra de progresso em tempo real (0% a 100%), checklist visual das etapas e console de logs do Docker.
+   - Ao concluir, o navegador redireciona automaticamente para a tela de login oficial!
+
+---
+
+## 📂 Central de Executores por Pastas (`executores/`)
+
+Todos os scripts operacionais foram organizados em pastas categorizadas por função:
+
+| Categoria | Pasta | Principais Scripts | Função |
+| :--- | :--- | :--- | :--- |
+| **1. Instalação & Imagens** | `executores\1_Instaladores_e_Imagens\` | `Instalar_Servidor_WhatsApp_AI.bat`<br>`BAIXAR_IMAGENS_DIRETO.bat`<br>`EXPORTAR_PACOTE_NOVO_PC.bat`<br>`REMOVER_TUDO_AIWHATSAPP.bat` | Assistente Web na porta 5000, download e exportação do pacote de 778 MB, e limpeza total do Docker para zerar o ambiente. |
+| **2. Banco de Dados** | `executores\2_Banco_de_Dados\` | `RESETAR_SENHA_ADMIN.bat`<br>`ABRIR_BANCO_TESTE.bat`<br>`CRIAR_ADMIN_EMERGENCIAL.bat` | Gerenciador interativo de credenciais de administradores, terminal `psql` direto no banco e criação de admin emergencial. |
+| **3. Ambientes & Monitoramento** | `executores\3_Ambientes_e_Monitoramento\` | `STATUS_SISTEMA.bat`<br>`INICIAR_AMBIENTE_TESTE.bat`<br>`PARAR_AMBIENTE_TESTE.bat`<br>`VER_LOGS_TESTE.bat` | Visão em tempo real de Produção vs Teste, inicialização e pausa dos contêineres de teste e acompanhamento de logs. |
+| **4. Deploy & Manutenção** | `executores\4_Deploy_e_Manutencao\` | `PUBLICAR_TESTE_EM_PRODUCAO.bat`<br>`CLONAR_PRODUCAO_PARA_TESTE.bat`<br>`RESTAURAR_BACKUP_PRODUCAO.bat` | Publicação segura com backup automático antes do deploy, clonagem de dados reais para teste e restauração de emergência. |
+| **5. Rede & Segurança SSL** | `executores\5_Rede_e_Seguranca_SSL\` | `GERAR_CERTIFICADO_SSL.bat`<br>`CONFIGURAR_HTTPS_NGINX.bat` | Geração automatizada de certificados X.509 v3 com SAN para IP e DNS e ativação de HTTPS no proxy Nginx. |
 
 ---
 

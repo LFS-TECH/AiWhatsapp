@@ -66,6 +66,6 @@ echo.
 echo Como instalar no outro computador:
 echo   1. Copie toda a pasta do projeto (ou o repositório git) para o novo PC.
 echo   2. Cole o arquivo 'imagens_docker.tar' na raiz da pasta do projeto.
-echo   3. Execute o instalador 'Instalar_Servidor_WhatsApp_AI.bat'.
+echo   3. Execute o instalador 'executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat'.
 echo.
 pause

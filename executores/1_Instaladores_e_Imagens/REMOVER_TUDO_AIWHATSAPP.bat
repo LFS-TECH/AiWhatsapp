@@ -107,6 +107,6 @@ echo =====================================================================
 echo.
 echo Seu Docker esta 100%% limpo.
 echo Para iniciar uma nova instalacao do zero, execute:
-echo   Instalar_Servidor_WhatsApp_AI.bat
+echo   executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat
 echo.
 pause
