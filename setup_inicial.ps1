@@ -301,9 +301,99 @@ NEXT_PUBLIC_WS_URL=http://localhost:8080
 Write-Host " [OK] Arquivo .env gerado com chaves criptográficas de 64 caracteres." -ForegroundColor Green
 
 # ==============================================================================
-# ETAPA 5: EXECUÇÃO DO DOCKER COMPOSE UP
+# ETAPA 5: EXECUÇÃO DO DOCKER COMPOSE UP E VERIFICAÇÃO DE IMAGENS
 # ==============================================================================
 Write-Header "ETAPA 4/5: INICIALIZANDO OS CONTÊINERES DOCKER"
+
+$requiredImages = @(
+    "aiwhatsapp-api_central:latest",
+    "aiwhatsapp-painel_web:latest",
+    "aiwhatsapp-whatsapp_conexao:latest",
+    "aiwhatsapp-app_atendimento_mobile:latest",
+    "aiwhatsapp-ia_imagens_video:latest"
+)
+
+$missingImages = @()
+foreach ($img in $requiredImages) {
+    $found = docker images -q $img 2>$null
+    if (-not $found) {
+        $missingImages += $img
+    }
+}
+
+if ($missingImages.Count -gt 0) {
+    Write-Host "[!] Imagens personalizadas não encontradas no Docker local:" -ForegroundColor Yellow
+    foreach ($m in $missingImages) {
+        Write-Host "    • $m" -ForegroundColor Gray
+    }
+    Write-Host ""
+    
+    # Procurar imagens_docker.tar nos caminhos conhecidos
+    $possiveisCaminhos = @(
+        "imagens_docker.tar",
+        "$targetDir\dados\imagens_docker.tar",
+        "prod\dados\imagens_docker.tar",
+        "dados\imagens_docker.tar",
+        "..\imagens_docker.tar",
+        "..\prod\dados\imagens_docker.tar"
+    )
+    
+    $tarPath = $null
+    foreach ($p in $possiveisCaminhos) {
+        if (Test-Path $p) {
+            $tarPath = (Resolve-Path $p).Path
+            break
+        }
+    }
+    
+    if (-not $tarPath) {
+        Write-Host "=====================================================================" -ForegroundColor Yellow
+        Write-Host "  AVISO: PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO" -ForegroundColor Yellow
+        Write-Host "=====================================================================" -ForegroundColor Yellow
+        Write-Host "O GitHub limita arquivos em 100MB, por isso o arquivo 'imagens_docker.tar'" -ForegroundColor White
+        Write-Host "(815 MB) não é baixado diretamente pelo git clone." -ForegroundColor White
+        Write-Host ""
+        Write-Host "Como continuar facilmente:" -ForegroundColor Cyan
+        Write-Host "  1. No computador onde o sistema já roda, use o script:" -ForegroundColor White
+        Write-Host "     -> EXPORTAR_PACOTE_NOVO_PC.bat" -ForegroundColor Yellow
+        Write-Host "  2. Copie o arquivo 'imagens_docker.tar' gerado (via pendrive, rede ou nuvem)" -ForegroundColor White
+        Write-Host "     para a pasta raiz deste projeto ou para '$targetDir\dados\'." -ForegroundColor White
+        Write-Host "  3. Ou digite o caminho completo do pendrive/arquivo abaixo." -ForegroundColor White
+        Write-Host ""
+        
+        while (-not $tarPath) {
+            $userPath = Read-Host "Caminho do imagens_docker.tar (ou pressione ENTER após colar na pasta)"
+            if ([string]::IsNullOrWhiteSpace($userPath)) {
+                foreach ($p in $possiveisCaminhos) {
+                    if (Test-Path $p) {
+                        $tarPath = (Resolve-Path $p).Path
+                        break
+                    }
+                }
+                if (-not $tarPath) {
+                    Write-Host "[!] Arquivo ainda não encontrado na pasta do projeto. Tente novamente." -ForegroundColor Red
+                }
+            } elseif (Test-Path $userPath) {
+                $tarPath = (Resolve-Path $userPath).Path
+            } else {
+                Write-Host "[!] Caminho inválido ou arquivo inexistente: $userPath" -ForegroundColor Red
+            }
+        }
+    }
+    
+    Write-Host ""
+    Write-Host "[-] Carregando imagens Docker pré-compiladas de: $tarPath" -ForegroundColor Cyan
+    Write-Host "    Aguarde 1 a 2 minutos (importação Plug & Play sem compilar nada)..." -ForegroundColor Gray
+    docker load -i $tarPath
+    
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERRO] Falha ao carregar imagens do arquivo .tar!" -ForegroundColor Red
+        Read-Host "Pressione ENTER para sair"
+        exit 1
+    }
+    Write-Host " [OK] Todas as imagens Docker foram carregadas com sucesso!" -ForegroundColor Green
+    Write-Host ""
+}
 
 Write-Host "[-] Subindo a stack com Docker Compose..." -ForegroundColor White
 Push-Location $targetDir
