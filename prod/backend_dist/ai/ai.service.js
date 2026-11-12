@@ -255,11 +255,11 @@ class AIService {
             const ticketInfo = await tools_service_1.toolsService.getTicket(num);
             if (ticketInfo.found) {
                 return {
-                    content: `✅ Obrigado! O chamado nº ${num} foi localizado no Protheus (${ticketInfo.description}).\n\nJá notifiquei o responsável Luis Fernando e seu atendimento será realizado em breve.`,
+                    content: `✅ Obrigado! O chamado nº ${num} foi localizado no Sistema Central (${ticketInfo.description}).\n\nJá notifiquei o responsável Equipe de Atendimento e seu atendimento será realizado em breve.`,
                 };
             }
             return {
-                content: `Obrigado! Registrei o número do chamado ${num}.\n\nUm técnico do suporte de TI da unidade Linhares irá dar andamento ao seu caso em instantes.`,
+                content: `Obrigado! Registrei o número do chamado ${num}.\n\nUm técnico do suporte de TI da unidade de atendimento irá dar andamento ao seu caso em instantes.`,
             };
         }
         const lastBotMessage = history
@@ -274,7 +274,7 @@ class AIService {
             }
             if (lastBotMessage.includes('chamado') || lastBotMessage.includes('protheus')) {
                 return {
-                    content: 'Ótimo! Por favor, digite o número do chamado aberto no Protheus (ex: 12345):',
+                    content: 'Ótimo! Por favor, digite o número do chamado aberto no Sistema Central (ex: 12345):',
                 };
             }
             return {
@@ -284,12 +284,12 @@ class AIService {
         if ((0, nlp_helper_1.isNegative)(cleanMsg)) {
             if (lastBotMessage.includes('colaborador')) {
                 return {
-                    content: 'Entendido. Como você informou que não é colaborador da Central WhatsApp AI, transferi seu atendimento para o responsável Luis Fernando.',
+                    content: 'Entendido. Como você informou que não é colaborador da Empresa, transferi seu atendimento para o responsável Equipe de Atendimento.',
                 };
             }
             if (lastBotMessage.includes('chamado') || lastBotMessage.includes('protheus')) {
                 return {
-                    content: 'Para que possamos dar continuidade ao atendimento, é obrigatório realizar a abertura do chamado no Protheus.\n\n📌 Acesse o Help Desk > Solicitação de Atendimento.\n\nApós abrir, envie aqui o número do chamado.',
+                    content: 'Para que possamos dar continuidade ao atendimento, é obrigatório realizar a abertura do chamado no Sistema Central.\n\n📌 Acesse o Help Desk > Solicitação de Atendimento.\n\nApós abrir, envie aqui o número do chamado.',
                     buttons: [
                         { text: 'Já abri o chamado', value: 'SIM' },
                         { text: 'Como abrir chamado?', value: 'AJUDA_CHAMADO' },
@@ -311,7 +311,7 @@ class AIService {
                 };
             }
             return {
-                content: 'Olá! Sou a IA de atendimento do setor de TI da Central WhatsApp AI.\n\nVocê é colaborador da empresa?',
+                content: 'Olá! Sou a IA de atendimento do setor de TI da Empresa.\n\nVocê é colaborador da empresa?',
                 buttons: [
                     { text: 'SIM', value: 'true' },
                     { text: 'NÃO', value: 'false' },
@@ -339,8 +339,8 @@ class AIService {
                     };
                 }
             }
-            const isProtheusIssue = (0, tools_service_1.isProtheusAccessIssue)(cleanMsg);
-            if (isProtheusIssue) {
+            const isSystemIssue = (0, tools_service_1.isProtheusAccessIssue)(cleanMsg);
+            if (isSystemIssue) {
                 return {
                     content: doc.content,
                     buttons: [
@@ -364,7 +364,7 @@ class AIService {
         const fallbackMsg = settings.aiFallbackEnabled && history && history.length > 0
             ? (settings.aiFallbackMessage || '🤔 Não consegui entender sua solicitação. Poderia reformular ou descrever melhor o que precisa de suporte técnico?')
             : settings.knowledgeNotFoundMessage ||
-                'No momento não possuo conhecimento registrado na base para orientar sobre esse assunto específico.\n\n📌 *Recomendação:* O mais indicado é realizar a abertura de um chamado técnico no sistema Protheus para que nossa equipe de TI possa analisar e atender sua solicitação.\n\nCaso prefira, você também pode solicitar falar diretamente com um atendente.';
+                'No momento não possuo conhecimento registrado na base para orientar sobre esse assunto específico.\n\n📌 *Recomendação:* O mais indicado é realizar a abertura de um chamado técnico no sistema Sistema Central para que nossa equipe de TI possa analisar e atender sua solicitação.\n\nCaso prefira, você também pode solicitar falar diretamente com um atendente.';
         const isFallback = settings.aiFallbackEnabled && history && history.length > 0;
         return {
             content: fallbackMsg,

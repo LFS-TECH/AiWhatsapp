@@ -508,6 +508,193 @@ router.delete('/:id/nodes/:nodeId', (0, auth_middleware_1.roleMiddleware)(['ADMI
         return res.status(500).json({ error: err.message });
     }
 });
+router.post('/:id/save-canvas', (0, auth_middleware_1.roleMiddleware)(['ADMIN']), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { nodes = [], edges = [], motivo = '' } = req.body;
+
+        const flow = await prisma_1.default.flow.findUnique({
+            where: { id },
+            include: { nodes: true },
+        });
+        if (!flow) {
+            return res.status(404).json({ error: 'Fluxo não encontrado.' });
+        }
+
+        // 1. Criar ponto de restauração com motivo
+        const formattedDate = new Date().toLocaleString('pt-BR');
+        const reasonText = (motivo && motivo.trim()) ? motivo.trim() : 'Edição visual no editor';
+        const backupName = `Backup (${formattedDate}): ${reasonText}`;
+        const flowBackupsDir = path_1.default.resolve(process.env.STORAGE_PATH || './storage', 'flow_backups', id);
+        if (!fs_1.default.existsSync(flowBackupsDir)) {
+            fs_1.default.mkdirSync(flowBackupsDir, { recursive: true });
+        }
+        const backupId = `backup_${Date.now()}`;
+        const backupData = {
+            id: backupId,
+            flowId: id,
+            name: backupName,
+            type: 'AUTO',
+            motivo: reasonText,
+            createdAt: new Date().toISOString(),
+            nodeCount: flow.nodes.length,
+            flow: {
+                id: flow.id,
+                name: flow.name,
+                description: flow.description,
+                active: flow.active,
+                initialNodeId: flow.initialNodeId,
+                smartParameters: flow.smartParameters,
+                priorityLevel: flow.priorityLevel,
+            },
+            nodes: flow.nodes.map((n) => ({
+                id: n.id,
+                flowId: n.flowId,
+                type: n.type,
+                name: n.name,
+                configuration: n.configuration,
+                positionX: n.positionX,
+                positionY: n.positionY,
+            }))
+        };
+        fs_1.default.writeFileSync(path_1.default.join(flowBackupsDir, `${backupId}.json`), JSON.stringify(backupData, null, 2), 'utf-8');
+
+        // 2. Registrar no log de auditoria
+        try {
+            const { auditService } = require('../audit/audit.service');
+            await auditService.logAction({
+                userId: req.user?.id,
+                action: 'EDITAR_FLUXO',
+                entity: 'Flow',
+                entityId: flow.id,
+                previousValue: { nodesCount: flow.nodes.length },
+                newValue: { nodesCount: nodes.length, motivo: reasonText },
+                details: { motivo: reasonText, backupId, flowName: flow.name },
+                ipAddress: req.ip || req.headers['x-forwarded-for'] || null,
+            });
+        } catch (auditErr) {
+            console.error('[FlowsController] Erro ao registrar auditoria:', auditErr);
+        }
+
+        // 3. Processar conexões de edges para montar configuration.next e buttons.next
+        const canvasNodes = nodes.filter((n) => n.type !== 'EXTERNAL_FLOW' && !n.id.startsWith('ext_flow_'));
+        const outgoingEdges = new Map();
+        for (const edge of edges) {
+            if (!outgoingEdges.has(edge.source)) outgoingEdges.set(edge.source, []);
+            outgoingEdges.get(edge.source).push(edge);
+        }
+
+        const preparedNodes = canvasNodes.map((cn) => {
+            let cfg = {};
+            try {
+                cfg = typeof cn.data?.config === 'object' ? { ...cn.data.config } : JSON.parse(cn.configuration || '{}');
+            } catch {
+                cfg = {};
+            }
+
+            const edgesFromNode = outgoingEdges.get(cn.id) || [];
+            const defaultEdge = edgesFromNode.find((e) => !e.sourceHandle || e.sourceHandle === 'output');
+
+            if (defaultEdge) {
+                if (defaultEdge.target.startsWith('ext_flow_')) {
+                    cfg.targetFlowId = defaultEdge.target.replace('ext_flow_', '');
+                    cfg.next = null;
+                } else {
+                    cfg.next = defaultEdge.target;
+                }
+            } else if (edgesFromNode.length === 1 && (!cfg.buttons || cfg.buttons.length === 0)) {
+                if (edgesFromNode[0].target.startsWith('ext_flow_')) {
+                    cfg.targetFlowId = edgesFromNode[0].target.replace('ext_flow_', '');
+                    cfg.next = null;
+                } else {
+                    cfg.next = edgesFromNode[0].target;
+                }
+            }
+
+            if (Array.isArray(cfg.buttons)) {
+                for (let i = 0; i < cfg.buttons.length; i++) {
+                    const btnEdge = edgesFromNode.find((e) => e.sourceHandle === `btn-${i}`);
+                    if (btnEdge) {
+                        if (btnEdge.target.startsWith('ext_flow_')) {
+                            cfg.buttons[i].targetFlowId = btnEdge.target.replace('ext_flow_', '');
+                            cfg.buttons[i].next = null;
+                        } else {
+                            cfg.buttons[i].next = btnEdge.target;
+                        }
+                    }
+                }
+            }
+
+            return {
+                id: cn.id,
+                type: cn.type,
+                name: cn.data?.label || cn.name || cn.id,
+                configuration: JSON.stringify(cfg),
+                positionX: cn.position?.x ?? cn.positionX ?? 0,
+                positionY: cn.position?.y ?? cn.positionY ?? 0,
+            };
+        });
+
+        // 4. Sincronização atômica dos nós no banco de dados
+        const canvasNodeIds = new Set(preparedNodes.map((n) => n.id));
+        const dbNodesToDelete = flow.nodes.filter((dn) => !canvasNodeIds.has(dn.id)).map((dn) => dn.id);
+
+        await prisma_1.default.$transaction(async (tx) => {
+            if (dbNodesToDelete.length > 0) {
+                await tx.flowNode.deleteMany({
+                    where: { id: { in: dbNodesToDelete }, flowId: id }
+                });
+            }
+
+            for (const pn of preparedNodes) {
+                await tx.flowNode.upsert({
+                    where: { id: pn.id },
+                    create: {
+                        id: pn.id,
+                        flowId: id,
+                        type: pn.type,
+                        name: pn.name,
+                        configuration: pn.configuration,
+                        positionX: pn.positionX,
+                        positionY: pn.positionY,
+                    },
+                    update: {
+                        type: pn.type,
+                        name: pn.name,
+                        configuration: pn.configuration,
+                        positionX: pn.positionX,
+                        positionY: pn.positionY,
+                    }
+                });
+            }
+
+            const startNode = preparedNodes.find((n) => n.type === 'START') || preparedNodes[0];
+            const shouldUpdateInitial = !flow.initialNodeId || dbNodesToDelete.includes(flow.initialNodeId);
+            if (shouldUpdateInitial && startNode) {
+                await tx.flow.update({
+                    where: { id },
+                    data: { initialNodeId: startNode.id }
+                });
+            }
+        });
+
+        // 5. Retornar fluxo completo e atualizado
+        const updatedFlow = await prisma_1.default.flow.findUnique({
+            where: { id },
+            include: { nodes: { orderBy: { positionY: 'asc' } } }
+        });
+
+        return res.json({
+            success: true,
+            flow: updatedFlow,
+            backupId,
+            message: 'Fluxo salvo com sucesso!'
+        });
+    } catch (err) {
+        console.error('[FlowsController] Erro ao salvar canvas:', err);
+        return res.status(500).json({ error: err.message });
+    }
+});
 router.put('/:id/nodes-positions', (0, auth_middleware_1.roleMiddleware)(['ADMIN']), async (req, res) => {
     try {
         const { positions } = req.body;

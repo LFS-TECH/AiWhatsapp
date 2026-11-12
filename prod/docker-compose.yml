@@ -189,6 +189,9 @@ services:
       - ./frontend_custom/server/configuracoes-page.js:/app/.next/server/app/(dashboard)/configuracoes/page.js:ro
       - ./frontend_custom/chunks/prompts-page.js:/app/.next/static/chunks/app/(dashboard)/prompts/page-17aac2db60843aff.js:ro
       - ./frontend_custom/server/prompts-page.js:/app/.next/server/app/(dashboard)/prompts/page.js:ro
+      - ./frontend_custom/chunks/284-4670293a33a97106.js:/app/.next/static/chunks/284-4670293a33a97106.js:ro
+      - ./frontend_custom/chunks/kanban-page.js:/app/.next/static/chunks/app/(dashboard)/kanban/page-11c2f74d16ad0e6d.js:ro
+      - ./frontend_custom/chunks/monitor-page.js:/app/.next/static/chunks/app/monitor/page-b164ee507a53b4fc.js:ro
     networks:
       default:
         aliases:

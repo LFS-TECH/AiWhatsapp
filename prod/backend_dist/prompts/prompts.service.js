@@ -87,7 +87,8 @@ Seu objetivo é interpretar com cordialidade, rapidez e precisão as solicitaç�
             .join('\n\n');
         let contextText = `[CONTEXTO TEMPORAL E OPERACIONAL DO SISTEMA]`;
         contextText += `\nData e Horário Atual do Sistema (Fuso Oficial de Brasília): ${currentSystemTimeFormatted}`;
-        const maintStatus = system_settings_service_1.systemSettingsService.getProtheusMaintenanceContext(now);
+        const getMaint = system_settings_service_1.systemSettingsService.getProtheusMaintenanceContext || system_settings_service_1.systemSettingsService.getSistemaMaintenanceContext || (() => ({ isMaintenanceWindow: false }));
+        const maintStatus = getMaint.call(system_settings_service_1.systemSettingsService, now) || { isMaintenanceWindow: false };
         if (maintStatus.isMaintenanceWindow) {
             contextText += `\nJanela de Manutenção (${primarySys}): ATIVA NO MOMENTO (Previsão de normalização até ${maintStatus.maintenanceEndHour}).`;
         }

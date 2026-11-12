@@ -103,7 +103,7 @@ const DEFAULT_SETTINGS = {
     vacationModeReason: 'Férias / Ausência Temporária',
     vacationModeMessage: '🌴 *Atendente em Período de Férias / Plantão TI*\n\n' +
         'Olá! Informamos que o analista responsável encontra-se em período de férias: *{motivo}*.\n\n' +
-        'Durante este período, nosso suporte de atendimento está operando em regime de plantão. Para registrar sua solicitação técnica, por favor abra um chamado no sistema Protheus ou utilize os contatos de plantão disponibilizados.\n\n' +
+        'Durante este período, nosso suporte de atendimento está operando em regime de plantão. Para registrar sua solicitação técnica, por favor abra um chamado no sistema Sistema ou utilize os contatos de plantão disponibilizados.\n\n' +
         'Agradecemos a compreensão!',
     vacationModeRedirectEnabled: false,
     vacationModeFlowId: 'flow_triagem_cadastro',
@@ -115,23 +115,23 @@ const DEFAULT_SETTINGS = {
     vacationModeContactCards: [],
     strictKnowledgeOnly: true,
     knowledgeNotFoundMessage: 'No momento não possuo conhecimento registrado na base para orientar sobre essa situação específica.\n\n' +
-        '📌 *Recomendação:* O mais indicado é realizar a abertura de um chamado técnico no sistema Protheus para que nossa equipe de TI possa analisar e atender sua solicitação.\n\n' +
+        '📌 *Recomendação:* O mais indicado é realizar a abertura de um chamado técnico no sistema Sistema para que nossa equipe de TI possa analisar e atender sua solicitação.\n\n' +
         'Caso necessite, você também pode solicitar falar diretamente com um atendente.',
     transcriptionEnabled: true,
     transcriptionProvider: 'groq',
     transcriptionApiKey: process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '',
-    transcriptionPrompt: 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da empresa',
+    transcriptionPrompt: 'Atendimento de suporte de TI, Sistema, chamados, dúvidas técnicas e sistemas da empresa',
     scheduledAbsences: [],
     businessHoursEnabled: true,
     businessHoursStart: '07:25',
     businessHoursEnd: '17:13',
     businessHoursDays: [1, 2, 3, 4, 5],
-    businessHoursMessage: '⏰ *Fora do Horário de Atendimento*\n\nNosso horário de atendimento de suporte de TI é de *segunda a sexta-feira, das 07:25 às 17:13*.\n\nCaso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no Protheus*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que iniciarmos o expediente.\n\nTenha um excelente dia!',
-    scheduledAbsenceMessage: '🏖️ *Atendimento Suspenso - {motivo}*\n\nInformamos que hoje ({data}) nossa equipe de suporte de TI está ausente devido ao *{motivo}*.\n\nNosso expediente regular é de segunda a sexta-feira, das {inicio} às {fim}, e retornaremos normalmente no próximo dia útil.\n\nCaso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no sistema Protheus*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que retornarmos.\n\nTenha um excelente feriado!',
+    businessHoursMessage: '⏰ *Fora do Horário de Atendimento*\n\nNosso horário de atendimento de suporte de TI é de *segunda a sexta-feira, das 07:25 às 17:13*.\n\nCaso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no Sistema*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que iniciarmos o expediente.\n\nTenha um excelente dia!',
+    scheduledAbsenceMessage: '🏖️ *Atendimento Suspenso - {motivo}*\n\nInformamos que hoje ({data}) nossa equipe de suporte de TI está ausente devido ao *{motivo}*.\n\nNosso expediente regular é de segunda a sexta-feira, das {inicio} às {fim}, e retornaremos normalmente no próximo dia útil.\n\nCaso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no sistema Sistema*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que retornarmos.\n\nTenha um excelente feriado!',
     lunchBreakActive: false,
     lunchBreakDurationMinutes: 60,
     lunchBreakStartedAt: null,
-    lunchBreakMessage: '🍽️ *Horário de Almoço - Suporte TI*\n\nNossa equipe de TI está em intervalo de almoço neste momento.\n\nRetornaremos em breve! Em caso de urgência, lembre-se da importância de *abrir o chamado no sistema Protheus* para que sua solicitação seja tratada imediatamente no nosso retorno.\n\nAgradecemos a compreensão!',
+    lunchBreakMessage: '🍽️ *Horário de Almoço - Suporte TI*\n\nNossa equipe de TI está em intervalo de almoço neste momento.\n\nRetornaremos em breve! Em caso de urgência, lembre-se da importância de *abrir o chamado no sistema Sistema* para que sua solicitação seja tratada imediatamente no nosso retorno.\n\nAgradecemos a compreensão!',
     lunchBreakRedirectEnabled: true,
     lunchBreakPersistenceThreshold: 1,
     lunchBreakRedirectFlowId: 'flow_plantao_emergencia',
@@ -142,7 +142,7 @@ const DEFAULT_SETTINGS = {
     unforeseenAbsenceActive: false,
     unforeseenAbsenceStartedAt: null,
     unforeseenAbsenceReason: 'Atendimento técnico urgente / Imprevisto externo',
-    unforeseenAbsenceMessage: '⚠️ *Ausência Temporária / Atendimento em Pausa*\n\nInformamos que nosso atendente de TI está momentaneamente ausente devido a um imprevisto: *{motivo}*.\n\nRetornaremos o atendimento assim que possível. Caso sua demanda seja urgente, favor registrar um chamado no sistema Protheus ou consultar os contatos abaixo.\n\nAgradecemos a compreensão!',
+    unforeseenAbsenceMessage: '⚠️ *Ausência Temporária / Atendimento em Pausa*\n\nInformamos que nosso atendente de TI está momentaneamente ausente devido a um imprevisto: *{motivo}*.\n\nRetornaremos o atendimento assim que possível. Caso sua demanda seja urgente, favor registrar um chamado no sistema Sistema ou consultar os contatos abaixo.\n\nAgradecemos a compreensão!',
     unforeseenAbsenceRedirectEnabled: false,
     unforeseenAbsenceFlowId: null,
     unforeseenAbsenceAttachMedia: false,
@@ -155,17 +155,17 @@ const DEFAULT_SETTINGS = {
     protheusMaintenanceDay: 2,
     protheusMaintenanceStartHour: '06:00',
     protheusMaintenanceEndHour: '09:30',
-    protheusMaintenanceMessage: '⚙️ *Manutenção Programada do TOTVS Protheus*\n\n' +
-        'Identificamos que você está com dificuldades de acesso ao *TOTVS Protheus / Protheus Web*.\n\n' +
+    protheusMaintenanceMessage: '⚙️ *Manutenção Programada do Sistema Central*\n\n' +
+        'Identificamos que você está com dificuldades de acesso ao *Sistema Central / Sistema Web*.\n\n' +
         '📅 *Diagnóstico da TI:*\n' +
-        'Todas as *terças-feiras*, no período da manhã, é realizada a *atualização e manutenção preventiva semanal* do sistema Protheus pela equipe de TI.\n\n' +
+        'Todas as *terças-feiras*, no período da manhã, é realizada a *atualização e manutenção preventiva semanal* do sistema Sistema pela equipe de TI.\n\n' +
         '⏰ *Previsão de Retorno:*\n' +
         'Durante esta janela o sistema permanece inacessível (a página se recusa a conectar) e a previsão de normalização é por volta das *09:30*.\n\n' +
         '💡 *Recomendação:*\n' +
         '• Por favor, aguarde a conclusão da manutenção e tente acessar novamente após às *09:30*.\n' +
         '• Caso passe das 09:30 e a instabilidade persista, ou se você tiver uma demanda urgente de outro setor, clique abaixo para falar diretamente com nosso atendente.',
-    protheusOfflineNonMaintenanceMessage: '🌐 *Acesso ao TOTVS Protheus*\n\n' +
-        'Identificamos sua dificuldade ao tentar conectar no *TOTVS Protheus*.\n\n' +
+    protheusOfflineNonMaintenanceMessage: '🌐 *Acesso ao Sistema Central*\n\n' +
+        'Identificamos sua dificuldade ao tentar conectar no *Sistema Central*.\n\n' +
         '⏰ *Diagnóstico da TI:*\n' +
         'No momento *não há manutenção programada ativa* no sistema (a manutenção preventiva semanal ocorre apenas às terças-feiras pela manhã até às 09:30).\n\n' +
         '💡 *Recomendação:*\n' +
@@ -251,7 +251,7 @@ class SystemSettingsService {
                 : (this.settings.transcriptionApiKey ?? ''),
             transcriptionPrompt: newSettings.transcriptionPrompt !== undefined
                 ? String(newSettings.transcriptionPrompt)
-                : (this.settings.transcriptionPrompt ?? 'Atendimento de suporte de TI, Protheus, chamados, dúvidas técnicas e sistemas da empresa'),
+                : (this.settings.transcriptionPrompt ?? 'Atendimento de suporte de TI, Sistema, chamados, dúvidas técnicas e sistemas da empresa'),
             scheduledAbsences: Array.isArray(newSettings.scheduledAbsences)
                 ? newSettings.scheduledAbsences
                 : (this.settings.scheduledAbsences ?? []),
@@ -416,7 +416,7 @@ class SystemSettingsService {
             contextMemoryMessages: newSettings.contextMemoryMessages !== undefined ? Math.max(1, Math.min(10, Number(newSettings.contextMemoryMessages))) : (this.settings.contextMemoryMessages ?? 3),
             primarySystemName: newSettings.primarySystemName !== undefined
                 ? String(newSettings.primarySystemName).trim()
-                : (this.settings.primarySystemName ?? 'TOTVS Protheus'),
+                : (this.settings.primarySystemName ?? 'Sistema Central'),
             companyName: newSettings.companyName !== undefined
                 ? String(newSettings.companyName).trim()
                 : (this.settings.companyName ?? 'Empresa'),
@@ -511,7 +511,8 @@ class SystemSettingsService {
     }
     isVacationModeActive() { return false; }
     getVacationModeStatus() { return { active: false }; }
-    getProtheusMaintenanceContext(targetDate) {
+    getProtheusMaintenanceContext(targetDate) { return this.getSistemaMaintenanceContext(targetDate); }
+    getSistemaMaintenanceContext(targetDate) {
         const dayNames = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
         const target = targetDate || new Date();
         const nowStr = target.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' });
@@ -616,7 +617,7 @@ class SystemSettingsService {
                 (`🏖️ *Atendimento Suspenso - {motivo}*\n\n` +
                     `Informamos que hoje ({data}) nossa equipe de suporte de TI está ausente devido ao *{motivo}*.\n\n` +
                     `Nosso expediente regular é de segunda a sexta-feira, das {inicio} às {fim}, e retornaremos normalmente no próximo dia útil.\n\n` +
-                    `Caso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no sistema Protheus*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que retornarmos.\n\n` +
+                    `Caso sua demanda seja urgente ou necessite de suporte, é muito importante *abrir um chamado no sistema Sistema*. Isso garante que sua solicitação fique registrada e seja atendida prontamente assim que retornarmos.\n\n` +
                     `Tenha um excelente feriado!`);
             return absenceTemplate
                 .replace(/\{motivo\}/gi, () => motivo)
