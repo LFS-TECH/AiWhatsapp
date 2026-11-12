@@ -107,6 +107,15 @@ router.get('/:id', async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+router.post('/install-welcome-flow', async (req, res) => {
+    try {
+        const result = await (0, test_flows_seeder_1.installWelcomeFlow)();
+        return res.json(result);
+    }
+    catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
 router.post('/install-test-flows', async (req, res) => {
     try {
         const result = await (0, test_flows_seeder_1.installTestFlows)();

@@ -3,19 +3,143 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.WELCOME_FLOW_DATA = void 0;
+exports.installWelcomeFlow = installWelcomeFlow;
 exports.installTestFlows = installTestFlows;
 const prisma_1 = __importDefault(require("../common/prisma"));
 const prisma = prisma_1.default;
 
+// 1. Fluxo de Apresentação e Boas-Vindas (5 nós solicitados)
+const WELCOME_FLOW_DATA = {
+    flow: {
+        id: 'flow_apresentacao_boas_vindas',
+        name: 'Fluxo de Apresentação & Boas-Vindas',
+        description: 'Fluxo de demonstração inicial: boas-vindas com opções 1 para finalizar e 2 para continuar, envio de mensagem, base de conhecimento e atendente.',
+        active: true,
+        isPriority: false,
+        priorityLevel: 1,
+        initialNodeId: 'node_demo_1_inicio',
+        smartParameters: JSON.stringify({
+            enabled: true,
+            autoDetectCollaborator: false,
+            autoDetectExternal: false,
+            directProblemCapture: false,
+        }),
+    },
+    nodes: [
+        {
+            id: 'node_demo_1_inicio',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'BUTTON',
+            name: '1. Boas-Vindas e Opções Iniciais',
+            configuration: JSON.stringify({
+                question: '👋 Olá! Esse aqui é o Fluxo de Teste e Apresentação.\n\nComo deseja prosseguir?\n1️⃣ Pressione 1 para Finalizar\n2️⃣ Pressione 2 para Continuar',
+                buttonMode: 'interactive',
+                buttons: [
+                    { text: '1. Finalizar Atendimento', value: '1', next: 'node_demo_5_finalizar' },
+                    { text: '2. Continuar no Teste', value: '2', next: 'node_demo_2_menu' },
+                ],
+            }),
+            positionX: 100,
+            positionY: 200,
+        },
+        {
+            id: 'node_demo_2_menu',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'BUTTON',
+            name: '2. Menu de Recursos de Demonstração',
+            configuration: JSON.stringify({
+                question: 'Ótimo! Você escolheu continuar no fluxo de teste. 🚀\n\nEscolha o recurso que deseja testar:\n1️⃣ Consultar Base de Conhecimento\n2️⃣ Falar com Atendente Humano\n3️⃣ Receber Mensagem Exemplo com Informações',
+                buttonMode: 'interactive',
+                buttons: [
+                    { text: '1. Consultar Base de Conhecimento', value: '1', next: 'node_demo_3_conhecimento' },
+                    { text: '2. Falar com Atendente', value: '2', next: 'node_demo_4_atendente' },
+                    { text: '3. Mensagem Exemplo', value: '3', next: 'node_demo_exemplo_msg' },
+                ],
+            }),
+            positionX: 450,
+            positionY: 200,
+        },
+        {
+            id: 'node_demo_3_conhecimento',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'QUESTION',
+            name: '3. Consulta à Base de Conhecimento',
+            configuration: JSON.stringify({
+                question: '📚 *Consulta à Base de Conhecimento*\n\nDigite abaixo a palavra-chave ou dúvida que deseja pesquisar nos procedimentos catalogados:',
+                variable: 'termo_pesquisa',
+                next: 'node_demo_pos_busca',
+            }),
+            positionX: 800,
+            positionY: 80,
+        },
+        {
+            id: 'node_demo_exemplo_msg',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'MESSAGE',
+            name: 'Exemplo: Envio de Mensagem Automática',
+            configuration: JSON.stringify({
+                message: 'ℹ️ *Demonstração de Envio de Mensagem Automática*\n\nEste é um exemplo de nó informativo. O sistema pode enviar tutoriais, orientações de serviços, tabelas de preços ou arquivos em PDF automaticamente!',
+                next: 'node_demo_pos_busca',
+            }),
+            positionX: 800,
+            positionY: 340,
+        },
+        {
+            id: 'node_demo_pos_busca',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'BUTTON',
+            name: 'Ações Pós-Consulta',
+            configuration: JSON.stringify({
+                question: 'Deseja realizar mais alguma operação no fluxo de demonstração?',
+                buttonMode: 'interactive',
+                buttons: [
+                    { text: '1. Falar com Atendente', value: '1', next: 'node_demo_4_atendente' },
+                    { text: '2. Voltar ao Início', value: '2', next: 'node_demo_1_inicio' },
+                    { text: '9. Finalizar Teste', value: '9', next: 'node_demo_5_finalizar' },
+                ],
+            }),
+            positionX: 1150,
+            positionY: 180,
+        },
+        {
+            id: 'node_demo_4_atendente',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'TRANSFER',
+            name: '4. Transferência para Atendente Humano',
+            configuration: JSON.stringify({
+                message: '👤 *Transferência para Atendente Humano*\n\nTransferindo seu atendimento para a nossa equipe de operadores humanos. Por favor, aguarde alguns instantes enquanto um atendente assume a conversa...',
+                targetStatus: 'WAITING_HUMAN',
+            }),
+            positionX: 1500,
+            positionY: 80,
+        },
+        {
+            id: 'node_demo_5_finalizar',
+            flowId: 'flow_apresentacao_boas_vindas',
+            type: 'END',
+            name: '5. Finalização do Atendimento',
+            configuration: JSON.stringify({
+                message: '✅ *Atendimento Finalizado*\n\nO atendimento de teste foi encerrado com sucesso.\nMuito obrigado por testar a nossa plataforma de inteligência artificial! Tenha um excelente dia! 😊',
+            }),
+            positionX: 1500,
+            positionY: 300,
+        },
+    ],
+};
+
+exports.WELCOME_FLOW_DATA = WELCOME_FLOW_DATA;
+
 const TEST_FLOWS_DATA = [
+    WELCOME_FLOW_DATA,
     {
         flow: {
             id: 'flow_teste_suporte_ia',
             name: 'Fluxo de Teste: Suporte Técnico & Triagem Inteligente',
-            description: 'Fluxo pronto para teste imediato de menus de atendimento, abertura de chamados, direcionamento e suporte humano.',
+            description: 'Fluxo pronto para teste de menus de atendimento, abertura de chamados, direcionamento e suporte humano.',
             active: true,
             isPriority: false,
-            priorityLevel: 1,
+            priorityLevel: 2,
             initialNodeId: 'node_t1_start',
             smartParameters: JSON.stringify({
                 enabled: true,
@@ -40,10 +164,10 @@ const TEST_FLOWS_DATA = [
                 type: 'BUTTON',
                 name: 'Menu Principal de Opções',
                 configuration: JSON.stringify({
-                    question: 'Olá! Seja bem-vindo ao Atendimento Inteligente.\n\nComo posso ajudar você hoje? Escolha uma das opções abaixo:\n\n1️⃣ 🛠️ Suporte Técnico / TI\n2️⃣ 📋 Como abrir chamado\n3️⃣ 👤 Falar com Atendente Humano\n4️⃣ ⭐ Avaliar Atendimento (CSAT)',
+                    question: 'Olá! Seja bem-vindo ao Atendimento Inteligente.\n\nComo posso ajudar você hoje? Escolha uma das opções abaixo:\n\n1️⃣ 🛠️ Suporte Técnico / Dúvidas\n2️⃣ 📋 Como abrir chamado ou solicitação\n3️⃣ 👤 Falar com Atendente Humano\n4️⃣ ⭐ Avaliar Atendimento (CSAT)',
                     buttonMode: 'interactive',
                     buttons: [
-                        { text: '1. 🛠️ Suporte Técnico / TI', value: '1', next: 'node_t1_pergunta_problema' },
+                        { text: '1. 🛠️ Suporte / Dúvidas', value: '1', next: 'node_t1_pergunta_problema' },
                         { text: '2. 📋 Como abrir chamado', value: '2', next: 'node_t1_como_abrir' },
                         { text: '3. 👤 Falar com Atendente', value: '3', next: 'node_t1_transferir_humano' },
                         { text: '4. ⭐ Avaliar Atendimento', value: '4', destType: 'FLOW', targetFlowId: 'flow_teste_csat' },
@@ -58,7 +182,7 @@ const TEST_FLOWS_DATA = [
                 type: 'QUESTION',
                 name: 'Coletar Dúvida ou Problema',
                 configuration: JSON.stringify({
-                    question: 'Por favor, descreva em poucas palavras qual problema ou dúvida técnica você precisa resolver:',
+                    question: 'Por favor, descreva em poucas palavras qual problema ou dúvida você precisa resolver:',
                     variable: 'problema_relatado',
                     next: 'node_t1_resposta_ia',
                 }),
@@ -71,7 +195,7 @@ const TEST_FLOWS_DATA = [
                 type: 'MESSAGE',
                 name: 'Confirmação do Relato',
                 configuration: JSON.stringify({
-                    message: 'Entendido! Registrei seu relato:\n\n*"{problema_relatado}"*\n\nNossa equipe de suporte técnico e a IA já receberam esses dados e vão te acompanhar.',
+                    message: 'Entendido! Registrei seu relato:\n\n*"{problema_relatado}"*\n\nNossa equipe e o assistente virtual já receberam esses dados e vão te acompanhar.',
                     next: 'node_t1_transferir_humano',
                 }),
                 positionX: 1100,
@@ -83,7 +207,7 @@ const TEST_FLOWS_DATA = [
                 type: 'MESSAGE',
                 name: 'Tutorial: Como Abrir Chamado',
                 configuration: JSON.stringify({
-                    message: '📋 *Instruções para Abertura de Chamado:*\n\n1. Acesse o portal interno de suporte pelo navegador.\n2. Faça login com suas credenciais de rede corporativa.\n3. Selecione a categoria da sua solicitação (Sistemas, Rede, Equipamento).\n4. Descreva a situação e, se possível, anexe uma captura de tela.\n5. Clique em *Salvar Chamado* para gerar o número do protocolo.\n\nAssim que você abrir o chamado, envie o número aqui para acompanhamento!',
+                    message: '📋 *Instruções para Abertura de Solicitação:*\n\n1. Acesse o portal interno de suporte pelo navegador.\n2. Faça login com suas credenciais cadastradas.\n3. Selecione a categoria da sua solicitação.\n4. Descreva a situação e, se possível, anexe uma captura de tela.\n5. Clique em *Salvar Solicitação* para gerar o número do protocolo.\n\nAssim que você abrir o chamado, envie o número aqui para acompanhamento!',
                     next: 'node_t1_menu_pos_chamado',
                 }),
                 positionX: 760,
@@ -138,7 +262,7 @@ const TEST_FLOWS_DATA = [
             description: 'Fluxo de teste para autoatendimento financeiro e comercial, 2ª via de boleto/fatura e contato com vendedor.',
             active: true,
             isPriority: false,
-            priorityLevel: 2,
+            priorityLevel: 3,
             initialNodeId: 'node_t2_start',
             smartParameters: JSON.stringify({}),
         },
@@ -254,7 +378,7 @@ const TEST_FLOWS_DATA = [
             description: 'Fluxo de teste para avaliação do atendimento de 1 a 5 estrelas com captura de feedback e finalização.',
             active: true,
             isPriority: false,
-            priorityLevel: 3,
+            priorityLevel: 4,
             initialNodeId: 'node_t3_start',
             smartParameters: JSON.stringify({}),
         },
@@ -315,43 +439,70 @@ const TEST_FLOWS_DATA = [
     },
 ];
 
+async function installSingleFlow(item, makePriority1 = false) {
+    if (makePriority1) {
+        await prisma.flow.updateMany({
+            where: { priorityLevel: 1 },
+            data: { priorityLevel: 2 },
+        });
+    }
+
+    const existing = await prisma.flow.findUnique({ where: { id: item.flow.id } });
+    let flow;
+    const priorityLevel = makePriority1 ? 1 : item.flow.priorityLevel;
+
+    if (existing) {
+        flow = await prisma.flow.update({
+            where: { id: item.flow.id },
+            data: {
+                name: item.flow.name,
+                description: item.flow.description,
+                active: true,
+                priorityLevel: priorityLevel,
+                initialNodeId: item.flow.initialNodeId,
+                smartParameters: item.flow.smartParameters,
+            },
+        });
+        await prisma.flowNode.deleteMany({ where: { flowId: flow.id } });
+    } else {
+        flow = await prisma.flow.create({
+            data: {
+                ...item.flow,
+                active: true,
+                priorityLevel: priorityLevel,
+            },
+        });
+    }
+
+    for (const node of item.nodes) {
+        await prisma.flowNode.create({
+            data: {
+                id: node.id,
+                flowId: flow.id,
+                type: node.type,
+                name: node.name,
+                configuration: node.configuration,
+                positionX: node.positionX,
+                positionY: node.positionY,
+            },
+        });
+    }
+    return flow;
+}
+
+async function installWelcomeFlow() {
+    const flow = await installSingleFlow(WELCOME_FLOW_DATA, true);
+    return {
+        success: true,
+        message: 'Fluxo de Apresentação e Boas-Vindas instalado e ativado como fluxo principal!',
+        flow,
+    };
+}
+
 async function installTestFlows() {
     const results = [];
     for (const item of TEST_FLOWS_DATA) {
-        const existing = await prisma.flow.findUnique({ where: { id: item.flow.id } });
-        let flow;
-        if (existing) {
-            flow = await prisma.flow.update({
-                where: { id: item.flow.id },
-                data: {
-                    name: item.flow.name,
-                    description: item.flow.description,
-                    active: item.flow.active,
-                    priorityLevel: item.flow.priorityLevel,
-                    initialNodeId: item.flow.initialNodeId,
-                    smartParameters: item.flow.smartParameters,
-                },
-            });
-            await prisma.flowNode.deleteMany({ where: { flowId: flow.id } });
-        } else {
-            flow = await prisma.flow.create({
-                data: item.flow,
-            });
-        }
-
-        for (const node of item.nodes) {
-            await prisma.flowNode.create({
-                data: {
-                    id: node.id,
-                    flowId: flow.id,
-                    type: node.type,
-                    name: node.name,
-                    configuration: node.configuration,
-                    positionX: node.positionX,
-                    positionY: node.positionY,
-                },
-            });
-        }
+        const flow = await installSingleFlow(item, item.flow.id === 'flow_apresentacao_boas_vindas');
         results.push(flow);
     }
     return {

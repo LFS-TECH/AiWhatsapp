@@ -82,9 +82,9 @@ router.delete('/:id', (0, auth_middleware_1.roleMiddleware)(['ADMIN']), async (r
 router.get('/preview', async (req, res) => {
     try {
         const preview = await prompts_service_1.promptsService.buildLayeredPrompt({
-            contact: { name: 'João Silva', phone: '5527999990001', isEmployee: true, department: 'Produção', unit: 'Linhares' },
+            contact: { name: 'Cliente Demonstração', phone: '5511999990000', isEmployee: false, department: 'Atendimento Geral', unit: 'Matriz' },
             conversation: { status: 'AI_ACTIVE', priority: 'NORMAL' },
-            variables: { nome: 'João Silva', problema: 'Computador não liga' },
+            variables: { nome: 'Cliente Demonstração', solicitacao: 'Dúvida sobre atendimento' },
         });
         return res.json({ prompt: preview });
     }
