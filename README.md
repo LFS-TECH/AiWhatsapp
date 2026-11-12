@@ -326,20 +326,94 @@ erDiagram
 
 ---
 
-## 🚀 Como Executar o Sistema
+---
 
-### 1. Instalação do Zero (Servidor Novo ou Novo Computador)
-Dê dois cliques no inicializador automatizado:
+## 💻 Requisitos do Sistema & Pré-Requisitos
+
+Antes de iniciar a instalação, certifique-se de que o servidor ou computador atende aos requisitos mínimos abaixo:
+
+### ⚙️ 1. Pré-Requisitos de Software Obrigatórios
+* **Docker Desktop** (ou Docker Engine no Linux) instalado e em execução (ícone da baleia verde 🐳).
+* **WSL2** (Windows Subsystem for Linux 2) habilitado caso esteja no Windows 10/11 ou Windows Server 2022.
+* Conexão com a internet na primeira inicialização (para download automático das imagens e modelos).
+
+### 🖥️ 2. Requisitos Mínimos & Recomendados de Hardware
+
+| Recurso | Requisito Mínimo (Modo Leve / Nuvem) | Requisito Recomendado (IA Local Qwen/Llava) |
+| :--- | :--- | :--- |
+| **Processador (CPU)** | 4 Cores (Intel Core i5 / AMD Ryzen 5 / vCPU) | 8 Cores ou superior (com suporte AVX2) |
+| **Memória RAM** | **8 GB RAM** (com IA na nuvem ou modelo compacto) | **16 GB a 32 GB RAM** (para Ollama LLM + Whisper local) |
+| **Armazenamento Livre**| **20 GB livres** em SSD | **50 GB a 100 GB livres** em SSD (Modelos + Logs + Mídias) |
+| **Placa de Vídeo (GPU)**| Opcional (execução 100% suportada em CPU) | NVIDIA com 6GB+ VRAM (CUDA para aceleração de IA) |
+
+> 💡 **Nota sobre Armazenamento:** O sistema armazena históricos de mensagens, áudios do WhatsApp transcrevidos via Whisper, fotos enviadas para OCR e bases de documentos do RAG. Recomenda-se manter pelo menos 30 GB de espaço livre em disco SSD de alta velocidade.
+
+---
+
+## 🧠 Escolha e Configuração do Motor de IA
+
+O sistema possui uma camada agnóstica de IA que permite alternar o motor conforme a infraestrutura da empresa:
+
+| Modalidade de IA | Modelo Indicado | Consumo de RAM | Cenário Ideal |
+| :--- | :--- | :--- | :--- |
+| **🏠 IA Local Autônoma (Ollama)** | `Qwen 2.5:3b` / `Llama 3.2` | ~4 GB a 8 GB | **Privacidade Total:** 100% offline, dados nunca saem do servidor da empresa. |
+| **👁️ Visão & OCR Local** | `LLaVA 7b` / OCR Nativo | ~6 GB a 8 GB | Leitura de fotos de crachás, comprovantes de ponto e etiquetas de TI. |
+| **🎙️ Transcrição de Áudio** | `Whisper Small pt-BR` | ~2 GB | Transcreve mensagens de voz do colaborador instantaneamente. |
+| **☁️ IA em Nuvem (API Externa)** | `OpenAI GPT-4o-mini` / `Gemini 1.5 Flash` | Quase zero | Máquinas modestas com alta demanda de consultas simultâneas. |
+
+---
+
+## 🚀 Guia Passo a Passo de Instalação (Zero ao Deploy)
+
+### 🎬 Vídeo Resumo do Funcionamento
+<div align="center">
+<img src="docs/gifs/animacao_chat_suporte.gif" alt="Funcionamento em Tempo Real" width="95%" />
+</div>
+
+<br>
+
+### Passo 1: Verificar se o Docker está em Execução
+Abra o Docker Desktop e garanta que o serviço está rodando:
+```cmd
+docker info
+```
+Se o comando retornar os dados do Docker, o sistema está pronto para ser instalado.
+
+### Passo 2: Executar o Inicializador Automatizado
+Dê dois cliques no arquivo:
 ```text
 Instalar_Servidor_WhatsApp_AI.bat
 ```
-O instalador é 100% autossuficiente e interativo:
-- **Download Direto pelo Terminal:** Caso as imagens Docker personalizadas (778 MB) não estejam presentes, o instalador baixa o pacote oficial `imagens_docker.tar` diretamente do GitHub Releases com barra de progresso em tempo real e calcula velocidade e tempo restante sem precisar abrir o navegador.
-- **Configuração Guiada:** Pergunta ambiente (`prod` ou `teste`), credenciais do PostgreSQL e do Administrador.
-- **Segurança Criptográfica:** Gera chaves seguras de 64 caracteres para JWT e Redis no `.env`.
-- **Plug & Play:** Importa as imagens e inicializa toda a infraestrutura com banco de dados pronto para uso.
+Ou abra o terminal e execute:
+```cmd
+.\Instalar_Servidor_WhatsApp_AI.bat
+```
 
-> 💡 **Dica:** Você também pode baixar e carregar as imagens Docker separadamente a qualquer momento executando `BAIXAR_IMAGENS_DIRETO.bat`.
+### Passo 3: Download Automático das Imagens pelo Terminal
+Se for a primeira vez no computador, o instalador detectará que as imagens personalizadas (778 MB) não existem localmente e apresentará:
+```text
+=====================================================================
+  PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO (778 MB)
+=====================================================================
+Escolha como deseja obter as imagens:
+  [1] Baixar diretamente pelo terminal agora (Recomendado - 100% Automático)
+  [2] Abrir GitHub Releases no navegador para baixar manualmente
+  [3] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local
+```
+* Basta pressionar **ENTER** (`[1]`): o download é realizado com velocidade máxima, barra de progresso em tempo real e tempo estimado.
+* Ao finalizar, o instalador já carrega as imagens no Docker automaticamente.
+
+### Passo 4: Escolha do Ambiente & Banco de Dados
+O assistente fará perguntas simples:
+1. **Ambiente:** Escolha `[1] PRODUÇÃO` (porta 80/443) ou `[2] TESTE` (porta 8080).
+2. **PostgreSQL:** Informe usuário e senha do banco (ou pressione ENTER para aceitar os padrões recomendados).
+3. **Administrador:** Informe seu nome, e-mail de login corporativo e senha de acesso.
+
+### Passo 5: Inicialização e Login Imediato
+O instalador gera as chaves de segurança criptográficas, sobe os contêineres, cria as tabelas do banco e inicializa a interface web:
+* 🌐 **Painel de Atendimento Web:** `http://localhost:3700` (ou `http://localhost:8080`)
+* 🔌 **API Central do Sistema:** `http://localhost:3001`
+* 📱 **WhatsApp Conexão:** Acesse a tela para escanear o QR Code ou cadastrar a Meta Cloud API oficial!
 
 ### 2. Operação no Dia a Dia
 
