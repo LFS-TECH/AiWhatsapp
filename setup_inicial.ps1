@@ -446,7 +446,7 @@ $containerApi = if ($isProd) { "whatsapp_api_central" } else { "whatsapp_teste_a
 Write-Host "[-] Aguardando o PostgreSQL ficar pronto..." -NoNewline
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
-    docker exec $containerBanco pg_isready -U $dbUser -d $dbName >$null 2>&1
+    docker exec $containerBanco pg_isready -U postgres >$null 2>&1
     if ($LASTEXITCODE -eq 0) {
         $ready = $true
         break
@@ -461,6 +461,16 @@ if (-not $ready) {
 } else {
     Write-Host " [PRONTO]" -ForegroundColor Green
 }
+
+Write-Host "[-] Configurando permissões do banco para '$dbUser'..." -NoNewline
+$sqlInit = "CREATE USER `"$dbUser`" WITH SUPERUSER PASSWORD '$dbPass'; ALTER USER `"$dbUser`" WITH SUPERUSER PASSWORD '$dbPass'; CREATE DATABASE `"$dbName`" OWNER `"$dbUser`";"
+$sqlInit | docker exec -i $containerBanco psql -U postgres >$null 2>&1
+Write-Host " [OK]" -ForegroundColor Green
+
+Write-Host "[-] Reiniciando API Central para conectar ao banco..." -NoNewline
+docker restart $containerApi >$null 2>&1
+Start-Sleep -Seconds 4
+Write-Host " [OK]" -ForegroundColor Green
 
 Write-Host "[-] Sincronizando tabelas do banco de dados (Prisma)..." -NoNewline
 docker exec $containerApi npx prisma db push --skip-generate >$null 2>&1
@@ -518,6 +528,11 @@ if ($LASTEXITCODE -eq 0) {
         }
     }
 }
+
+Write-Host "[-] Sincronizando rotas do Proxy Nginx..." -NoNewline
+$proxyContainer = if ($isProd) { "whatsapp_nginx_proxy" } else { "whatsapp_teste_nginx" }
+docker restart $proxyContainer >$null 2>&1
+Write-Host " [OK]" -ForegroundColor Green
 
 # ==============================================================================
 # ETAPA 7: TELA DE CONCLUSÃO E LINKS DIRETOS
