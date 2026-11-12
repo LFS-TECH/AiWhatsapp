@@ -328,20 +328,24 @@ erDiagram
 
 ## 🚀 Como Executar o Sistema
 
-### 1. Instalação do Zero (Servidor Novo)
+### 1. Instalação do Zero (Servidor Novo ou Novo Computador)
 Dê dois cliques no inicializador automatizado:
 ```text
 Instalar_Servidor_WhatsApp_AI.bat
 ```
-O script interativo solicitará:
-- Escolha do ambiente (`prod` ou `teste`).
-- Credenciais seguras do PostgreSQL e do Administrador.
-- Configura portas, gera chaves criptográficas de 64 caracteres e sobe os contêineres automaticamente.
+O instalador é 100% autossuficiente e interativo:
+- **Download Direto pelo Terminal:** Caso as imagens Docker personalizadas (778 MB) não estejam presentes, o instalador baixa o pacote oficial `imagens_docker.tar` diretamente do GitHub Releases com barra de progresso em tempo real e calcula velocidade e tempo restante sem precisar abrir o navegador.
+- **Configuração Guiada:** Pergunta ambiente (`prod` ou `teste`), credenciais do PostgreSQL e do Administrador.
+- **Segurança Criptográfica:** Gera chaves seguras de 64 caracteres para JWT e Redis no `.env`.
+- **Plug & Play:** Importa as imagens e inicializa toda a infraestrutura com banco de dados pronto para uso.
+
+> 💡 **Dica:** Você também pode baixar e carregar as imagens Docker separadamente a qualquer momento executando `BAIXAR_IMAGENS_DIRETO.bat`.
 
 ### 2. Operação no Dia a Dia
 
 | Ação | Como Executar |
 | :--- | :--- |
+| **Baixar Imagens Docker (Terminal)** | Dois cliques em `BAIXAR_IMAGENS_DIRETO.bat` (Baixa 778 MB direto com progresso) |
 | **Subir Base de Teste** | Dois cliques em `INICIAR_AMBIENTE_TESTE.bat` (Acesse: `http://localhost:8080`) |
 | **Clonar Produção para Teste** | Dois cliques em `CLONAR_PRODUCAO_PARA_TESTE.bat` (Copia dados frescos de prod) |
 | **Publicar Teste em Produção** | Dois cliques em `PUBLICAR_TESTE_EM_PRODUCAO.bat` (Deploy com backup preventivo) |

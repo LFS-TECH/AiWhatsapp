@@ -348,18 +348,29 @@ if ($missingImages.Count -gt 0) {
     
     if (-not $tarPath) {
         Write-Host "=====================================================================" -ForegroundColor Yellow
-        Write-Host "  PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO (815 MB)" -ForegroundColor Yellow
+        Write-Host "  PACOTE DE IMAGENS PRÉ-COMPILADAS NECESSÁRIO (778 MB)" -ForegroundColor Yellow
         Write-Host "=====================================================================" -ForegroundColor Yellow
         Write-Host "Como o GitHub limita arquivos em 100MB, as imagens pré-compiladas ficam" -ForegroundColor White
         Write-Host "hospedadas no GitHub Releases oficial da empresa para download." -ForegroundColor White
         Write-Host ""
         Write-Host "Escolha como deseja obter as imagens:" -ForegroundColor Cyan
-        Write-Host "  [1] Abrir GitHub Releases no navegador para baixar (Recomendado via internet)" -ForegroundColor White
-        Write-Host "  [2] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local" -ForegroundColor White
+        Write-Host "  [1] Baixar diretamente pelo terminal agora (Recomendado - 100% Automático)" -ForegroundColor White
+        Write-Host "  [2] Abrir GitHub Releases no navegador para baixar manualmente" -ForegroundColor White
+        Write-Host "  [3] Usar arquivo 'imagens_docker.tar' copiado via Pendrive / Rede Local" -ForegroundColor White
         Write-Host ""
-        $opcaoDownload = Read-Host "Escolha (1 ou 2) [Padrão: 1]"
+        $opcaoDownload = Read-Host "Escolha (1, 2 ou 3) [Padrão: 1]"
+        if ([string]::IsNullOrWhiteSpace($opcaoDownload)) { $opcaoDownload = "1" }
         
-        if ($opcaoDownload -ne "2") {
+        if ($opcaoDownload -eq "1") {
+            $destPath = Join-Path $targetDir "dados\imagens_docker.tar"
+            $scriptDownloader = Join-Path $PSScriptRoot "baixar_imagens.ps1"
+            if (Test-Path $scriptDownloader) {
+                & $scriptDownloader -TargetFile $destPath
+                if (Test-Path $destPath) {
+                    $tarPath = (Resolve-Path $destPath).Path
+                }
+            }
+        } elseif ($opcaoDownload -eq "2") {
             $releasePageUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/tag/v1.0.0"
             Write-Host ""
             Write-Host "[-] Abrindo a página de Release oficial no navegador..." -ForegroundColor Cyan
