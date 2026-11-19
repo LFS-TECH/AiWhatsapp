@@ -360,6 +360,24 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
     # Atualizar parâmetros de IA no system-settings.json
     Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
 
+    # 3.9 Garantir certificados SSL do Nginx para maquinas novas
+    $sslDir = Join-Path $targetFullPath "ssl"
+    $crtFile = Join-Path $sslDir "aiwatsapp.crt"
+    $keyFile = Join-Path $sslDir "aiwatsapp.key"
+    if (-not (Test-Path $crtFile)) {
+        Update-Progress -Percent 45 -Task "Configurando certificados SSL do Nginx..." -Log "Gerando certificado digital SSL corporativo para o Nginx..."
+        if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
+        try {
+            $genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'"
+            $genProc = Start-Process -FilePath "docker" -ArgumentList "run", "--rm", "-v", "`"${sslDir}:/ssl`"", "alpine", "sh", "-c", $genCmd -Wait -PassThru -NoNewWindow
+            if (Test-Path $crtFile) {
+                Update-Progress -Percent 48 -Task "Certificado SSL gerado com sucesso..." -Log "Certificado SSL X.509 gerado com sucesso em: $crtFile"
+            }
+        } catch {
+            Update-Progress -Percent 48 -Task "Aviso na geracao do SSL..." -Log "Aviso ao auto-gerar certificado SSL: $($_.Exception.Message)"
+        }
+    }
+
     # 4. Inicializar contêineres Docker
     Update-Progress -Percent 50 -Task "Subindo contêineres Docker essenciais..." -Log "Inicializando microsserviços via Docker Compose em '$targetDir'..."
     Push-Location $targetFullPath
@@ -382,9 +400,10 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
     $containerRedis = "whatsapp_cache_redis"
     $containerApi = "whatsapp_api_central"
     $containerPainel = "whatsapp_painel_web"
+    $containerNginx = "whatsapp_nginx_proxy"
 
     # Checagem ativa com docker ps: verificar se estão de fato em execução (Status: Up)
-    $essentialContainers = @($containerBanco, $containerRedis, $containerApi, $containerPainel)
+    $essentialContainers = @($containerBanco, $containerRedis, $containerApi, $containerPainel, $containerNginx)
     foreach ($cName in $essentialContainers) {
         $isRunning = $false
         $statusText = ""

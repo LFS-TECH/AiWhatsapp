@@ -11,9 +11,13 @@ param(
 
 $rootDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $sslDir = Join-Path $rootDir "ssl"
+$prodSslDir = Join-Path $rootDir "prod\ssl"
 
 if (-not (Test-Path $sslDir)) {
     New-Item -ItemType Directory -Path $sslDir -Force | Out-Null
+}
+if (-not (Test-Path $prodSslDir)) {
+    New-Item -ItemType Directory -Path $prodSslDir -Force | Out-Null
 }
 
 Write-Host "=====================================================================" -ForegroundColor Cyan
@@ -51,7 +55,7 @@ foreach ($extraIp in $localIPs) {
 
 Write-Host "[-] Gerando chaves criptograficas RSA 2048-bit e certificado X.509 v3..." -ForegroundColor Cyan
 
-$dockerCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days $DaysValid -newkey rsa:2048 -keyout /work/ssl/server.key -out /work/ssl/server.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$Domain' -addext 'subjectAltName=$sanList'"
+$dockerCmd = "apk add --no-cache openssl >/dev/null 2>&1 && mkdir -p /work/prod/ssl /work/ssl && openssl req -x509 -nodes -days $DaysValid -newkey rsa:2048 -keyout /work/prod/ssl/aiwatsapp.key -out /work/prod/ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$Domain' -addext 'subjectAltName=$sanList' && cp /work/prod/ssl/aiwatsapp.key /work/ssl/server.key && cp /work/prod/ssl/aiwatsapp.crt /work/ssl/server.crt"
 
 try {
     $proc = Start-Process -FilePath "docker" -ArgumentList "run", "--rm", "-v", "`"${rootDir}:/work`"", "alpine", "sh", "-c", $dockerCmd -Wait -PassThru -NoNewWindow
@@ -63,8 +67,8 @@ try {
     exit 1
 }
 
-$crtPath = Join-Path $sslDir "server.crt"
-$keyPath = Join-Path $sslDir "server.key"
+$crtPath = Join-Path $prodSslDir "aiwatsapp.crt"
+$keyPath = Join-Path $prodSslDir "aiwatsapp.key"
 
 if ((Test-Path $crtPath) -and (Test-Path $keyPath)) {
     Write-Host ""

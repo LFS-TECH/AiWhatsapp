@@ -427,6 +427,21 @@ if ($missingImages.Count -gt 0) {
     Write-Host ""
 }
 
+# Garantir certificados SSL do Nginx para novas maquinas
+$sslDir = Join-Path $targetDir "ssl"
+$crtFile = Join-Path $sslDir "aiwatsapp.crt"
+if (-not (Test-Path $crtFile)) {
+    Write-Host "[-] Gerando certificado SSL corporativo para o Nginx..." -NoNewline
+    if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
+    try {
+        $genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'"
+        $null = docker run --rm -v "${sslDir}:/ssl" alpine sh -c $genCmd 2>$null
+        Write-Host " [OK]" -ForegroundColor Green
+    } catch {
+        Write-Host " [AVISO]" -ForegroundColor Yellow
+    }
+}
+
 Write-Host "[-] Subindo a stack com Docker Compose..." -ForegroundColor White
 Push-Location $targetDir
 docker compose up -d
@@ -525,10 +540,15 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host " [AVISO - Falha ao criar admin via script]" -ForegroundColor Yellow
 }
 
-Write-Host "[-] Sincronizando rotas do Proxy Nginx..." -NoNewline
-$proxyContainer = if ($isProd) { "whatsapp_nginx_proxy" } else { "whatsapp_teste_nginx" }
+Write-Host "[-] Validando e sincronizando rotas do Proxy Nginx..." -NoNewline
+$proxyContainer = "whatsapp_nginx_proxy"
 docker restart $proxyContainer >$null 2>&1
-Write-Host " [OK]" -ForegroundColor Green
+$nginxCheck = docker exec $proxyContainer nginx -t 2>&1
+if ($LASTEXITCODE -eq 0) {
+    Write-Host " [OK - SINTAXE VALIDA]" -ForegroundColor Green
+} else {
+    Write-Host " [AVISO - Nginx em analise: $nginxCheck]" -ForegroundColor Yellow
+}
 
 # ==============================================================================
 # ETAPA 7: TELA DE CONCLUSÃO E LINKS DIRETOS
@@ -541,15 +561,16 @@ Write-Host "
 " -ForegroundColor Green
 
 $urlPainel = "http://localhost:$webPort"
+$urlHttps = "https://localhost"
 $urlApi = "http://localhost:$apiPort"
 
-Write-Host "Ambiente Configurado: " -NoNewline
-if ($isProd) { Write-Host "PRODUÇÃO" -ForegroundColor Red } else { Write-Host "TESTE / HOMOLOGAÇÃO" -ForegroundColor Yellow }
+Write-Host "Ambiente Configurado: PRODUÇÃO (CENTRALIZADO)" -ForegroundColor Green
 
 Write-Host "
 DADOS DE ACESSO AO SISTEMA:
 --------------------------------------------------------------------
-  • Painel Web / Atendimento:  $urlPainel
+  • Acesso Principal HTTPS:    $urlHttps (Proxy Reverso Nginx)
+  • Acesso Direto Painel:      $urlPainel
   • API Backend (Swagger/Rest): $urlApi
   • Banco PostgreSQL:          127.0.0.1:$dbPort (Base: $dbName)
   • E-mail do Administrador:   $adminEmail
@@ -557,9 +578,8 @@ DADOS DE ACESSO AO SISTEMA:
 --------------------------------------------------------------------
 " -ForegroundColor White
 
-Write-Host "DICA: O ambiente de teste roda na porta 8080 e porta de banco 5435." -ForegroundColor Gray
-Write-Host "Para promover alterações para a produção com 1 clique, use:" -ForegroundColor Gray
-Write-Host "  -> PUBLICAR_TESTE_EM_PRODUCAO.bat" -ForegroundColor Yellow
+Write-Host "DICA: Para monitorar consumo de CPU, Memória e status real de cada microsserviço:" -ForegroundColor Gray
+Write-Host "  -> Execute '4_STATUS_E_LOGS.bat' a qualquer momento para ver metricas reais." -ForegroundColor Cyan
 Write-Host ""
 
 $abrirNavegador = Read-Host "Deseja abrir o Painel Web no navegador agora? (S/N) [Padrão: S]"
