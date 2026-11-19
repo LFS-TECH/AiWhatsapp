@@ -199,8 +199,8 @@ Ingestão de procedimentos operacionais, manuais técnicos e políticas organiza
 
 ---
 
-### 5. Sistema de Diretrizes & Prompts em Camadas (com Modal de Edição)
-Gestão centralizada de diretrizes hierarquizadas (Prioridades 100 a 50). Permite ajustar o comportamento da IA, regras de concisão, bloqueios de segurança e variáveis temporais com validação e teste imediato.
+### 5. Painel de Configurações Gerais & Parâmetros do Sistema
+Personalização completa dos parâmetros operacionais: conexão do WhatsApp e provedores (Baileys / Meta Cloud), regras de inteligência artificial e LLM local, políticas de inatividade e encerramento automático, janelas de expediente e horários de suporte com alternância dinâmica entre tema claro e escuro.
 
 | Tema Escuro (Dark) | Tema Claro (Light) |
 | :---: | :---: |
@@ -217,17 +217,7 @@ Trilha de auditoria indelével (*AuditLog*) registrando todas as ações adminis
 
 ---
 
-### 7. Modo Monitor de Telão Operacional & Login Corporativo
-* Visualização em tela cheia para monitoramento de filas em tempo real em centrais de atendimento, NOCs e operações de suporte.
-* Tela de login corporativa com design moderno, proteção contra ataques de força bruta e suporte a temas.
-
-| Modo Monitor de Telão | Tela de Login Corporativa |
-| :---: | :---: |
-| <img src="docs/screenshots/02_tela_monitor.png" alt="Modo Monitor" width="100%" /> | <img src="docs/screenshots/01_tela_login.png" alt="Tela de Login" width="100%" /> |
-
----
-
-### 8. Gerenciador de Prompts & Instruções em Camadas
+### 7. Gerenciador de Prompts & Instruções em Camadas
 * Configuração granular de diretrizes ordenadas por precedência (Prioridades de 100 a 50).
 * Inspeção em tempo real com modal interativo do **Prompt Compilado em Camadas**, garantindo zero alucinação e total conformidade.
 
@@ -237,12 +227,18 @@ Trilha de auditoria indelével (*AuditLog*) registrando todas as ações adminis
 
 ---
 
-### 9. Motor de Fluxos: Fluxo Oficial de Apresentação e Boas-Vindas (5 Nós)
-* Fluxo interativo pré-instalado na prioridade 1 com nós de Mensagem, Menu de Opções, Consulta à Base de Conhecimento e Transbordo para Atendente Humano.
+### 8. Motor de Fluxos: Automação Visual, Canvas Interativo & Fluxo Oficial de Boas-Vindas
+* **Editor Visual em Canvas (Sem dependência de N8N ou Typebot):** Criação e edição intuitiva de fluxos de atendimento com nós de Mensagem, Menus Interativos com Botões, Validação de Dados, Perguntas Inteligentes, Consulta à Base de Conhecimento RAG e Transbordo Humano.
+* **Canvas com Nós Conectados & Mini-Mapa:** Visualização limpa da árvore de decisão com arrastar e soltar, conexões dinâmicas e paleta de blocos lateral.
+* **Fluxo Oficial de Boas-Vindas Pré-Instalado (5 Nós):** Ativado com Prioridade 1 para atendimento imediato e demonstração interativa.
 
-<div align="center">
-  <img src="docs/screenshots/08_motor_fluxos_boas_vindas.png" alt="Fluxo Oficial de Boas-Vindas" width="92%" />
-</div>
+| Canvas Visual (Tema Escuro) | Canvas Visual (Tema Claro) |
+| :---: | :---: |
+| <img src="docs/screenshots/08_motor_fluxos_canvas_editor.png" alt="Canvas Visual Dark" width="100%" /> | <img src="docs/screenshots/08_motor_fluxos_canvas_editor_light.png" alt="Canvas Visual Light" width="100%" /> |
+
+| Gerenciador & Listagem de Fluxos Cadastrados (Alta Resolução) |
+| :---: |
+| <img src="docs/screenshots/08_motor_fluxos_lista.png" alt="Lista de Fluxos Cadastrados" width="100%" /> |
 
 ---
 
