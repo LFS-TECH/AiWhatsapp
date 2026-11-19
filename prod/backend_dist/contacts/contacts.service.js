@@ -210,6 +210,23 @@ class ContactsService {
                     safePhone = cleanPhone;
                 }
             }
+            const isEmployee = data.isEmployee !== undefined ? Boolean(data.isEmployee) : existing.isEmployee;
+            const isGroup = existing.department === 'Grupo WhatsApp' || (existing.department && existing.department.startsWith('Membro: ')) || data.department === 'Grupo WhatsApp';
+
+            let finalDeptToSave;
+            let finalDeptsJsonToSave;
+            if (isGroup) {
+                finalDeptToSave = effectiveDepartment !== undefined ? effectiveDepartment : existing.department;
+                finalDeptsJsonToSave = effectiveDepartmentsJson !== undefined ? effectiveDepartmentsJson : existing.departments;
+            } else if (!isEmployee) {
+                // Regra de Negócio: Colaboradores externos NUNCA podem ter setores vinculados
+                finalDeptToSave = null;
+                finalDeptsJsonToSave = '[]';
+            } else {
+                finalDeptToSave = effectiveDepartment !== undefined ? effectiveDepartment : existing.department;
+                finalDeptsJsonToSave = effectiveDepartmentsJson !== undefined ? effectiveDepartmentsJson : existing.departments;
+            }
+
             try {
                 return await prisma_1.default.contact.update({
                     where: { id: existing.id },
@@ -217,12 +234,12 @@ class ContactsService {
                         name: finalName,
                         phone: safePhone,
                         whatsappId: effectiveWhatsappId || existing.whatsappId,
-                        isEmployee: data.isEmployee !== undefined ? data.isEmployee : existing.isEmployee,
-                        matricula: data.matricula !== undefined ? data.matricula : existing.matricula,
-                        department: effectiveDepartment !== undefined ? effectiveDepartment : existing.department,
-                        departments: effectiveDepartmentsJson !== undefined ? effectiveDepartmentsJson : existing.departments,
+                        isEmployee,
+                        matricula: isEmployee ? (data.matricula !== undefined ? data.matricula : existing.matricula) : null,
+                        department: finalDeptToSave,
+                        departments: finalDeptsJsonToSave,
                         unit: data.unit !== undefined ? data.unit : existing.unit,
-                        allowKnowledgeBase: data.allowKnowledgeBase !== undefined ? Boolean(data.allowKnowledgeBase) : existing.allowKnowledgeBase,
+                        allowKnowledgeBase: !isEmployee ? false : (data.allowKnowledgeBase !== undefined ? Boolean(data.allowKnowledgeBase) : existing.allowKnowledgeBase),
                         isIgnored: data.isIgnored !== undefined ? Boolean(data.isIgnored) : existing.isIgnored,
                         isSimulated: data.isSimulated !== undefined ? Boolean(data.isSimulated) : existing.isSimulated,
                         status: data.status !== undefined ? data.status : existing.status,
@@ -238,10 +255,10 @@ class ContactsService {
                         data: {
                             name: finalName,
                             whatsappId: effectiveWhatsappId || existing.whatsappId,
-                            isEmployee: data.isEmployee !== undefined ? data.isEmployee : existing.isEmployee,
-                            matricula: data.matricula !== undefined ? data.matricula : existing.matricula,
-                            department: effectiveDepartment !== undefined ? effectiveDepartment : existing.department,
-                            departments: effectiveDepartmentsJson !== undefined ? effectiveDepartmentsJson : existing.departments,
+                            isEmployee,
+                            matricula: isEmployee ? (data.matricula !== undefined ? data.matricula : existing.matricula) : null,
+                            department: finalDeptToSave,
+                            departments: finalDeptsJsonToSave,
                             unit: data.unit !== undefined ? data.unit : existing.unit,
                             allowKnowledgeBase: data.allowKnowledgeBase !== undefined ? Boolean(data.allowKnowledgeBase) : existing.allowKnowledgeBase,
                             isIgnored: data.isIgnored !== undefined ? Boolean(data.isIgnored) : existing.isIgnored,
@@ -255,17 +272,21 @@ class ContactsService {
                 throw err;
             }
         }
+        const isEmployee = Boolean(data.isEmployee);
+        const isGroup = data.department === 'Grupo WhatsApp' || (data.department && data.department.startsWith('Membro: '));
+        const finalDepartment = isGroup ? data.department : (isEmployee ? (effectiveDepartment || null) : null);
+        const finalDepartments = isGroup ? (effectiveDepartmentsJson || '["Grupo WhatsApp"]') : (isEmployee ? (effectiveDepartmentsJson || '[]') : '[]');
         return prisma_1.default.contact.create({
             data: {
                 phone: cleanPhone,
                 whatsappId: effectiveWhatsappId || null,
                 name: data.name || `Contato ${cleanPhone.slice(-4)}`,
-                isEmployee: data.isEmployee ?? false,
-                matricula: data.matricula,
-                department: effectiveDepartment || null,
-                departments: effectiveDepartmentsJson || '[]',
+                isEmployee,
+                matricula: isEmployee ? data.matricula : null,
+                department: finalDepartment,
+                departments: finalDepartments,
                 unit: data.unit || null,
-                allowKnowledgeBase: data.allowKnowledgeBase ?? false,
+                allowKnowledgeBase: isEmployee ? (data.allowKnowledgeBase ?? false) : false,
                 isIgnored: data.isIgnored ?? false,
                 isSimulated: Boolean(data.isSimulated),
                 isDeleted: Boolean(data.isDeleted),
@@ -275,6 +296,10 @@ class ContactsService {
         });
     }
     async updateContact(id, data) {
+        const existing = await prisma_1.default.contact.findUnique({ where: { id } });
+        if (!existing) {
+            throw new Error('Contato não encontrado.');
+        }
         const updateData = {};
         if (data.phone !== undefined) {
             let p = data.phone.replace(/\D/g, '');
@@ -291,7 +316,18 @@ class ContactsService {
             updateData.isEmployee = Boolean(data.isEmployee);
         if (data.matricula !== undefined)
             updateData.matricula = data.matricula ? data.matricula.trim() : null;
-        if (data.departments !== undefined) {
+
+        const isEmployee = data.isEmployee !== undefined ? Boolean(data.isEmployee) : existing.isEmployee;
+        const isGroup = existing.department === 'Grupo WhatsApp' || (existing.department && existing.department.startsWith('Membro: ')) || data.department === 'Grupo WhatsApp';
+
+        if (!isGroup && !isEmployee) {
+            // Regra de Negócio: Colaboradores externos NUNCA podem ter setores vinculados
+            updateData.department = null;
+            updateData.departments = '[]';
+            updateData.matricula = null;
+            updateData.allowKnowledgeBase = false;
+        }
+        else if (data.departments !== undefined) {
             let finalDepts = [];
             if (Array.isArray(data.departments)) {
                 finalDepts = data.departments.map((d) => String(d).trim()).filter(Boolean);
@@ -323,7 +359,7 @@ class ContactsService {
         if (data.unit !== undefined)
             updateData.unit = data.unit ? data.unit.trim() : null;
         if (data.allowKnowledgeBase !== undefined)
-            updateData.allowKnowledgeBase = Boolean(data.allowKnowledgeBase);
+            updateData.allowKnowledgeBase = isEmployee ? Boolean(data.allowKnowledgeBase) : false;
         if (data.isIgnored !== undefined)
             updateData.isIgnored = Boolean(data.isIgnored);
         if (data.status !== undefined) {
@@ -646,22 +682,54 @@ class ContactsService {
     }
     async bulkUpdateDepartment(contactIds, department) {
         if (!contactIds || contactIds.length === 0)
-            return { count: 0 };
-        const deptValue = department && department.trim() !== '' ? department.trim() : null;
-        return prisma_1.default.contact.updateMany({
+            return { count: 0, updatedCount: 0, ignoredCount: 0, ignoredContacts: [] };
+
+        const selectedContacts = await prisma_1.default.contact.findMany({
             where: { id: { in: contactIds } },
-            data: {
-                department: deptValue,
-                departments: deptValue ? JSON.stringify([deptValue]) : '[]',
-            },
+            select: { id: true, name: true, phone: true, isEmployee: true },
         });
+
+        // Regra de Negócio: Atualizar SOMENTE contatos onde isEmployee === true.
+        // Contatos externos não podem ter setores vinculados.
+        const eligibleContacts = selectedContacts.filter((c) => c.isEmployee === true);
+        const ignoredContacts = selectedContacts.filter((c) => c.isEmployee !== true);
+
+        const deptValue = department && department.trim() !== '' ? department.trim() : null;
+
+        let updatedCount = 0;
+        if (eligibleContacts.length > 0) {
+            const eligibleIds = eligibleContacts.map((c) => c.id);
+            const res = await prisma_1.default.contact.updateMany({
+                where: { id: { in: eligibleIds } },
+                data: {
+                    department: deptValue,
+                    departments: deptValue ? JSON.stringify([deptValue]) : '[]',
+                },
+            });
+            updatedCount = res.count;
+        }
+
+        return {
+            count: updatedCount,
+            updatedCount,
+            ignoredCount: ignoredContacts.length,
+            ignoredContacts: ignoredContacts.map((c) => ({
+                id: c.id,
+                name: c.name,
+                phone: c.phone,
+            })),
+        };
     }
     async bulkUpdateKnowledgeBase(contactIds, allowKnowledgeBase) {
         if (!contactIds || contactIds.length === 0)
             return { count: 0 };
+        const allow = Boolean(allowKnowledgeBase);
         return prisma_1.default.contact.updateMany({
-            where: { id: { in: contactIds } },
-            data: { allowKnowledgeBase: Boolean(allowKnowledgeBase) },
+            where: {
+                id: { in: contactIds },
+                ...(allow ? { isEmployee: true } : {})
+            },
+            data: { allowKnowledgeBase: allow },
         });
     }
 }

@@ -64,9 +64,9 @@ function isProtheusAccessIssue(text) {
         norm.includes('manutencao');
     if (mentionsProtheus && connectionError)
         return true;
-    if (norm.includes('protheusweb') ||
-        norm.includes('protheusweb.tocantins') ||
-        norm.includes('tocantinsindbrooeo')) {
+    if (norm.includes('portalweb') ||
+        norm.includes('portal.empresa') ||
+        norm.includes('erpweb')) {
         return true;
     }
     if ((norm.includes('sistema') || norm.includes('portal') || norm.includes('erp')) && connectionError) {
@@ -277,7 +277,7 @@ class ToolsService {
             },
         });
         if (!ticket) {
-            return { found: false, message: 'Chamado não encontrado no sistema Protheus.' };
+            return { found: false, message: 'Chamado não encontrado no sistema.' };
         }
         return {
             found: true,
@@ -293,10 +293,10 @@ class ToolsService {
             found: true,
             type: 'Notebook Dell Latitude 3420',
             patrimonio: 'PAT-08942',
-            serial: 'BR-84920-LNH',
+            serial: 'BR-84920-MTZ',
             status: 'Ativo',
             ip: '10.20.14.88',
-            unit: 'Linhares',
+            unit: 'Matriz',
         };
     }
     async getKnowledge(query, allowPrivateKnowledge = false, contactDepartment, targetDate) {

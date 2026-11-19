@@ -166,7 +166,7 @@ router.get('/provider', auth_middleware_1.authMiddleware, (req, res) => {
             configured: Boolean(settings.metaCloudAccessToken && settings.metaCloudPhoneNumberId),
             phoneNumberId: settings.metaCloudPhoneNumberId || '',
             wabaId: settings.metaCloudWabaId || '',
-            verifyToken: isAdmin ? (settings.metaCloudVerifyToken || 'tocantins_meta_token_secret') : '••••••••',
+            verifyToken: isAdmin ? (settings.metaCloudVerifyToken || 'meta_token_secret') : '••••••••',
             apiVersion: settings.metaCloudApiVersion || 'v20.0',
             publicUrl: settings.metaCloudPublicUrl || '',
         },

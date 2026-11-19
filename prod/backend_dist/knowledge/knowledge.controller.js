@@ -91,6 +91,7 @@ router.post('/', (0, auth_middleware_1.roleMiddleware)(['ADMIN', 'ATTENDANT']), 
                 attachmentType = 'DOCUMENT';
             }
         }
+        const isPublic = accessLevel === 'PUBLIC';
         const doc = await knowledge_service_1.knowledgeService.createDocument({
             title,
             category,
@@ -112,8 +113,8 @@ router.post('/', (0, auth_middleware_1.roleMiddleware)(['ADMIN', 'ATTENDANT']), 
             scheduleTimezone: req.body.scheduleTimezone || 'America/Sao_Paulo',
             outOfScheduleBehavior: req.body.outOfScheduleBehavior || 'DIAGNOSTIC_OUTSIDE',
             outOfScheduleContent: req.body.outOfScheduleContent || null,
-            isGlobalDepartment: req.body.isGlobalDepartment === undefined ? true : (req.body.isGlobalDepartment === 'true' || req.body.isGlobalDepartment === true),
-            targetDepartments: req.body.targetDepartments || '[]',
+            isGlobalDepartment: isPublic ? true : (req.body.isGlobalDepartment === undefined ? true : (req.body.isGlobalDepartment === 'true' || req.body.isGlobalDepartment === true)),
+            targetDepartments: isPublic ? '[]' : (req.body.targetDepartments || '[]'),
         }, req.user);
         return res.status(201).json(doc);
     }
@@ -124,6 +125,10 @@ router.post('/', (0, auth_middleware_1.roleMiddleware)(['ADMIN', 'ATTENDANT']), 
 router.put('/:id', (0, auth_middleware_1.roleMiddleware)(['ADMIN', 'ATTENDANT']), upload.single('file'), async (req, res) => {
     try {
         const updateData = { ...req.body };
+        if (updateData.accessLevel === 'PUBLIC') {
+            updateData.isGlobalDepartment = true;
+            updateData.targetDepartments = '[]';
+        }
         if (updateData.attachedContacts && typeof updateData.attachedContacts === 'object') {
             updateData.attachedContacts = JSON.stringify(updateData.attachedContacts);
         }

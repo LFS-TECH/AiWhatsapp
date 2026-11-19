@@ -24,7 +24,13 @@ router.post('/bulk-department', async (req, res) => {
             return res.status(400).json({ error: 'Nenhum contato selecionado.' });
         }
         const result = await contacts_service_1.contactsService.bulkUpdateDepartment(contactIds, department);
-        return res.json({ success: true, count: result.count });
+        return res.json({
+            success: true,
+            count: result.count,
+            updatedCount: result.updatedCount,
+            ignoredCount: result.ignoredCount,
+            ignoredContacts: result.ignoredContacts,
+        });
     }
     catch (err) {
         return res.status(400).json({ error: err.message });
@@ -49,16 +55,17 @@ router.post('/', async (req, res) => {
         if (!phone) {
             return res.status(400).json({ error: 'Telefone é obrigatório.' });
         }
+        const isEmployeeBool = Boolean(isEmployee);
         const contact = await contacts_service_1.contactsService.upsertContact({
             phone,
             whatsappId,
             name,
-            isEmployee,
-            matricula,
-            department,
-            departments,
+            isEmployee: isEmployeeBool,
+            matricula: isEmployeeBool ? matricula : null,
+            department: isEmployeeBool ? department : null,
+            departments: isEmployeeBool ? departments : '[]',
             unit,
-            allowKnowledgeBase,
+            allowKnowledgeBase: isEmployeeBool ? Boolean(allowKnowledgeBase) : false,
             isIgnored,
             status,
         });
@@ -72,16 +79,17 @@ router.put('/:id', async (req, res) => {
     try {
         const { id } = req.params;
         const { phone, name, isEmployee, matricula, department, departments, unit, whatsappId, allowKnowledgeBase, isIgnored, status } = req.body;
+        const isEmployeeBool = isEmployee !== undefined ? Boolean(isEmployee) : undefined;
         const contact = await contacts_service_1.contactsService.updateContact(id, {
             phone,
             name,
-            isEmployee,
-            matricula,
-            department,
-            departments,
+            isEmployee: isEmployeeBool,
+            matricula: isEmployeeBool === false ? null : matricula,
+            department: isEmployeeBool === false ? null : department,
+            departments: isEmployeeBool === false ? '[]' : departments,
             unit,
             whatsappId,
-            allowKnowledgeBase,
+            allowKnowledgeBase: isEmployeeBool === false ? false : allowKnowledgeBase,
             isIgnored,
             status,
         });

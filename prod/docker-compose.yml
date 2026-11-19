@@ -175,6 +175,7 @@ services:
       - ./frontend_custom/server/auditoria-page.js:/app/.next/server/app/(dashboard)/auditoria/page.js:ro
       - ./frontend_custom/chunks/fluxos-page.js:/app/.next/static/chunks/app/(dashboard)/fluxos/page-561f475c3efcd049.js:ro
       - ./frontend_custom/chunks/fluxos-page.js:/app/.next/static/chunks/app/(dashboard)/fluxos/page-561f475c3efcd050.js:ro
+      - ./frontend_custom/chunks/fluxos-page.js:/app/.next/static/chunks/app/(dashboard)/fluxos/page-561f475c3efcd051.js:ro
       - ./frontend_custom/server/fluxos-page.js:/app/.next/server/app/(dashboard)/fluxos/page.js:ro
       - ./frontend_custom/chunks/conhecimento-page.js:/app/.next/static/chunks/app/(dashboard)/conhecimento/page-6684f07f320b6f73.js:ro
       - ./frontend_custom/server/conhecimento-page.js:/app/.next/server/app/(dashboard)/conhecimento/page.js:ro
@@ -186,12 +187,12 @@ services:
       - ./frontend_custom/server/atendentes-page.js:/app/.next/server/app/(dashboard)/atendentes/page.js:ro
       - ./frontend_custom/server/atendentes.html:/app/.next/server/app/atendentes.html:ro
       - ./frontend_custom/chunks/configuracoes-page.js:/app/.next/static/chunks/app/(dashboard)/configuracoes/page-1962a19df54fd7ce.js:ro
+      - ./frontend_custom/chunks/configuracoes-page.js:/app/.next/static/chunks/app/(dashboard)/configuracoes/page-1962a19df54fd7cf.js:ro
       - ./frontend_custom/server/configuracoes-page.js:/app/.next/server/app/(dashboard)/configuracoes/page.js:ro
       - ./frontend_custom/chunks/prompts-page.js:/app/.next/static/chunks/app/(dashboard)/prompts/page-17aac2db60843aff.js:ro
       - ./frontend_custom/server/prompts-page.js:/app/.next/server/app/(dashboard)/prompts/page.js:ro
       - ./frontend_custom/chunks/284-4670293a33a97106.js:/app/.next/static/chunks/284-4670293a33a97106.js:ro
       - ./frontend_custom/chunks/kanban-page.js:/app/.next/static/chunks/app/(dashboard)/kanban/page-11c2f74d16ad0e6d.js:ro
-      - ./frontend_custom/chunks/monitor-page.js:/app/.next/static/chunks/app/monitor/page-b164ee507a53b4fc.js:ro
     networks:
       default:
         aliases:

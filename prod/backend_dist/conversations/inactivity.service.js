@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = {
 class InactivityService {
     constructor() {
         this.workerInterval = null;
+        this.isChecking = false;
         const storageDir = path_1.default.resolve(process.env.STORAGE_PATH || './storage');
         if (!fs_1.default.existsSync(storageDir)) {
             fs_1.default.mkdirSync(storageDir, { recursive: true });
@@ -67,6 +68,11 @@ class InactivityService {
         const sysSettings = system_settings_service_1.systemSettingsService.getSettings();
         if (!sysSettings.botEnabled || !this.settings.enabled)
             return;
+        if (this.isChecking) {
+            console.log('⏱️ [InactivityWorker] Checagem anterior ainda em execução. Ignorando disparo concorrente.');
+            return;
+        }
+        this.isChecking = true;
         try {
             const timeoutMs = this.settings.timeoutMinutes * 60 * 1000;
             const autoCloseMs = this.settings.autoCloseMinutes * 60 * 1000;
@@ -169,12 +175,14 @@ class InactivityService {
                             },
                         });
                         (0, socket_1.emitNewMessage)(conv.id, closingMsg);
-                        const sendResult = await whatsapp_service_1.whatsappService.sendMessage(conv.contact.phone, autoCloseText);
-                        if (sendResult?.messageId) {
-                            await prisma_1.default.message.update({
-                                where: { id: closingMsg.id },
-                                data: { externalId: sendResult.messageId },
-                            }).catch(() => { });
+                        if (!conv.isSimulated && conv.contact?.phone) {
+                            const sendResult = await whatsapp_service_1.whatsappService.sendMessage(conv.contact.phone, autoCloseText).catch(() => null);
+                            if (sendResult?.messageId) {
+                                await prisma_1.default.message.update({
+                                    where: { id: closingMsg.id },
+                                    data: { externalId: sendResult.messageId },
+                                }).catch(() => { });
+                            }
                         }
                         await conversations_service_1.conversationsService.finalizeConversation(conv.id, 'Finalizado por inatividade', 'Sistema (Inatividade)');
                     }
@@ -200,17 +208,22 @@ class InactivityService {
                     },
                 });
                 (0, socket_1.emitNewMessage)(conv.id, followUpMsg);
-                const sendResult = await whatsapp_service_1.whatsappService.sendMessage(conv.contact.phone, this.settings.message, this.settings.buttons);
-                if (sendResult?.messageId) {
-                    await prisma_1.default.message.update({
-                        where: { id: followUpMsg.id },
-                        data: { externalId: sendResult.messageId },
-                    }).catch(() => { });
+                if (!conv.isSimulated && conv.contact?.phone) {
+                    const sendResult = await whatsapp_service_1.whatsappService.sendMessage(conv.contact.phone, this.settings.message, this.settings.buttons).catch(() => null);
+                    if (sendResult?.messageId) {
+                        await prisma_1.default.message.update({
+                            where: { id: followUpMsg.id },
+                            data: { externalId: sendResult.messageId },
+                        }).catch(() => { });
+                    }
                 }
             }
         }
         catch (err) {
             console.error('Erro na checagem de inatividade:', err);
+        }
+        finally {
+            this.isChecking = false;
         }
     }
     startWorker(intervalMs = 30000) {

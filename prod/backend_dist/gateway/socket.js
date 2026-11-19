@@ -18,10 +18,6 @@ const allowedOrigins = [
     'http://localhost:3800',
     'http://127.0.0.1:3700',
     'http://127.0.0.1:3800',
-    'http://aiwatsapp.tocantins.ind.br',
-    'https://aiwatsapp.tocantins.ind.br',
-    'http://aiwatsapp.tocantins.ind.br:3700',
-    'http://aiwatsapp.tocantins.ind.br:3800',
 ];
 if (process.env.FRONTEND_URL && !allowedOrigins.includes(process.env.FRONTEND_URL)) {
     allowedOrigins.push(process.env.FRONTEND_URL);
@@ -82,7 +78,18 @@ function initSocketIO(server) {
             console.log(`🔌 Cliente WebSocket autenticado conectado: ${socket.id} (${socket.user?.email || socket.user?.name})`);
         }
         else {
-            console.log(`🔌 Cliente WebSocket público/monitor conectado: ${socket.id}`);
+            console.log(`🔒 Conexão WebSocket não autenticada recebida: ${socket.id}. Aguardando autenticação...`);
+            const authTimeout = setTimeout(() => {
+                if (!socket.isAuthenticated) {
+                    console.log(`⛔ Desconectando socket não autenticado após timeout: ${socket.id}`);
+                    try {
+                        socket.emit('unauthorized', { error: 'Autenticação necessária para conexão em tempo real' });
+                        socket.disconnect(true);
+                    }
+                    catch (e) { }
+                }
+            }, 5000);
+            socket.on('disconnect', () => clearTimeout(authTimeout));
         }
         socket.on('authenticate', async (token) => {
             if (typeof token === 'string' && token.length > 10) {
@@ -96,7 +103,12 @@ function initSocketIO(server) {
                 }
                 else {
                     socket.emit('unauthorized', { error: 'Token inválido' });
+                    socket.disconnect(true);
                 }
+            }
+            else {
+                socket.emit('unauthorized', { error: 'Token não fornecido ou inválido' });
+                socket.disconnect(true);
             }
         });
         socket.on('join_conversation', (conversationId) => {
@@ -166,12 +178,12 @@ function emitNotification(notification) {
 }
 function emitWhatsAppStatus(status) {
     if (io) {
-        io.emit('whatsapp:status', status);
+        io.to('authenticated_users').emit('whatsapp:status', status);
     }
 }
 function emitSyncComplete() {
     if (io) {
-        io.emit('whatsapp:sync_complete');
+        io.to('authenticated_users').emit('whatsapp:sync_complete');
     }
 }
 function emitUrgentAlert(alert) {

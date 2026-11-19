@@ -31,62 +31,28 @@ const ALLOWED_DOCUMENT_EXTS = new Set([
     '.mp3', '.ogg', '.wav', '.m4a', '.mp4', '.mov',
     '.docx', '.xlsx', '.csv', '.txt', '.zip'
 ]);
+const DANGEROUS_EXTS_REGEX = /\.(exe|bat|cmd|sh|vbs|js|py|dll|scr|pif|msi|ps1|hta|cpl|jar|com|wsf|reg)(\.|$)/i;
+const DANGEROUS_MIMES_REGEX = /^(application\/(x-msdownload|x-executable|x-sh|x-bat|x-dosexec|x-msdos-program|x-php|x-javascript|javascript)|text\/(x-python|x-sh|x-shellscript|x-perl))/i;
 const upload = (0, multer_1.default)({
     storage,
     limits: { fileSize: 100 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
-        const ext = path_1.default.extname(file.originalname || '').toLowerCase();
+        const originalName = file.originalname || '';
+        const ext = path_1.default.extname(originalName).toLowerCase();
         if (!ALLOWED_DOCUMENT_EXTS.has(ext)) {
             return cb(new Error(`Tipo de anexo proibido ("${ext}"). Apenas documentos, mídias e planilhas são permitidos.`));
+        }
+        if (DANGEROUS_EXTS_REGEX.test(originalName)) {
+            return cb(new Error('Anexo rejeitado por segurança: extensão dupla ou arquivo executável detectado.'));
+        }
+        if (file.mimetype && DANGEROUS_MIMES_REGEX.test(file.mimetype)) {
+            return cb(new Error(`Tipo MIME não permitido por segurança ("${file.mimetype}").`));
         }
         cb(null, true);
     },
 });
 const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authMiddleware);
-router.get('/monitor', async (_req, res) => {
-    try {
-        const conversations = await conversations_service_1.conversationsService.listConversations({});
-        const sanitized = (conversations || []).map((conv) => {
-            const messages = (conv.messages || []).map((m) => ({
-                id: m.id,
-                senderType: m.senderType,
-                createdAt: m.createdAt,
-                content: '🔒 [Conteúdo protegido - Modo Monitor]',
-            }));
-            return {
-                id: conv.id,
-                status: conv.status,
-                channel: conv.channel,
-                ticketNumber: conv.ticketNumber,
-                currentProtocolNumber: conv.currentProtocolNumber,
-                startedAt: conv.startedAt,
-                updatedAt: conv.updatedAt,
-                unreadCount: conv.unreadCount,
-                contact: conv.contact
-                    ? {
-                        id: conv.contact.id,
-                        name: conv.contact.name || 'Colaborador / Cliente',
-                        phone: conv.contact.phone ? conv.contact.phone.replace(/(\d{4})\d{4}$/, '****') : '****',
-                        department: conv.contact.department || 'Geral',
-                    }
-                    : undefined,
-                assignedUser: conv.assignedUser
-                    ? {
-                        id: conv.assignedUser.id,
-                        name: conv.assignedUser.name,
-                    }
-                    : null,
-                lastMessage: '🔒 [Conteúdo protegido - Modo Monitor]',
-                messages,
-            };
-        });
-        return res.json(sanitized);
-    }
-    catch (err) {
-        return res.status(500).json({ error: err.message });
-    }
-});
 router.post('/start-manual', async (req, res) => {
     try {
         const { contactId, phone, whatsappId, name, initialMessage } = req.body;
@@ -110,7 +76,14 @@ router.post('/start-manual', async (req, res) => {
         return res.status(400).json({ error: err.message });
     }
 });
-router.post('/upload-attachment', upload.single('file'), async (req, res) => {
+router.post('/upload-attachment', (req, res, next) => {
+    upload.single('file')(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({ error: err.message });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
@@ -224,6 +197,7 @@ router.get('/', async (req, res) => {
             onlyQueue: onlyQueue === 'true',
             onlyMine: onlyMine === 'true',
             currentUserId: req.user?.id,
+            userRole: req.user?.role,
         });
         if (req.user?.role !== 'ADMIN') {
             for (const conv of (conversations || [])) {
@@ -251,6 +225,9 @@ router.get('/:id', async (req, res) => {
         const conv = await conversations_service_1.conversationsService.getConversationById(req.params.id);
         if (!conv)
             return res.status(404).json({ error: 'Conversa não encontrada.' });
+        if (req.user?.role === 'ATTENDANT' && conv.assignedUserId && conv.assignedUserId !== req.user.id) {
+            return res.status(403).json({ error: 'Acesso não autorizado a esta conversa.' });
+        }
         if (req.user?.role !== 'ADMIN') {
             conv.rating = null;
             conv.feedbackReason = null;

@@ -51,18 +51,26 @@ class KnowledgeService {
         });
     }
     async createDocument(data, user) {
+        const isPublic = data.accessLevel === 'PUBLIC';
         let targetDeptsStr = '[]';
-        if (Array.isArray(data.targetDepartments)) {
-            targetDeptsStr = JSON.stringify(data.targetDepartments);
-        }
-        else if (typeof data.targetDepartments === 'string') {
-            targetDeptsStr = data.targetDepartments;
-        }
         let isGlobal = true;
-        if (data.isGlobalDepartment !== undefined) {
-            isGlobal = Boolean(data.isGlobalDepartment);
-        } else if (targetDeptsStr && targetDeptsStr !== '[]' && targetDeptsStr !== '["Geral"]') {
-            isGlobal = false;
+
+        if (isPublic) {
+            // Regra de Negócio: Artigos Públicos NUNCA podem ter restrição de setor. Acesso universal.
+            isGlobal = true;
+            targetDeptsStr = '[]';
+        } else {
+            if (Array.isArray(data.targetDepartments)) {
+                targetDeptsStr = JSON.stringify(data.targetDepartments);
+            }
+            else if (typeof data.targetDepartments === 'string') {
+                targetDeptsStr = data.targetDepartments;
+            }
+            if (data.isGlobalDepartment !== undefined) {
+                isGlobal = Boolean(data.isGlobalDepartment);
+            } else if (targetDeptsStr && targetDeptsStr !== '[]' && targetDeptsStr !== '["Geral"]') {
+                isGlobal = false;
+            }
         }
         const doc = await prisma_1.default.knowledgeDocument.create({
             data: {
@@ -71,8 +79,8 @@ class KnowledgeService {
                 content: data.content,
                 quickSummary: data.quickSummary || null,
                 tags: data.tags,
-                accessLevel: data.accessLevel === 'PUBLIC' ? 'PUBLIC' : 'INTERNAL',
-                author: data.author || user?.name || 'TI Linhares',
+                accessLevel: isPublic ? 'PUBLIC' : 'INTERNAL',
+                author: data.author || user?.name || 'Administrador',
                 createdById: user?.id || null,
                 createdByName: user?.name || 'Administrador TI',
                 updatedById: user?.id || null,
@@ -143,18 +151,27 @@ class KnowledgeService {
         const updateData = { ...data };
         delete updateData.removeAttachment;
         delete updateData.changeLog;
-        if (data.targetDepartments !== undefined) {
-            if (Array.isArray(data.targetDepartments)) {
-                updateData.targetDepartments = JSON.stringify(data.targetDepartments);
+
+        const effectiveAccessLevel = data.accessLevel !== undefined ? data.accessLevel : current.accessLevel;
+        if (effectiveAccessLevel === 'PUBLIC') {
+            // Regra de Negócio: Artigos Públicos NUNCA podem ter restrição de setor. Acesso universal.
+            updateData.accessLevel = 'PUBLIC';
+            updateData.isGlobalDepartment = true;
+            updateData.targetDepartments = '[]';
+        } else {
+            if (data.targetDepartments !== undefined) {
+                if (Array.isArray(data.targetDepartments)) {
+                    updateData.targetDepartments = JSON.stringify(data.targetDepartments);
+                }
+                else if (typeof data.targetDepartments === 'string') {
+                    updateData.targetDepartments = data.targetDepartments;
+                }
             }
-            else if (typeof data.targetDepartments === 'string') {
-                updateData.targetDepartments = data.targetDepartments;
+            if (data.isGlobalDepartment !== undefined) {
+                updateData.isGlobalDepartment = Boolean(data.isGlobalDepartment);
+            } else if (updateData.targetDepartments && updateData.targetDepartments !== '[]' && updateData.targetDepartments !== '["Geral"]') {
+                updateData.isGlobalDepartment = false;
             }
-        }
-        if (data.isGlobalDepartment !== undefined) {
-            updateData.isGlobalDepartment = Boolean(data.isGlobalDepartment);
-        } else if (updateData.targetDepartments && updateData.targetDepartments !== '[]' && updateData.targetDepartments !== '["Geral"]') {
-            updateData.isGlobalDepartment = false;
         }
         if (data.removeAttachment) {
             updateData.attachmentUrl = null;
@@ -229,6 +246,7 @@ class KnowledgeService {
                 changeLog: `Backup pré-restauração da versão ${targetVersion.version}`,
             },
         });
+        const isRestoredPublic = targetVersion.accessLevel === 'PUBLIC';
         const restoredDoc = await prisma_1.default.knowledgeDocument.update({
             where: { id: documentId },
             data: {
@@ -251,8 +269,8 @@ class KnowledgeService {
                 outOfScheduleBehavior: targetVersion.outOfScheduleBehavior,
                 outOfScheduleContent: targetVersion.outOfScheduleContent,
                 attachedButtons: targetVersion.attachedButtons,
-                isGlobalDepartment: targetVersion.isGlobalDepartment,
-                targetDepartments: targetVersion.targetDepartments,
+                isGlobalDepartment: isRestoredPublic ? true : targetVersion.isGlobalDepartment,
+                targetDepartments: isRestoredPublic ? '[]' : targetVersion.targetDepartments,
                 version: newVersion,
                 updatedById: user?.id || null,
                 updatedByName: user?.name || 'Administrador TI',

@@ -738,16 +738,16 @@ class MessagesService {
         }
         const noticeContent = isAutoRejected
             ? (settings.missedCallAutoRejectMessage ||
-                '📞 *Ligação Recusada - Suporte de TI Tocantins*\n\n' +
+                '📞 *Ligação Recusada - Atendimento Central*\n\n' +
                     'Olá! Notamos que você tentou nos ligar por voz/vídeo pelo WhatsApp.\n\n' +
                     'ℹ️ *Aviso importante:*\n' +
-                    'Este canal corporativo atende exclusivamente através de *mensagens de texto e áudio*, além da abertura de chamados no sistema.\n\n' +
+                    'Este canal atende exclusivamente através de *mensagens de texto e áudio*.\n\n' +
                     'Por favor, digite aqui a sua dúvida, problema ou solicitação (ou envie mensagem de áudio). Nossa equipe e a IA irão te atender por aqui!')
             : (settings.missedCallMessage ||
-                '📞 *Chamada Não Atendida - Suporte de TI Tocantins*\n\n' +
+                '📞 *Chamada Não Atendida - Atendimento Central*\n\n' +
                     'Olá! Identificamos que você nos ligou e no momento não pudemos atender sua chamada de voz/vídeo.\n\n' +
                     'ℹ️ *Orientações:*\n' +
-                    'Para agilizar seu atendimento, por favor descreva aqui por mensagem de texto ou áudio a sua necessidade ou solicitação. Nossa equipe de TI dará retorno assim que possível!');
+                    'Para agilizar seu atendimento, por favor descreva aqui por mensagem de texto ou áudio a sua necessidade ou solicitação. Nossa equipe dará retorno assim que possível!');
         const hasRedirectFlow = Boolean(settings.missedCallRedirectFlowId);
         const missedCallButtons = hasRedirectFlow
             ? [{ text: '📋 Ver Opções de Atendimento', value: 'INICIAR_FLUXO_PERDIDA' }]

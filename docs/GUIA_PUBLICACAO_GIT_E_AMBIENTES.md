@@ -17,7 +17,7 @@ Muitos projetos Docker falham ao subir para o Git porque acidentalmente incluem:
 1. O arquivo `.gitignore` foi rigorosamente configurado para bloquear todos os itens acima.
 2. O código-fonte real (backend compilado, customizações frontend, schemas Prisma e scripts) totaliza **apenas ~25 MB**.
 3. Pastas essenciais de storage possuem arquivos `.gitkeep`, garantindo que a estrutura de diretórios exista ao clonar o repositório em um servidor novo.
-4. O projeto foi padronizado com os ambientes simétricos **`prod\`** (Produção) e **`teste\`** (Homologação).
+4. O projeto foi padronizado na arquitetura centralizada e unificada de produção (**`prod\`**).
 
 ---
 
@@ -44,7 +44,7 @@ git status
 
 ### Passo 3: Criar o Commit
 ```bash
-git commit -m "feat: initial commit - WhatsApp AI com arquitetura prod e teste"
+git commit -m "feat: initial commit - WhatsApp AI Central Corporativa de Produção"
 ```
 
 ### Passo 4: Conectar e Publicar no Repositório Remoto (ex: GitHub)
@@ -67,13 +67,16 @@ git clone https://github.com/SEU_USUARIO/whatsapp-ai.git
 cd whatsapp-ai
 ```
 
-Basta dar **dois cliques** em:
+Basta dar **dois cliques** no assistente web na raiz:
 ```
-Instalar_Servidor_WhatsApp_AI.bat
+1_INSTALAR_OU_ATUALIZAR.bat
 ```
-O script interativo `setup_inicial.ps1` cuidará de:
-1. Verificar os pré-requisitos do Docker.
-2. Criar os arquivos `.env` com novas senhas criptográficas seguras.
-3. Subir todos os contêineres necessários (`prod\` ou `teste\`).
-4. Aplicar o schema do banco de dados via Prisma.
+*(Ou execute `executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat`)*
+
+O assistente web interativo em `http://localhost:5000` cuidará de:
+1. Verificar os pré-requisitos do Docker e diagnóstico de CPU/RAM.
+2. Criar o arquivo `prod\.env` com novas senhas criptográficas seguras.
+3. Subir todos os contêineres necessários da stack central (`prod\`).
+4. Aplicar o schema do banco de dados via Prisma ORM.
 5. Injetar o usuário Administrador com hash seguro bcrypt.
+6. Pré-configurar e baixar o modelo de IA local (Ollama) ou provedor selecionado.

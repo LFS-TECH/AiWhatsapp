@@ -38,6 +38,55 @@ function Get-ContainerRunningStatus {
     }
 }
 
+function Update-SystemSettingsFile {
+    param(
+        [string]$BasePath,
+        [string]$Provider,
+        [string]$LocalModel,
+        [string]$ExternalModel,
+        [string]$ApiKey,
+        [bool]$BotActive
+    )
+    $settingsPaths = @(
+        (Join-Path $BasePath "storage\system-settings.json"),
+        (Join-Path $BasePath "dados\storage\system-settings.json")
+    )
+    foreach ($sPath in $settingsPaths) {
+        try {
+            $sDir = Split-Path -Path $sPath -Parent
+            if (-not (Test-Path $sDir)) {
+                New-Item -ItemType Directory -Path $sDir -Force | Out-Null
+            }
+            $settingsObj = $null
+            if (Test-Path $sPath) {
+                try {
+                    $jsonRaw = [System.IO.File]::ReadAllText($sPath, [System.Text.Encoding]::UTF8)
+                    $settingsObj = $jsonRaw | ConvertFrom-Json
+                } catch {}
+            }
+            if (-not $settingsObj) {
+                $settingsObj = [PSCustomObject]@{
+                    systemName = "WhatsApp AI"
+                    companyName = "Empresa"
+                }
+            }
+
+            # Atualizar parâmetros de IA
+            $settingsObj | Add-Member -NotePropertyName "aiProvider" -NotePropertyValue $Provider -Force
+            $settingsObj | Add-Member -NotePropertyName "aiLocalModel" -NotePropertyValue $LocalModel -Force
+            $settingsObj | Add-Member -NotePropertyName "aiExternalModel" -NotePropertyValue $ExternalModel -Force
+            $settingsObj | Add-Member -NotePropertyName "aiApiKey" -NotePropertyValue $ApiKey -Force
+            $settingsObj | Add-Member -NotePropertyName "botEnabled" -NotePropertyValue $BotActive -Force
+
+            $updatedJson = $settingsObj | ConvertTo-Json -Depth 10
+            [System.IO.File]::WriteAllText($sPath, $updatedJson, [System.Text.Encoding]::UTF8)
+            Write-Host "[-] system-settings.json atualizado em: $sPath" -ForegroundColor Gray
+        } catch {
+            Write-Warning "Aviso ao salvar configurações em ${sPath}: $($_.Exception.Message)"
+        }
+    }
+}
+
 $progressObj = [PSCustomObject]@{
     percent = 5
     current_task = "Iniciando processo de instalação..."
@@ -192,6 +241,21 @@ try {
 
     # 5. Configurar Parametros de IA
     $rawProvider = if ([string]::IsNullOrWhiteSpace($data.ai_provider)) { "ollama" } else { $data.ai_provider.ToString().ToLower().Trim() }
+    
+    $preinstallAi = $true
+    if ($null -ne $data.PSObject.Properties['preinstall_ai']) {
+        $val = $data.preinstall_ai
+        if ($val -is [bool]) {
+            $preinstallAi = $val
+        } else {
+            $strVal = "$val".Trim().ToLower()
+            if ($strVal -eq "false" -or $strVal -eq "0" -or $strVal -eq "no") {
+                $preinstallAi = $false
+            } else {
+                $preinstallAi = $true
+            }
+        }
+    }
     $aiProviderFormatted = "LOCAL_OLLAMA"
     $aiBase = "http://host.docker.internal:11434"
     $aiModel = "qwen2.5:3b"
@@ -292,6 +356,9 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
 
     [System.IO.File]::WriteAllText($envPath, $envContent, [System.Text.Encoding]::UTF8)
     Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath"
+
+    # Atualizar parâmetros de IA no system-settings.json
+    Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
 
     # 4. Inicializar contêineres Docker
     Update-Progress -Percent 50 -Task "Subindo contêineres Docker essenciais..." -Log "Inicializando microsserviços via Docker Compose em '$targetDir'..."
@@ -441,14 +508,56 @@ main()
     $adminExitCode = $LASTEXITCODE
 
     if ($adminExitCode -eq 0) {
-        Update-Progress -Percent 95 -Task "Administrador provisionado com sucesso..." -Log "Conta de Administrador pronta para login: $($data.admin_email)"
+        Update-Progress -Percent 90 -Task "Administrador provisionado com sucesso..." -Log "Conta de Administrador pronta para login: $($data.admin_email)"
     } else {
         $adminErrText = ($adminOut | Out-String).Trim()
         throw "Falha crítica ao provisionar o usuário Administrador no banco de dados (ExitCode $adminExitCode): $adminErrText"
     }
 
-    # 7.1 Instalar Fluxo de Apresentação e Boas-Vindas Oficial (5 nós) com Prioridade 1
-    Update-Progress -Percent 97 -Task "Instalando Fluxo de Apresentação e Boas-Vindas..." -Log "Cadastrando fluxo com 5 nós interativos, base de conhecimento e atendente (Prioridade 1)..."
+    # 7.1 Pré-instalação e configuração autônoma do modelo de IA Local (Ollama)
+    $isOllama = ($rawProvider -eq "ollama" -or $rawProvider -eq "local" -or $rawProvider -eq "local_ollama")
+    if ($isOllama -and $preinstallAi) {
+        Update-Progress -Percent 91 -Task "Pré-instalando modelo de IA Local ($aiModel)..." -Log "Iniciando download e configuração autônoma do modelo '$aiModel' no Ollama..."
+        
+        $containerOllama = "whatsapp_ia_texto"
+        $ollamaReady = $false
+        
+        # Aguardar prontidão do contêiner Ollama
+        for ($retryOllama = 0; $retryOllama -lt 15; $retryOllama++) {
+            $statusOllama = Get-ContainerRunningStatus -ContainerName $containerOllama
+            if ($statusOllama -and $statusOllama -match "^Up") {
+                $testOut = docker exec $containerOllama ollama list 2>&1
+                if ($LASTEXITCODE -eq 0) {
+                    $ollamaReady = $true
+                    break
+                }
+            }
+            Start-Sleep -Seconds 2
+        }
+
+        if ($ollamaReady) {
+            Update-Progress -Percent 92 -Task "Baixando modelo '$aiModel' no Ollama..." -Log "Executando 'docker exec $containerOllama ollama pull $aiModel'..."
+            $pullOut = docker exec $containerOllama ollama pull $aiModel 2>&1
+            $pullExitCode = $LASTEXITCODE
+
+            if ($pullExitCode -eq 0) {
+                Update-Progress -Percent 94 -Task "Modelo de IA Local pronto..." -Log "Modelo '$aiModel' baixado e pronto para uso na IA local!"
+            } else {
+                $pullErr = ($pullOut | Out-String).Trim()
+                Update-Progress -Percent 94 -Task "Aviso na pré-instalação da IA Local..." -Log "AVISO: Não foi possível pré-instalar o modelo '$aiModel' no Ollama ($pullErr). A instalação global prosseguirá normalmente. Você poderá baixar o modelo posteriormente pelo painel ou executando 'docker exec $containerOllama ollama pull $aiModel' no terminal."
+            }
+        } else {
+            Update-Progress -Percent 94 -Task "Aviso: Ollama indisponível para pré-download..." -Log "AVISO: O contêiner '$containerOllama' não respondeu a tempo para o pré-download do modelo '$aiModel'. O modelo poderá ser baixado posteriormente pelo painel ou executando 'docker exec $containerOllama ollama pull $aiModel' no terminal."
+        }
+    } elseif ($isOllama -and (-not $preinstallAi)) {
+        Update-Progress -Percent 94 -Task "Configuração de IA Local registrada..." -Log "Pré-instalação automática desativada pelo usuário. O modelo '$aiModel' poderá ser baixado posteriormente pelo painel ou executando 'docker exec whatsapp_ia_texto ollama pull $aiModel' no terminal."
+    }
+
+    # Garantir que o modelo selecionado e parâmetros estejam sincronizados no system-settings.json
+    Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
+
+    # 7.2 Instalar Fluxo de Apresentação e Boas-Vindas Oficial (5 nós) com Prioridade 1
+    Update-Progress -Percent 96 -Task "Instalando Fluxo de Apresentação e Boas-Vindas..." -Log "Cadastrando fluxo com 5 nós interativos, base de conhecimento e atendente (Prioridade 1)..."
     try {
         $flowSeedCmd = "require('./dist/flows/test-flows.seeder').installWelcomeFlow().then(r => console.log('FLOW_SEED_OK:', r.success)).catch(e => { console.error('FLOW_SEED_ERR:', e.message); process.exit(1); })"
         $seedOut = docker exec $containerApi node -e $flowSeedCmd 2>&1

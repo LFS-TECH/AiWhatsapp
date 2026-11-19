@@ -555,16 +555,16 @@ class SystemSettingsService {
             message,
         };
     }
-    getTodayDateStr() {
-        const now = new Date();
+    getTodayDateStr(targetDate) {
+        const now = targetDate || new Date();
         const spDate = new Date(now.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
         const yyyy = spDate.getFullYear();
         const mm = String(spDate.getMonth() + 1).padStart(2, '0');
         const dd = String(spDate.getDate()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}`;
     }
-    getTodayAbsence() {
-        const todayYmd = this.getTodayDateStr();
+    getTodayAbsence(targetDate) {
+        const todayYmd = this.getTodayDateStr(targetDate);
         const [yyyy, mm, dd] = todayYmd.split('-');
         const todayDmy = `${dd}/${mm}/${yyyy}`;
         return (this.settings.scheduledAbsences || []).find(a => {
@@ -572,15 +572,16 @@ class SystemSettingsService {
             return d === todayYmd || d === todayDmy;
         }) || null;
     }
-    isWithinBusinessHours() {
+    isWithinBusinessHours(targetDate) {
         if (!this.settings.businessHoursEnabled) {
             return true;
         }
-        if (this.getTodayAbsence()) {
+        if (this.getTodayAbsence(targetDate)) {
             return false;
         }
         try {
-            const nowStr = new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' });
+            const target = targetDate || new Date();
+            const nowStr = target.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' });
             const now = new Date(nowStr);
             const dayOfWeek = now.getDay();
             const allowedDays = this.settings.businessHoursDays || [1, 2, 3, 4, 5];
@@ -603,9 +604,13 @@ class SystemSettingsService {
             return true;
         }
     }
-    formatOffHoursNotice(template) {
-        const todayAbsence = this.getTodayAbsence();
-        const nowSp = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    isBusinessHoursNow(targetDate) {
+        return this.isWithinBusinessHours(targetDate);
+    }
+    formatOffHoursNotice(template, targetDate) {
+        const todayAbsence = this.getTodayAbsence(targetDate);
+        const target = targetDate || new Date();
+        const nowSp = new Date(target.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
         const dataFormatada = nowSp.toLocaleDateString('pt-BR');
         const inicio = this.settings.businessHoursStart || '07:25';
         const fim = this.settings.businessHoursEnd || '17:13';

@@ -536,7 +536,7 @@ router.get('/:id/export', async (req, res) => {
         report += `WhatsApp ID:            ${contact.whatsappId || 'N/A'}\n`;
         report += `Matrícula:              ${contact.matricula || 'Não informada'}\n`;
         report += `Setor / Departamento:   ${contact.department || 'Geral'}\n`;
-        report += `Unidade Fabril:         ${contact.unit || 'Linhares-ES'}\n`;
+        report += `Unidade:                 ${contact.unit || 'Matriz'}\n`;
         report += `Tipo de Contato:        ${contact.isEmployee ? 'Colaborador Interno' : 'Externo'}\n\n`;
 
         report += '--------------------------------------------------------------------------------\n';

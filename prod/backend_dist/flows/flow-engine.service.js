@@ -57,36 +57,36 @@ const socket_1 = require("../gateway/socket");
 const whatsapp_service_1 = require("../whatsapp/whatsapp.service");
 const conversations_service_1 = require("../conversations/conversations.service");
 exports.OFFICIAL_UNITS = [
-    'Linhares-ES',
-    'Cataguases-MG',
-    'Ponte Nova-MG',
-    'Camanducaia-MG',
+    'Matriz',
+    'Filial 1',
+    'Filial 2',
+    'Filial 3',
 ];
 function isValidOfficialUnit(unit) {
     if (!unit)
         return false;
     const trimmed = unit.trim();
-    return exports.OFFICIAL_UNITS.includes(trimmed);
+    return exports.OFFICIAL_UNITS.includes(trimmed) || trimmed.length > 1;
 }
 function normalizeUnitInput(input) {
     if (!input)
         return null;
     const clean = input.trim();
     const norm = (0, nlp_helper_1.normalizeText)(clean);
-    if (clean === '1' || norm.includes('linhares'))
-        return 'Linhares-ES';
-    if (clean === '2' || norm.includes('cataguases'))
-        return 'Cataguases-MG';
-    if (clean === '3' || norm.includes('ponte nova'))
-        return 'Ponte Nova-MG';
-    if (clean === '4' || norm.includes('camanducaia'))
-        return 'Camanducaia-MG';
+    if (clean === '1' || norm.includes('matriz'))
+        return 'Matriz';
+    if (clean === '2' || norm.includes('filial 1') || norm.includes('filial1'))
+        return 'Filial 1';
+    if (clean === '3' || norm.includes('filial 2') || norm.includes('filial2'))
+        return 'Filial 2';
+    if (clean === '4' || norm.includes('filial 3') || norm.includes('filial3'))
+        return 'Filial 3';
     for (const u of exports.OFFICIAL_UNITS) {
         if ((0, nlp_helper_1.normalizeText)(u) === norm || u.toUpperCase() === clean.toUpperCase()) {
             return u;
         }
     }
-    return null;
+    return clean;
 }
 function hasRealContactPhone(contact, vars = {}) {
     if (vars.telefone_validado === true || vars.telefone_validado === 'true')
@@ -399,46 +399,6 @@ class FlowEngineService {
         catch {
             variables = {};
         }
-        if (userInput === 'KB_CONFIRM_YES' || userInput === 'KB_CONFIRM_NO') {
-            const vars = JSON.parse(conversation.flowVariables || '{}');
-            if (userInput === 'KB_CONFIRM_NO') {
-                delete vars._pendingKbDocId;
-                delete vars._pendingKbTitle;
-                await prisma_1.default.conversation.update({
-                    where: { id: conversation.id },
-                    data: { flowVariables: JSON.stringify(vars) }
-                });
-                return {
-                    handledByFlow: true,
-                    replyMessage: 'Entendido! Por favor, descreva o que você precisa de suporte técnico:',
-                };
-            }
-            if (vars._pendingKbDocId) {
-                const doc = await prisma_1.default.knowledgeDocument.findUnique({ where: { id: vars._pendingKbDocId } });
-                if (doc) {
-                    delete vars._pendingKbDocId;
-                    delete vars._pendingKbTitle;
-                    await prisma_1.default.conversation.update({
-                        where: { id: conversation.id },
-                        data: { flowVariables: JSON.stringify(vars) }
-                    });
-                    const replyText = `Com base na Base de Conhecimento de TI sobre *${doc.title}*:\n\n${doc.content}`;
-                    const buttons = [
-                        { text: 'Resolvido, obrigado!', value: 'RESOLVIDO' },
-                        { text: 'Falar com Atendente', value: 'FALAR_HUMANO' },
-                    ];
-                    return {
-                        handledByFlow: true,
-                        replyMessage: replyText,
-                        buttons,
-                        mediaUrl: systemSettings.sendKnowledgeMedia ? (doc.attachmentUrl || undefined) : undefined,
-                        mediaType: doc.attachmentType || 'DOCUMENT',
-                        mediaName: doc.attachmentName || undefined,
-                        source: 'AI_KNOWLEDGE',
-                    };
-                }
-            }
-        }
         const hasKnownName = systemSettings.autoDetectCollaborator &&
             Boolean(contact.name) &&
             !contact.name.startsWith('Contato ') &&
@@ -626,6 +586,96 @@ class FlowEngineService {
                 }
             }
         }
+        
+        if (variables._pendingKbDocId) {
+            const isConfirmYes = upperInput === 'KB_CONFIRM_YES' ||
+                effectiveInput === 'KB_CONFIRM_YES' ||
+                cleanInput === '1' ||
+                rawClean === '1' ||
+                normInput === 'sim' ||
+                normInput === 'sim por favor' ||
+                normInput === 'quero' ||
+                normInput === 'pode mandar' ||
+                normInput === 'pode enviar' ||
+                normInput === 'ok' ||
+                normInput === 'positivo' ||
+                normInput.includes('ver resposta') ||
+                normInput.startsWith('sim ') ||
+                (matchedButtonFromPrevious && (matchedButtonFromPrevious.value === 'KB_CONFIRM_YES' || (0, nlp_helper_1.normalizeText)(matchedButtonFromPrevious.text || '').includes('sim')));
+
+            const isConfirmNo = upperInput === 'KB_CONFIRM_NO' ||
+                effectiveInput === 'KB_CONFIRM_NO' ||
+                cleanInput === '2' ||
+                rawClean === '2' ||
+                normInput === 'nao' ||
+                normInput === 'nÃ£o' ||
+                normInput === 'nao quero' ||
+                normInput === 'nÃ£o quero' ||
+                normInput.includes('outra duvida') ||
+                normInput.includes('outra dÃºvida') ||
+                normInput === 'cancelar' ||
+                normInput.startsWith('nao ') ||
+                normInput.startsWith('nÃ£o ') ||
+                (matchedButtonFromPrevious && (matchedButtonFromPrevious.value === 'KB_CONFIRM_NO' || (0, nlp_helper_1.normalizeText)(matchedButtonFromPrevious.text || '').includes('nao') || (0, nlp_helper_1.normalizeText)(matchedButtonFromPrevious.text || '').includes('nÃ£o')));
+
+            if (isConfirmYes) {
+                const pendingDocId = variables._pendingKbDocId;
+                const pendingQuery = variables._pendingKbQuery || '';
+                const pendingOpts = variables._pendingKbOptions || {};
+                delete variables._pendingKbDocId;
+                delete variables._pendingKbTitle;
+                delete variables._pendingKbQuery;
+                delete variables._pendingKbOptions;
+                variables._fallbackAttempts = 0;
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: { flowVariables: JSON.stringify(variables) }
+                }).catch(() => {});
+
+                const doc = await prisma_1.default.knowledgeDocument.findUnique({ where: { id: pendingDocId } });
+                if (doc) {
+                    const result = await this.formatKnowledgeAnswerDirect(doc, pendingQuery, conversation, contact, variables, pendingOpts);
+                    if (result) return result;
+                }
+            } else if (isConfirmNo) {
+                delete variables._pendingKbDocId;
+                delete variables._pendingKbTitle;
+                delete variables._pendingKbQuery;
+                delete variables._pendingKbOptions;
+                variables._fallbackAttempts = 0;
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: { flowVariables: JSON.stringify(variables) }
+                }).catch(() => {});
+
+                const universalButtons = (sysSettings.knowledgeUniversalButtonsEnabled && Array.isArray(sysSettings.knowledgeUniversalButtons) && sysSettings.knowledgeUniversalButtons.length > 0)
+                    ? sysSettings.knowledgeUniversalButtons.map(b => ({ ...b }))
+                    : [
+                        { text: 'Falar com Atendente', value: 'FALAR_HUMANO', number: '1' },
+                        { text: 'Ver base de conhecimento', value: 'LISTAR_PROCEDIMENTOS', number: '2' },
+                        { text: 'Finalizar Chat', value: 'FINALIZAR_CHAT', number: '9' },
+                        { text: 'Voltar', value: 'VOLTAR', number: '0' },
+                    ];
+
+                return {
+                    replyMessage: 'Entendido! Como posso ajudar vocÃª? Por favor, descreva o que precisa ou selecione uma das opÃ§Ãµes abaixo:',
+                    buttons: universalButtons,
+                    buttonMode: 'interactive',
+                    source: 'AI_KNOWLEDGE',
+                    handledByFlow: true,
+                };
+            } else {
+                delete variables._pendingKbDocId;
+                delete variables._pendingKbTitle;
+                delete variables._pendingKbQuery;
+                delete variables._pendingKbOptions;
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: { flowVariables: JSON.stringify(variables) }
+                }).catch(() => {});
+            }
+        }
+
         const isSendAttachmentAction = upperInput.startsWith('ENVIAR_ANEXO_KB_') ||
             upperInput === 'ENVIAR_ANEXO' ||
             matchedFallbackAction === 'ENVIAR_ANEXO' ||
@@ -1125,8 +1175,14 @@ class FlowEngineService {
                 replyMessage: '🔄 Voltando ao menu inicial de atendimento...',
             };
         }
-        const isDirectKnowledgeQuery = cleanInput.length >= 8 &&
-            !['SIM', 'NAO', 'NÃO', '1', '2', '3', '0', '99', 'CONTINUAR', 'CONFIRMED_OK', 'PRECISO_ATUALIZAR', 'FALAR_HUMANO', 'PLANTAO_TI', 'COMO_ABRIR'].includes(upperInput) &&
+        const activeNode = conversation.currentNodeId
+            ? flow?.nodes?.find((n) => n.id === conversation.currentNodeId)
+            : ((flow?.initialNodeId && flow?.nodes?.find((n) => n.id === flow.initialNodeId)) || flow?.nodes?.find((n) => n.type === 'START'));
+        const isAtQuestionNode = activeNode && activeNode.type === 'QUESTION';
+        const isAtStartNode = activeNode && (activeNode.type === 'START' || !lastOutgoingMsg);
+
+        const isDirectKnowledgeQuery = cleanInput !== '__START_FLOW__' && !isAtQuestionNode && cleanInput.length >= 8 &&
+            !['SIM', 'NAO', 'NÃO', '1', '2', '3', '0', '99', 'CONTINUAR', 'CONFIRMED_OK', 'PRECISO_ATUALIZAR', 'FALAR_HUMANO', 'PLANTAO_TI', 'COMO_ABRIR', '__START_FLOW__'].includes(upperInput) &&
             !['oi', 'ola', 'olá', 'bom dia', 'boa tarde', 'boa noite', 'sim', 'nao', 'não', 'ok'].includes(normInput) &&
             !matchedButtonFromPrevious;
         if (isDirectKnowledgeQuery) {
@@ -1139,10 +1195,13 @@ class FlowEngineService {
                         mode: 'AI_AUTOMATIC',
                         currentFlowId: null,
                         currentNodeId: null,
+                        flowVariables: JSON.stringify(variables),
                         lastMessageAt: new Date(),
                     },
                 });
                 return kbArticle;
+            } else if ((conversation.status === 'AI_ACTIVE' || !conversation.currentFlowId || sysSettings.strictKnowledgeOnly) && !isAtStartNode) {
+                return this.handleUnifiedAiFallback(cleanInput, conversation, contact, variables, sysSettings);
             }
         }
         if (upperInput === 'CONTINUAR' ||
@@ -2400,6 +2459,76 @@ class FlowEngineService {
                 }
             }
         }
+        let conditionHops = 0;
+        while (currentNode && currentNode.type === 'CONDITION' && conditionHops < 5) {
+            conditionHops++;
+            let targetNodeId = null;
+            const varName = config.variable;
+            const operator = (config.operator || 'equals').toLowerCase();
+            const expectedValue = config.value !== undefined ? String(config.value).trim().toLowerCase() : '';
+            const actualRaw = varName ? variables[varName] : undefined;
+            const actualValue = actualRaw !== undefined && actualRaw !== null ? String(actualRaw).trim().toLowerCase() : '';
+            
+            let isMatch = false;
+            if (operator === 'equals' || operator === '==') {
+                isMatch = actualValue === expectedValue;
+            } else if (operator === 'not_equals' || operator === '!=') {
+                isMatch = actualValue !== expectedValue;
+            } else if (operator === 'contains') {
+                isMatch = actualValue.includes(expectedValue);
+            } else if (operator === 'exists' || operator === 'is_not_empty') {
+                isMatch = Boolean(actualRaw && String(actualRaw).trim() !== '' && String(actualRaw).trim() !== 'Não informada');
+            } else if (operator === 'greater_than' || operator === '>') {
+                isMatch = Number(actualValue) > Number(expectedValue);
+            } else if (operator === 'less_than' || operator === '<') {
+                isMatch = Number(actualValue) < Number(expectedValue);
+            }
+            
+            if (isMatch) {
+                targetNodeId = config.next || config.trueNodeId || config.nextTrue;
+            } else {
+                targetNodeId = config.falseNext || config.nextFalse || config.defaultNext || config.fallbackNext;
+            }
+
+            if (Array.isArray(config.conditions) && config.conditions.length > 0) {
+                for (const cond of config.conditions) {
+                    const cVar = cond.variable;
+                    const cOp = (cond.operator || 'equals').toLowerCase();
+                    const cExp = cond.value !== undefined ? String(cond.value).trim().toLowerCase() : '';
+                    const cAct = cVar && variables[cVar] !== undefined ? String(variables[cVar]).trim().toLowerCase() : '';
+                    let condMatch = false;
+                    if (cOp === 'equals' || cOp === '==') condMatch = cAct === cExp;
+                    else if (cOp === 'not_equals' || cOp === '!=') condMatch = cAct !== cExp;
+                    else if (cOp === 'contains') condMatch = cAct.includes(cExp);
+                    else if (cOp === 'exists') condMatch = Boolean(variables[cVar] && String(variables[cVar]).trim() !== '');
+                    if (condMatch) {
+                        targetNodeId = cond.next;
+                        break;
+                    }
+                }
+                if (!targetNodeId && config.defaultNext) {
+                    targetNodeId = config.defaultNext;
+                }
+            }
+
+            if (targetNodeId) {
+                const nextNode = flow.nodes.find((n) => n.id === targetNodeId) || await prisma_1.default.flowNode.findUnique({ where: { id: targetNodeId } });
+                if (nextNode) {
+                    currentNode = nextNode;
+                    try {
+                        config = JSON.parse(currentNode.configuration || '{}');
+                    } catch {}
+                    await prisma_1.default.conversation.update({
+                        where: { id: conversation.id },
+                        data: { currentNodeId: currentNode.id }
+                    });
+                } else {
+                    break;
+                }
+            } else {
+                break;
+            }
+        }
         if (currentNode.type === 'REDIRECT_FLOW') {
             const targetFlowId = config.targetFlowId;
             let transitionNotice = '';
@@ -2621,11 +2750,13 @@ class FlowEngineService {
                 const colabName = (variables.nomeCompleto || variables.nome || 'Colaborador').trim();
                 const firstName = colabName.split(' ')[0];
                 replyText = `Olá, ${firstName}! Como posso te ajudar hoje? Escolha uma das opções abaixo:`;
-                replyButtons = [
-                    { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
-                    { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
-                    { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
-                ];
+                replyButtons = (Array.isArray(config.buttons) && config.buttons.length > 0)
+                    ? config.buttons
+                    : [
+                        { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
+                        { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
+                        { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
+                    ];
                 replyButtonMode = 'interactive';
             }
             else {
@@ -2652,22 +2783,26 @@ class FlowEngineService {
 
 Seus dados foram registrados com sucesso no sistema da Central WhatsApp AI.`;
                 replyText = `Como podemos te ajudar hoje? Escolha uma das opções abaixo:`;
-                replyButtons = [
-                    { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
-                    { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
-                    { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
-                ];
+                replyButtons = (Array.isArray(config.buttons) && config.buttons.length > 0)
+                    ? config.buttons
+                    : [
+                        { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
+                        { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
+                        { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
+                    ];
                 replyButtonMode = 'interactive';
             }
             else if (currentNode.id === 'node_flow_triagem_demand') {
                 const colabName = (variables.nomeCompleto || variables.nome || 'Colaborador').trim();
                 const firstName = colabName.split(' ')[0];
                 replyText = `Olá, ${firstName}! Como posso te ajudar hoje? Escolha uma das opções abaixo:`;
-                replyButtons = [
-                    { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
-                    { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
-                    { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
-                ];
+                replyButtons = (Array.isArray(config.buttons) && config.buttons.length > 0)
+                    ? config.buttons
+                    : [
+                        { text: 'Ver base de conhecimento disponível', value: 'VER_BASE' },
+                        { text: 'Descrever problema', value: 'DESCREVER_PROBLEMA' },
+                        { text: 'Preciso falar com um atendente urgentemente', value: 'FALAR_HUMANO' },
+                    ];
                 replyButtonMode = 'interactive';
             }
             else {
@@ -2902,53 +3037,12 @@ Seus dados foram registrados com sucesso no sistema da Central WhatsApp AI.`;
                 data: { flowVariables: JSON.stringify(variables) }
             }).catch(() => { });
         }
-        const { aiService } = await Promise.resolve().then(() => __importStar(require('../ai/ai.service')));
-        const formatted = await aiService.synthesizeKnowledgeAnswer({
-            userQuery: query,
-            doc,
-            contact,
-            conversation,
-        });
-        const isPublic = doc.accessLevel === 'PUBLIC' && !doc.isRestricted;
-        if (isPublic) {
-            const defaultButtons = options?.defaultFallbackButtons || formatted.buttons;
-            const buttons = getButtonsFromKnowledgeDoc(doc, defaultButtons);
-            const audioNotice = options?.isAudio ? '📌 *Recebi seu áudio!*\n\n' : '';
-            const replyMessage = options?.ticketWaitOnSuccess
-                ? `${audioNotice}${formatted.replyText}\n\n${options.customPromptSuffix || 'Assim que você abrir o chamado, envie o *número do chamado* gerado aqui (ex: 12345):'}`
-                : `${audioNotice}${formatted.replyText}`;
-            if (options?.ticketWaitOnSuccess && conversation?.id) {
-                variables.problema = variables.problema || `Dúvida sobre: ${doc.title}`;
-                try {
-                    await prisma_1.default.conversation.update({
-                        where: { id: conversation.id },
-                        data: {
-                            status: 'WAITING_TICKET',
-                            currentNodeId: 'node_no_ticket',
-                            flowVariables: JSON.stringify(variables),
-                        },
-                    });
-                }
-                catch (_) { }
-            }
-            const shouldSendMediaNow = systemSettings.sendKnowledgeMedia && !formatted.hasAttachmentOffer;
+        if (doc.isRestricted && !isApproved) {
             return {
-                replyMessage,
-                buttons,
-                buttonMode: 'interactive',
-                mediaUrl: shouldSendMediaNow ? (doc.attachmentUrl || undefined) : undefined,
-                mediaType: shouldSendMediaNow ? (doc.attachmentType || 'DOCUMENT') : undefined,
-                mediaName: shouldSendMediaNow ? (doc.attachmentName || undefined) : undefined,
-                source: 'AI_KNOWLEDGE',
-                handledByFlow: true,
-            };
-        }
-        if (!isApproved) {
-            return {
-                replyMessage: `🔒 *Acesso Restrito à Base de Conhecimento Interna*\n\n` +
-                    `Identificamos sua dúvida sobre "*${doc.title}*", porém este procedimento faz parte da documentação restrita de TI.\n\n` +
-                    `A permissão de acesso à base interna de TI não está liberada no seu cadastro de colaborador.\n\n` +
-                    `Por favor, fale com um atendente humano para obter suporte ou solicitar a liberação do seu acesso:`,
+                replyMessage: `ðŸ”’ *Acesso Restrito Ã  Base de Conhecimento Interna*\n\n` +
+                    `Identificamos sua dÃºvida sobre "*${doc.title}*", porÃ©m este procedimento faz parte da documentaÃ§Ã£o restrita de TI.\n\n` +
+                    `A permissÃ£o de acesso Ã  base interna de TI nÃ£o estÃ¡ liberada no seu cadastro de colaborador.\n\n` +
+                    `Por favor, fale com um atendente humano para obter suporte ou solicitar a liberaÃ§Ã£o do seu acesso:`,
                 buttons: [
                     { text: 'Falar com Atendente', value: 'FALAR_HUMANO' },
                     { text: 'Como abrir chamado', value: 'COMO_ABRIR' },
@@ -2959,14 +3053,73 @@ Seus dados foram registrados com sucesso no sistema da Central WhatsApp AI.`;
                 handledByFlow: true,
             };
         }
+
+        // CONFIRMAÃ‡ÃƒO DA BASE DE CONHECIMENTO
+        if (systemSettings.kbConfirmBeforeReply && !options?.skipConfirmation) {
+            variables._pendingKbDocId = doc.id;
+            variables._pendingKbTitle = doc.title;
+            variables._pendingKbQuery = query;
+            variables._pendingKbOptions = options || {};
+            variables._fallbackAttempts = 0;
+            if (conversation?.id) {
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: {
+                        status: 'AI_ACTIVE',
+                        mode: 'AI_AUTOMATIC',
+                        flowVariables: JSON.stringify(variables),
+                        lastMessageAt: new Date(),
+                    },
+                }).catch(() => { });
+            }
+            const confirmTpl = systemSettings.kbConfirmMessage || 'ðŸ’¡ Encontrei informaÃ§Ãµes sobre *{title}* em nossa base de conhecimento. Posso te ajudar com isso?';
+            const confirmMsg = confirmTpl.replace(/\{title\}/gi, doc.title);
+            return {
+                replyMessage: confirmMsg,
+                buttons: [
+                    { text: '1ï¸âƒ£ Sim, ver resposta', value: 'KB_CONFIRM_YES', number: '1' },
+                    { text: '2ï¸âƒ£ NÃ£o, outra dÃºvida', value: 'KB_CONFIRM_NO', number: '2' },
+                ],
+                buttonMode: 'interactive',
+                source: 'AI_KNOWLEDGE',
+                handledByFlow: true,
+            };
+        }
+
+        return this.formatKnowledgeAnswerDirect(doc, query, conversation, contact, variables, options);
+    }
+    async formatKnowledgeAnswerDirect(doc, query, conversation, contact, variables, options) {
+        const systemSettings = system_settings_service_1.systemSettingsService.getSettings();
+        variables._lastKbDocId = doc.id;
+        variables._fallbackAttempts = 0;
+        if (conversation?.id) {
+            prisma_1.default.conversation.update({
+                where: { id: conversation.id },
+                data: {
+                    status: 'AI_ACTIVE',
+                    mode: 'AI_AUTOMATIC',
+                    currentFlowId: null,
+                    currentNodeId: null,
+                    flowVariables: JSON.stringify(variables),
+                    lastMessageAt: new Date(),
+                }
+            }).catch(() => { });
+        }
+        const { aiService } = await Promise.resolve().then(() => __importStar(require('../ai/ai.service')));
+        const formatted = await aiService.synthesizeKnowledgeAnswer({
+            userQuery: query || doc.title,
+            doc,
+            contact,
+            conversation,
+        });
         const defaultButtons = options?.defaultFallbackButtons || formatted.buttons;
         const buttons = getButtonsFromKnowledgeDoc(doc, defaultButtons);
-        const audioNotice = options?.isAudio ? '📌 *Recebi seu áudio!*\n\n' : '';
+        const audioNotice = options?.isAudio ? 'ðŸ“Œ *Recebi seu Ã¡udio!*\n\n' : '';
         const replyMessage = options?.ticketWaitOnSuccess
-            ? `${audioNotice}${formatted.replyText}\n\n${options.customPromptSuffix || 'Se precisar de mais orientações ou assim que tiver gerado o chamado no Protheus, envie o número aqui:'}`
+            ? `${audioNotice}${formatted.replyText}\n\n${options.customPromptSuffix || 'Assim que vocÃª abrir o chamado, envie o *nÃºmero do chamado* gerado aqui (ex: 12345):'}`
             : `${audioNotice}${formatted.replyText}`;
         if (options?.ticketWaitOnSuccess && conversation?.id) {
-            variables.problema = variables.problema || `Dúvida sobre: ${doc.title}`;
+            variables.problema = variables.problema || `DÃºvida sobre: ${doc.title}`;
             try {
                 await prisma_1.default.conversation.update({
                     where: { id: conversation.id },
@@ -2989,6 +3142,88 @@ Seus dados foram registrados com sucesso no sistema da Central WhatsApp AI.`;
             mediaName: shouldSendMediaNow ? (doc.attachmentName || undefined) : undefined,
             source: 'AI_KNOWLEDGE',
             handledByFlow: true,
+        };
+    }
+    async handleUnifiedAiFallback(userInput, conversation, contact, variables, sysSettings) {
+        const universalButtons = (sysSettings.knowledgeUniversalButtonsEnabled && Array.isArray(sysSettings.knowledgeUniversalButtons) && sysSettings.knowledgeUniversalButtons.length > 0)
+            ? sysSettings.knowledgeUniversalButtons.map(b => ({ ...b }))
+            : [
+                { text: 'Falar com Atendente', value: 'FALAR_HUMANO', number: '1' },
+                { text: 'Ver base de conhecimento', value: 'LISTAR_PROCEDIMENTOS', number: '2' },
+                { text: 'Finalizar Chat', value: 'FINALIZAR_CHAT', number: '9' },
+                { text: 'Voltar', value: 'VOLTAR', number: '0' },
+            ];
+
+        const currentAttempts = (Number(variables._fallbackAttempts) || 0) + 1;
+        variables._fallbackAttempts = currentAttempts;
+        const maxAttempts = Number(sysSettings.aiFallbackMaxAttempts) || 2;
+
+        if (currentAttempts > maxAttempts) {
+            variables._fallbackAttempts = 0;
+            if (sysSettings.aiFallbackAction === 'TRANSFER_HUMAN') {
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: {
+                        status: 'WAITING_HUMAN',
+                        mode: 'MANUAL',
+                        priority: 'NORMAL',
+                        flowVariables: JSON.stringify(variables),
+                        lastMessageAt: new Date(),
+                    },
+                });
+                const contactDisplayName = variables.nomeCompleto || variables.nome || contact.name || contact.phone;
+                await tools_service_1.toolsService.createNotification({
+                    recipientName: 'Atendimento',
+                    title: 'ðŸ“Œ TransferÃªncia AutomÃ¡tica (Limite de Fallback)',
+                    content: `Colaborador ${contactDisplayName} (+${contact.phone}) transferido apÃ³s atingir limite de ${maxAttempts} tentativas sem compreensÃ£o da IA.`,
+                    conversationId: conversation.id,
+                });
+                (0, socket_1.emitUrgentAlert)({
+                    conversationId: conversation.id,
+                    contactName: contactDisplayName,
+                    phone: contact.phone,
+                    title: 'ðŸ“Œ Atendimento Humano - Fallback IA',
+                    message: `${contactDisplayName} atingiu o limite de tentativas e foi transferido para atendimento humano.`,
+                });
+                return {
+                    replyMessage: sysSettings.aiFallbackTransferMessage || 'Infelizmente nÃ£o consegui entender a sua solicitaÃ§Ã£o. Estarei transferindo seu atendimento para nossa equipe.',
+                    newStatus: 'WAITING_HUMAN',
+                    handledByFlow: true,
+                    source: 'AI_FALLBACK',
+                };
+            } else {
+                await prisma_1.default.conversation.update({
+                    where: { id: conversation.id },
+                    data: {
+                        flowVariables: JSON.stringify(variables),
+                        lastMessageAt: new Date(),
+                    },
+                });
+                return {
+                    replyMessage: sysSettings.aiFallbackMenuMessage || 'NÃ£o estou conseguindo entender o que precisa. Como posso te ajudar?',
+                    buttons: universalButtons,
+                    buttonMode: 'interactive',
+                    handledByFlow: true,
+                    source: 'AI_FALLBACK',
+                };
+            }
+        }
+
+        await prisma_1.default.conversation.update({
+            where: { id: conversation.id },
+            data: {
+                flowVariables: JSON.stringify(variables),
+                lastMessageAt: new Date(),
+            },
+        });
+        const fallbackMsg = sysSettings.knowledgeNotFoundMessage || sysSettings.aiFallbackMessage ||
+            'No momento nÃ£o possuo conhecimento registrado na base para orientar sobre essa situaÃ§Ã£o especÃ­fica.\n\nðŸ“Œ *RecomendaÃ§Ã£o:* Caso necessite de apoio, vocÃª pode solicitar falar diretamente com um atendente humano.';
+        return {
+            replyMessage: fallbackMsg,
+            buttons: universalButtons,
+            buttonMode: 'interactive',
+            handledByFlow: true,
+            source: 'AI_FALLBACK',
         };
     }
     async listKnowledgeProcedures(conversation, contact, variables) {

@@ -580,54 +580,143 @@
       </div>
 
       <div class="space-y-3 mb-6">
-        <!-- Option 1: Ollama Local -->
-        <label id="card-ai-ollama" class="p-4 rounded-xl border border-emerald-500/50 bg-emerald-950/20 flex items-start gap-3.5 cursor-pointer hover:border-emerald-400 transition-all">
-          <input type="radio" name="ai_provider" value="ollama" checked onchange="toggleAiFields()" class="mt-1 text-emerald-600 focus:ring-emerald-500">
-          <div class="flex-1">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-white flex items-center gap-2">
-                <span>🏠</span> Ollama Local Autônomo (Recomendado)
+        <!-- Option 1: Ollama Local (Altamente Recomendado) -->
+        <label id="card-ai-ollama" class="p-5 rounded-2xl border-2 border-emerald-500 bg-gradient-to-r from-emerald-950/40 via-slate-900/90 to-slate-900/60 flex items-start gap-3.5 cursor-pointer hover:border-emerald-400 transition-all shadow-xl shadow-emerald-500/10 ring-1 ring-emerald-500/30">
+          <input type="radio" name="ai_provider" value="ollama" checked onchange="toggleAiFields()" class="mt-1.5 h-4 w-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span class="text-base">🏠</span> IA Local Autônoma (Ollama)
+                <span class="text-[10px] px-2.5 py-0.5 rounded-full font-extrabold bg-emerald-500 text-slate-950 uppercase tracking-wider shadow-sm">Altamente Recomendado</span>
               </span>
-              <span class="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400">100% Offline & Seguro</span>
+              <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                <span>🔒</span> 100% Offline & Seguro
+              </span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
-              Executa no próprio servidor. As conversas da sua empresa nunca saem da sua rede interna.
+            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+              Executa diretamente no próprio servidor via Docker/Ollama. <strong>Zero custos de API</strong> e <strong>máxima privacidade</strong>: conversas, dados corporativos e clientes nunca saem da sua infraestrutura.
             </p>
-            <div id="ollama-select" class="mt-3 space-y-2.5">
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <label class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer hover:border-emerald-500/50 transition-all">
-                  <input type="radio" name="ai_model_ollama" value="qwen2.5:3b" checked>
-                  <div>
-                    <span class="font-bold text-slate-200 block text-[11px]">Qwen 2.5:3b</span>
-                    <span class="text-[9px] text-emerald-400">Padrão (~3 GB RAM)</span>
+
+            <!-- Container de Modelos e Pré-instalação -->
+            <div id="ollama-select" class="mt-4 space-y-3.5">
+              
+              <!-- Checkbox / Toggle de Pré-Instalação Automática -->
+              <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/40 flex items-start gap-3 hover:border-emerald-500/70 transition-all">
+                <input type="checkbox" id="chk-preinstall-ai" checked onchange="updateSummary()" class="mt-1 h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-700 bg-slate-900 cursor-pointer">
+                <label for="chk-preinstall-ai" class="flex-1 cursor-pointer select-none">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold text-emerald-300">Baixar e pré-instalar modelo de IA Local automaticamente durante a instalação</span>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Padrão Recomendado</span>
                   </div>
-                </label>
-                <label class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer hover:border-emerald-500/50 transition-all">
-                  <input type="radio" name="ai_model_ollama" value="llama3.2">
-                  <div>
-                    <span class="font-bold text-slate-200 block text-[11px]">Llama 3.2</span>
-                    <span class="text-[9px] text-slate-400">Equilibrado</span>
-                  </div>
-                </label>
-                <label class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer hover:border-emerald-500/50 transition-all">
-                  <input type="radio" name="ai_model_ollama" value="deepseek-r1:1.5b">
-                  <div>
-                    <span class="font-bold text-slate-200 block text-[11px]">DeepSeek 1.5b</span>
-                    <span class="text-[9px] text-blue-400">Ultra-leve (~2 GB)</span>
-                  </div>
-                </label>
-                <label class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2 cursor-pointer hover:border-emerald-500/50 transition-all">
-                  <input type="radio" name="ai_model_ollama" value="mistral:7b">
-                  <div>
-                    <span class="font-bold text-slate-200 block text-[11px]">Mistral 7b</span>
-                    <span class="text-[9px] text-amber-400">Avançado (~8 GB)</span>
-                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                    Faz o download e configuração autônoma do modelo selecionado direto no contêiner Ollama durante a instalação para que a IA já comece pronta para responder.
+                  </p>
                 </label>
               </div>
+
+              <!-- Seleção Amigável dos Modelos de IA Local -->
               <div>
-                <label class="block text-[10px] text-slate-400 mb-1">Endereço do Host Ollama:</label>
+                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                  <span>Escolha o Modelo de IA Local:</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Modelos ultra eficientes com tags de tamanho</span>
+                </label>
+
+                <!-- Grid de Modelos com Tags de Tamanho -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  
+                  <!-- Modelo 1: Qwen 2.5:3b (Padrão Recomendado) -->
+                  <label class="model-card p-3 rounded-xl bg-emerald-950/40 border border-emerald-500 ring-1 ring-emerald-500/40 flex flex-col justify-between cursor-pointer hover:border-emerald-400 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="ai_model_ollama" value="qwen2.5:3b" checked onchange="onAiModelChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <div>
+                          <span class="font-bold text-white text-xs block">Qwen 2.5:3b</span>
+                          <span class="text-[10px] text-emerald-400 font-semibold">Padrão Recomendado</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] px-2 py-0.5 rounded-md font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">2.0 GB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                      Excelente em Português e Raciocínio de Suporte
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>Memória: ~3 GB RAM</span>
+                      <span class="text-emerald-400 font-medium">Equilibrado & Preciso</span>
+                    </div>
+                  </label>
+
+                  <!-- Modelo 2: Llama 3.2:3b -->
+                  <label class="model-card p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="ai_model_ollama" value="llama3.2:3b" onchange="onAiModelChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <div>
+                          <span class="font-bold text-white text-xs block">Llama 3.2:3b</span>
+                          <span class="text-[10px] text-blue-400 font-semibold">Meta AI Ultrarrápido</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] px-2 py-0.5 rounded-md font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/40 whitespace-nowrap">2.0 GB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                      Meta AI Ultrarrápido para conversações ágeis
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>Memória: ~3 GB RAM</span>
+                      <span class="text-blue-400 font-medium">Baixa Latência</span>
+                    </div>
+                  </label>
+
+                  <!-- Modelo 3: DeepSeek R1:1.5b -->
+                  <label class="model-card p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="ai_model_ollama" value="deepseek-r1:1.5b" onchange="onAiModelChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <div>
+                          <span class="font-bold text-white text-xs block">DeepSeek R1:1.5b</span>
+                          <span class="text-[10px] text-cyan-400 font-semibold">Ultra-leve</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] px-2 py-0.5 rounded-md font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">1.1 GB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                      Raciocínio Matemático e Lógico Leve
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>Memória: ~2 GB RAM</span>
+                      <span class="text-cyan-400 font-medium">Máxima Economia</span>
+                    </div>
+                  </label>
+
+                  <!-- Modelo 4: Mistral:7b -->
+                  <label class="model-card p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="ai_model_ollama" value="mistral:7b" onchange="onAiModelChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <div>
+                          <span class="font-bold text-white text-xs block">Mistral:7b</span>
+                          <span class="text-[10px] text-amber-400 font-semibold">Alta Capacidade</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] px-2 py-0.5 rounded-md font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap">4.1 GB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-2 leading-relaxed">
+                      Alta capacidade para servidores com GPU / 16GB+ RAM
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>Memória: ~8 GB RAM</span>
+                      <span class="text-amber-400 font-medium">Requer GPU / 16GB+</span>
+                    </div>
+                  </label>
+
+                </div>
+              </div>
+
+              <!-- Endereço do Host Ollama -->
+              <div class="pt-1">
+                <label class="block text-[10px] text-slate-400 mb-1">Endereço do Host Ollama (Interno Docker):</label>
                 <input type="text" id="inp-ollama-host" value="http://host.docker.internal:11434" class="w-full px-3 py-1.5 glass-input rounded-lg text-xs text-white font-mono">
               </div>
+
             </div>
           </div>
         </label>
@@ -884,6 +973,7 @@
           <div class="flex justify-between items-center"><span class="text-slate-400">Porta Web Direta:</span> <span id="sum-web-port" class="font-mono text-white">3700</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Base de Dados:</span> <span id="sum-db" class="font-mono text-white">whatsapp_ai (PostgreSQL)</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Motor de IA:</span> <span id="sum-ai" class="font-mono text-emerald-400 font-bold">Ollama Local (qwen2.5:3b)</span></div>
+          <div id="sum-ai-preinstall-row" class="flex justify-between items-center"><span class="text-slate-400">Pré-download IA:</span> <span id="sum-ai-preinstall" class="font-mono text-emerald-400 font-bold">Automático (Na Instalação)</span></div>
           <div class="flex justify-between items-center"><span class="text-slate-400">Administrador:</span> <span id="sum-admin" class="font-mono text-white font-bold">admin@admin.com</span></div>
           <div id="sum-github-row" class="hidden flex justify-between items-center"><span class="text-slate-400">Token GitHub:</span> <span class="text-emerald-400 font-mono font-bold">Configurado (Privado)</span></div>
           <!-- SENHA EM DESTAQUE NO RESUMO -->
@@ -1272,6 +1362,19 @@
 
     document.getElementById('inp-web-port').addEventListener('input', updatePreviewUrl);
 
+    function onAiModelChange() {
+      document.querySelectorAll('input[name="ai_model_ollama"]').forEach(radio => {
+        const parentCard = radio.closest('.model-card');
+        if (!parentCard) return;
+        if (radio.checked) {
+          parentCard.className = 'model-card p-3 rounded-xl bg-emerald-950/40 border border-emerald-500 ring-1 ring-emerald-500/40 flex flex-col justify-between cursor-pointer hover:border-emerald-400 transition-all';
+        } else {
+          parentCard.className = 'model-card p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition-all';
+        }
+      });
+      updateSummary();
+    }
+
     function toggleAiFields() {
       const provider = document.querySelector('input[name="ai_provider"]:checked').value;
       const ollamaDiv = document.getElementById('ollama-select');
@@ -1285,32 +1388,44 @@
       const cardClaude = document.getElementById('card-ai-claude');
       const cardHuman = document.getElementById('card-ai-human');
 
-      // Reset borders & backgrounds
-      [cardOllama, cardOpenai, cardGemini, cardClaude, cardHuman].forEach(c => {
-        if (!c) return;
-        c.className = c.className.replace(/border-emerald-500\/50 bg-emerald-950\/20/g, 'border-slate-800 bg-slate-900/40');
-      });
-
       // Hide all specific parameter panels
       [ollamaDiv, openaiDiv, geminiDiv, claudeDiv].forEach(d => {
         if (d) d.classList.add('hidden');
       });
 
-      if (provider === 'ollama') {
-        if (ollamaDiv) ollamaDiv.classList.remove('hidden');
-        if (cardOllama) cardOllama.className = cardOllama.className.replace('border-slate-800 bg-slate-900/40', 'border-emerald-500/50 bg-emerald-950/20');
-      } else if (provider === 'openai') {
-        if (openaiDiv) openaiDiv.classList.remove('hidden');
-        if (cardOpenai) cardOpenai.className = cardOpenai.className.replace('border-slate-800 bg-slate-900/40', 'border-emerald-500/50 bg-emerald-950/20');
-      } else if (provider === 'gemini') {
-        if (geminiDiv) geminiDiv.classList.remove('hidden');
-        if (cardGemini) cardGemini.className = cardGemini.className.replace('border-slate-800 bg-slate-900/40', 'border-emerald-500/50 bg-emerald-950/20');
-      } else if (provider === 'claude') {
-        if (claudeDiv) claudeDiv.classList.remove('hidden');
-        if (cardClaude) cardClaude.className = cardClaude.className.replace('border-slate-800 bg-slate-900/40', 'border-emerald-500/50 bg-emerald-950/20');
-      } else if (provider === 'human') {
-        if (cardHuman) cardHuman.className = cardHuman.className.replace('border-slate-800 bg-slate-900/40', 'border-emerald-500/50 bg-emerald-950/20');
-      }
+      // Reset base card styling
+      const allCards = [
+        { el: cardOllama, id: 'ollama' },
+        { el: cardOpenai, id: 'openai' },
+        { el: cardGemini, id: 'gemini' },
+        { el: cardClaude, id: 'claude' },
+        { el: cardHuman, id: 'human' }
+      ];
+
+      allCards.forEach(item => {
+        if (!item.el) return;
+        if (item.id === 'ollama') {
+          // Ollama card has dedicated high-tech recommendation gradient
+          if (provider === 'ollama') {
+            item.el.className = 'p-5 rounded-2xl border-2 border-emerald-500 bg-gradient-to-r from-emerald-950/40 via-slate-900/90 to-slate-900/60 flex items-start gap-3.5 cursor-pointer hover:border-emerald-400 transition-all shadow-xl shadow-emerald-500/10 ring-1 ring-emerald-500/30';
+          } else {
+            item.el.className = 'p-5 rounded-2xl border border-slate-800 bg-slate-900/40 flex items-start gap-3.5 cursor-pointer hover:border-slate-700 transition-all';
+          }
+        } else {
+          if (item.id === provider) {
+            item.el.className = 'p-4 rounded-xl border border-emerald-500/50 bg-emerald-950/20 flex items-start gap-3.5 cursor-pointer hover:border-emerald-400 transition-all';
+          } else {
+            item.el.className = 'p-4 rounded-xl border border-slate-800 bg-slate-900/40 flex items-start gap-3.5 cursor-pointer hover:border-slate-700 transition-all';
+          }
+        }
+      });
+
+      if (provider === 'ollama' && ollamaDiv) ollamaDiv.classList.remove('hidden');
+      if (provider === 'openai' && openaiDiv) openaiDiv.classList.remove('hidden');
+      if (provider === 'gemini' && geminiDiv) geminiDiv.classList.remove('hidden');
+      if (provider === 'claude' && claudeDiv) claudeDiv.classList.remove('hidden');
+
+      updateSummary();
     }
 
     function updateSummary() {
@@ -1324,21 +1439,33 @@
 
       const provider = document.querySelector('input[name="ai_provider"]:checked').value;
       const sumAi = document.getElementById('sum-ai');
+      const sumAiPreRow = document.getElementById('sum-ai-preinstall-row');
+      const sumAiPre = document.getElementById('sum-ai-preinstall');
+
       if (sumAi) {
         if (provider === 'ollama') {
           const m = document.querySelector('input[name="ai_model_ollama"]:checked')?.value || 'qwen2.5:3b';
+          const isPre = document.getElementById('chk-preinstall-ai')?.checked ?? true;
           sumAi.innerText = `Ollama Local (${m})`;
-        } else if (provider === 'openai') {
-          const m = document.getElementById('sel-openai-model')?.value || 'gpt-4o-mini';
-          sumAi.innerText = `OpenAI (${m})`;
-        } else if (provider === 'gemini') {
-          const m = document.getElementById('sel-gemini-model')?.value || 'gemini-1.5-flash';
-          sumAi.innerText = `Google Gemini (${m})`;
-        } else if (provider === 'claude') {
-          const m = document.getElementById('sel-claude-model')?.value || 'claude-3-5-haiku';
-          sumAi.innerText = `Anthropic Claude (${m})`;
+          if (sumAiPreRow) sumAiPreRow.classList.remove('hidden');
+          if (sumAiPre) {
+            sumAiPre.innerText = isPre ? 'Automático (Na Instalação)' : 'Desativado (Download Posterior)';
+            sumAiPre.className = isPre ? 'font-mono text-emerald-400 font-bold' : 'font-mono text-amber-400 font-bold';
+          }
         } else {
-          sumAi.innerText = `Atendimento Humano Manual (Sem IA)`;
+          if (sumAiPreRow) sumAiPreRow.classList.add('hidden');
+          if (provider === 'openai') {
+            const m = document.getElementById('sel-openai-model')?.value || 'gpt-4o-mini';
+            sumAi.innerText = `OpenAI (${m})`;
+          } else if (provider === 'gemini') {
+            const m = document.getElementById('sel-gemini-model')?.value || 'gemini-1.5-flash';
+            sumAi.innerText = `Google Gemini (${m})`;
+          } else if (provider === 'claude') {
+            const m = document.getElementById('sel-claude-model')?.value || 'claude-3-5-haiku';
+            sumAi.innerText = `Anthropic Claude (${m})`;
+          } else {
+            sumAi.innerText = `Atendimento Humano Manual (Sem IA)`;
+          }
         }
       }
 
@@ -1545,23 +1672,29 @@
       let aiKey = '';
       let aiBaseUrl = 'http://host.docker.internal:11434';
       let botEnabled = true;
+      let preinstallAi = true;
 
       if (provider === 'ollama') {
         aiModel = document.querySelector('input[name="ai_model_ollama"]:checked')?.value || 'qwen2.5:3b';
         aiBaseUrl = document.getElementById('inp-ollama-host')?.value?.trim() || 'http://host.docker.internal:11434';
+        preinstallAi = document.getElementById('chk-preinstall-ai')?.checked ?? true;
       } else if (provider === 'openai') {
         aiModel = document.getElementById('sel-openai-model')?.value || 'gpt-4o-mini';
         aiKey = document.getElementById('inp-openai-key')?.value?.trim() || '';
         aiBaseUrl = 'https://api.openai.com/v1';
+        preinstallAi = false;
       } else if (provider === 'gemini') {
         aiModel = document.getElementById('sel-gemini-model')?.value || 'gemini-1.5-flash';
         aiKey = document.getElementById('inp-gemini-key')?.value?.trim() || '';
+        preinstallAi = false;
       } else if (provider === 'claude') {
         aiModel = document.getElementById('sel-claude-model')?.value || 'claude-3-5-haiku-20241022';
         aiKey = document.getElementById('inp-claude-key')?.value?.trim() || '';
+        preinstallAi = false;
       } else if (provider === 'human') {
         botEnabled = false;
         aiModel = 'none';
+        preinstallAi = false;
       }
 
       const payload = {
@@ -1577,6 +1710,7 @@
         ai_model: aiModel,
         ai_key: aiKey,
         ai_base_url: aiBaseUrl,
+        preinstall_ai: preinstallAi,
         bot_enabled: botEnabled,
         enable_whisper: document.getElementById('chk-whisper').checked,
         enable_ocr: document.getElementById('chk-ocr').checked,

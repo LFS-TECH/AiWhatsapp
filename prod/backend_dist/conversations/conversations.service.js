@@ -96,6 +96,17 @@ class ConversationsService {
                 ],
             });
         }
+        if (params.userRole === 'ATTENDANT') {
+            if (params.assignedUserId && params.assignedUserId !== params.currentUserId) {
+                where.assignedUserId = params.currentUserId || '__none__';
+            }
+            andConditions.push({
+                OR: [
+                    { assignedUserId: params.currentUserId || '__none__' },
+                    { assignedUserId: null },
+                ],
+            });
+        }
         if (andConditions.length > 0) {
             where.AND = andConditions;
         }
@@ -126,6 +137,11 @@ class ConversationsService {
         const seenContacts = new Set();
         const deduplicated = [];
         for (const conv of conversations) {
+            if (params.userRole === 'ATTENDANT') {
+                if (conv.assignedUserId && conv.assignedUserId !== params.currentUserId) {
+                    continue;
+                }
+            }
             if (!seenContacts.has(conv.contactId)) {
                 seenContacts.add(conv.contactId);
                 deduplicated.push({
@@ -664,21 +680,22 @@ class ConversationsService {
         if (shouldSendCsat) {
             await new Promise((resolve) => setTimeout(resolve, 1500));
             await this.requestSatisfactionSurvey(conversationId);
+            const now = new Date();
+            const updated = await prisma_1.default.conversation.update({
+                where: { id: conversationId },
+                data: {
+                    status: 'FINISHED',
+                    mode: 'AI_AUTOMATIC',
+                    satisfactionSurveyStatus: 'PENDING_RATING',
+                    closedAt: now,
+                    lastMessageAt: now,
+                },
+                include: { contact: true, assignedUser: true },
+            });
+            (0, socket_1.emitConversationUpdated)(updated);
+            return updated;
         }
-        const now = new Date();
-        const updated = await prisma_1.default.conversation.update({
-            where: { id: conversationId },
-            data: {
-                status: 'FINISHED',
-                mode: 'AI_AUTOMATIC',
-                satisfactionSurveyStatus: shouldSendCsat ? 'PENDING_RATING' : 'NONE',
-                closedAt: now,
-                lastMessageAt: now,
-            },
-            include: { contact: true, assignedUser: true },
-        });
-        (0, socket_1.emitConversationUpdated)(updated);
-        return updated;
+        return this.finalizeConversation(conversationId, notes, attendantName);
     }
     async sendAttendantSignatureCard(conversationId, attendantUserId) {
         try {
@@ -745,7 +762,18 @@ class ConversationsService {
             },
             orderBy: { createdAt: 'desc' },
         });
-        const protocolNum = activeProtocol?.number || conversation.currentProtocolNumber || await generateProtocolNumber();
+        let protocolNum = activeProtocol?.number;
+        if (!protocolNum) {
+            if (conversation.currentProtocolNumber) {
+                const existingProto = await prisma_1.default.protocol.findUnique({ where: { number: conversation.currentProtocolNumber } });
+                if (!existingProto) {
+                    protocolNum = conversation.currentProtocolNumber;
+                }
+            }
+            if (!protocolNum) {
+                protocolNum = await generateProtocolNumber();
+            }
+        }
         let problemSummary = '';
         try {
             const vars = JSON.parse(conversation.flowVariables || '{}');
@@ -830,7 +858,7 @@ class ConversationsService {
                         status: 'FINISHED',
                         closedAt: now,
                         durationSeconds,
-                        closedBy: activeProtocol.closedBy || closedBy,
+                        closedBy: activeProtocol?.closedBy || closedBy,
                         ticketNumber: conversation.ticketNumber || undefined,
                         problemSummary: problemSummary || undefined,
                         flowVariables: conversation.flowVariables,
@@ -859,7 +887,7 @@ class ConversationsService {
                         startedAt: startTime,
                         closedAt: now,
                         durationSeconds,
-                        closedBy: activeProtocol.closedBy || closedBy,
+                        closedBy: activeProtocol?.closedBy || closedBy,
                         isSimulated: Boolean(conversation.isSimulated),
                     },
                 });
@@ -871,6 +899,7 @@ class ConversationsService {
                 status: 'FINISHED',
                 closedAt: now,
                 lastMessageAt: now,
+                currentProtocolNumber: protocolNum || conversation.currentProtocolNumber,
             },
             include: { contact: true, assignedUser: true },
         });
