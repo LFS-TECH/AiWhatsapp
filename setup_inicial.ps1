@@ -374,7 +374,7 @@ if ($missingImages.Count -gt 0) {
                 }
             }
         } elseif ($opcaoDownload -eq "2") {
-            $releasePageUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/tag/v1.0.0"
+            $releasePageUrl = "https://github.com/LFS-TECH/AiWhatsapp/releases/tag/v1.1.0"
             Write-Host ""
             Write-Host "[-] Abrindo a página de Release oficial no navegador..." -ForegroundColor Cyan
             Write-Host "    URL: $releasePageUrl" -ForegroundColor Gray

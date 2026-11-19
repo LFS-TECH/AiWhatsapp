@@ -342,7 +342,7 @@ $githubToken = $Token
 $tokenValid = $false
 
 $repoName = "LFS-TECH/AiWhatsapp"
-$releaseTag = "v1.0.0"
+$releaseTag = "v1.1.0"
 $assetName = "imagens_docker.tar"
 $s3Url = $null
 
@@ -373,7 +373,7 @@ while (-not $tokenValid) {
         }
     }
     
-    # 4. Validar o Token conectando ao GitHub Release v1.0.0
+    # 4. Validar o Token conectando ao GitHub Release v1.1.0
     Write-Host ""
     Write-Host "[-] Testando autenticação no GitHub..." -NoNewline
     
