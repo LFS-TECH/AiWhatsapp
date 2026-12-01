@@ -3,7 +3,7 @@ chcp 65001 >nul
 title FAZER BACKUP DO BANCO - WHATSAPP AI
 color 0B
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo           WHATSAPP AI - BACKUP DO BANCO DE DADOS (POSTGRESQL)
@@ -53,7 +53,7 @@ echo  Arquivo salvo em:
 echo   -^> %BACKUP_FILE%
 echo.
 echo Para restaurar este backup quando necessario, utilize:
-echo   -^> executores\4_Deploy_e_Manutencao\RESTAURAR_BACKUP.bat
+echo   -^> 🛠️ INSTALL E MANUTENÇÃO\utilitarios\3_Logs_e_Backup\RESTAURAR_BACKUP.bat
 echo =====================================================================
 echo.
 pause

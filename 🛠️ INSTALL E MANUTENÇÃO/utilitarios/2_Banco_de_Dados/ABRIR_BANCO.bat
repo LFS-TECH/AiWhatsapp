@@ -3,7 +3,7 @@ chcp 65001 >nul
 title TERMINAL DO BANCO DE DADOS (PostgreSQL 5434)
 color 0B
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo         WHATSAPP AI - CONEXAO DIRETA COM O BANCO DE DADOS

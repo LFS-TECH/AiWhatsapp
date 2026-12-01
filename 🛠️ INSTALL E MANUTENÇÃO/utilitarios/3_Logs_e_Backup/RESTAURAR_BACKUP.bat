@@ -3,7 +3,7 @@ chcp 65001 >nul
 title RESTAURAR BACKUP DO BANCO - WHATSAPP AI
 color 0C
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo         WHATSAPP AI - RESTAURACAO DE BACKUP DO BANCO DE DADOS

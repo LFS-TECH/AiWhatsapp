@@ -67,11 +67,10 @@ git clone https://github.com/SEU_USUARIO/whatsapp-ai.git
 cd whatsapp-ai
 ```
 
-Basta dar **dois cliques** no assistente web na raiz:
+Basta dar **dois cliques** no assistente web dentro de `🛠️ INSTALL E MANUTENÇÃO\`:
 ```
-1_INSTALAR_OU_ATUALIZAR.bat
+🛠️ INSTALL E MANUTENÇÃO\1_INSTALAR_OU_ATUALIZAR.bat
 ```
-*(Ou execute `executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat`)*
 
 O assistente web interativo em `http://localhost:5000` cuidará de:
 1. Verificar os pré-requisitos do Docker e diagnóstico de CPU/RAM.

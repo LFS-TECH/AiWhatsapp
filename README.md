@@ -270,19 +270,19 @@ Caso a organização opte por utilizar modelos hospedados em nuvem para lidar co
 
 ---
 
-## 🗂️ Catálogo da Central de Executores (`executores/`)
+## 🗂️ Central Unificada de Scripts (`🛠️ INSTALL E MANUTENÇÃO/`)
 
-Os utilitários complementares e avançados foram organizados por categoria dentro do diretório `executores/` (sem duplicar os atalhos principais de `🛠️ INSTALL E MANUTENÇÃO/`):
+Todos os scripts operacionais, instalador web, utilitários de banco, backup e SSL foram unificados dentro de `🛠️ INSTALL E MANUTENÇÃO/` (sem pastas duplicadas):
 
 | Categoria | Pasta | Principais Scripts | Descrição Técnica |
 | :--- | :--- | :--- | :--- |
-| **1. Pacotes Docker** | `executores\1_Instaladores_e_Imagens\` | `BAIXAR_IMAGENS_DIRETO.bat`<br>`EXPORTAR_PACOTE_NOVO_PC.bat` | Download antecipado das imagens via terminal e empacotamento em `imagens_docker.tar` para servidores offline. |
-| **2. Banco de Dados** | `executores\2_Banco_de_Dados\` | `ABRIR_BANCO.bat`<br>`RESETAR_SENHA_ADMIN.bat`<br>`CRIAR_ADMIN_EMERGENCIAL.bat`<br>`INSERIR_FLUXOS_DE_TESTE.bat` | Terminal CLI `psql` direto no contêiner PostgreSQL 16 (porta 5434), gestão segura de credenciais e seeder de fluxos. |
-| **3. Monitoramento** | `executores\3_Ambientes_e_Monitoramento\` | `VER_LOGS.bat`<br>`diagnostico_metricas_reais.ps1` | Monitoramento de logs em tempo real (`--tail 100 -f`) e diagnóstico de saúde da stack. |
-| **4. Deploy & Manutenção** | `executores\4_Deploy_e_Manutencao\` | `FAZER_BACKUP.bat`<br>`RESTAURAR_BACKUP.bat` | Geração de backup `.sql` consistente via `pg_dump` em `backups_seguranca/` e restauração orientada. |
-| **5. Rede & Segurança SSL** | `executores\5_Rede_e_Seguranca_SSL\` | `GERAR_CERTIFICADO_SSL.bat`<br>`gerar_certificado_ssl.ps1` | Geração isolada de certificados X.509 v3 com extensões SAN para IP e DNS em `prod/ssl/`. |
+| **Atalhos Principais** | `🛠️ INSTALL E MANUTENÇÃO\` | `1_INSTALAR_OU_ATUALIZAR.bat` .. `6_CONFIGURAR_NGINX_HTTPS.bat` | Assistente Web (`:5000`), inicialização, parada, diagnóstico, limpeza total e configuração Nginx/HTTPS. |
+| **1. Pacotes Docker** | `🛠️ INSTALL E MANUTENÇÃO\utilitarios\1_Pacotes_Docker\` | `BAIXAR_IMAGENS_DIRETO.bat`<br>`EXPORTAR_PACOTE_NOVO_PC.bat` | Download antecipado das imagens via terminal e empacotamento em `imagens_docker.tar` para servidores offline. |
+| **2. Banco de Dados** | `🛠️ INSTALL E MANUTENÇÃO\utilitarios\2_Banco_de_Dados\` | `ABRIR_BANCO.bat`<br>`RESETAR_SENHA_ADMIN.bat`<br>`CRIAR_ADMIN_EMERGENCIAL.bat`<br>`INSERIR_FLUXOS_DE_TESTE.bat` | Terminal CLI `psql` direto no contêiner PostgreSQL 16 (porta 5434), gestão segura de credenciais e seeder de fluxos. |
+| **3. Logs & Backup** | `🛠️ INSTALL E MANUTENÇÃO\utilitarios\3_Logs_e_Backup\` | `VER_LOGS.bat`<br>`FAZER_BACKUP.bat`<br>`RESTAURAR_BACKUP.bat` | Logs em tempo real (`--tail 100 -f`), dump `.sql` via `pg_dump` em `backups_seguranca/` e restauração orientada. |
+| **4. Rede & SSL** | `🛠️ INSTALL E MANUTENÇÃO\utilitarios\4_Rede_SSL\` | `GERAR_CERTIFICADO_SSL.bat` | Geração isolada de certificados X.509 v3 com extensões SAN para IP e DNS em `prod/ssl/`. |
 
-*Para documentação exaustiva de cada script, consulte o arquivo [executores/README.md](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/executores/README.md).*
+*Para detalhes completos, consulte [🛠️ INSTALL E MANUTENÇÃO/README.md](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/🛠️%20INSTALL%20E%20MANUTENÇÃO/README.md).*
 
 ---
 
@@ -332,7 +332,7 @@ docker compose -f prod/docker-compose.yml stop
 
 * 📘 [Guia de Instalação e Implantação Detalhado](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/INSTALACAO.md) — Requisitos de sistema, passo a passo ilustrado, instalação Linux e modo offline.
 * 🏛️ [Arquitetura Técnica do Sistema](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/ARQUITETURA.md) — Mapeamento detalhado de portas, volumes, fluxo conversacional e motor de prompts em camadas.
-* 📂 [Catálogo de Executores Automatizados](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/executores/README.md) — Guia completo de scripts para operações, manutenção e banco de dados.
+* 📂 [Guia da Central de Scripts e Manutenção](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/🛠️%20INSTALL%20E%20MANUTENÇÃO/README.md) — Guia completo de scripts para operações, manutenção e banco de dados.
 * 🔒 [Guia de Certificados Digitais, HTTPS e DNS](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/GUIA_HTTPS_CERTIFICADO_E_DNS.md) — Procedimentos para configuração de SSL e domínios corporativos.
 * 🛡️ [Políticas de Segurança e Hardening](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/POLITICAS_DE_SEGURANCA_FABRIL.md) — Boas práticas de segurança de rede, firewall e segredos operacionais.
 * 📦 [Guia de Publicação no Git e Operação](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/GUIA_PUBLICACAO_GIT_E_AMBIENTES.md) — Diretrizes de higienização do repositório e versionamento seguro.

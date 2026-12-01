@@ -3,7 +3,7 @@ chcp 65001 >nul
 title BAIXAR IMAGENS DOCKER - WHATSAPP AI
 color 0B
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo    WHATSAPP AI - DOWNLOAD DIRETO DE IMAGENS DOCKER VIA TERMINAL

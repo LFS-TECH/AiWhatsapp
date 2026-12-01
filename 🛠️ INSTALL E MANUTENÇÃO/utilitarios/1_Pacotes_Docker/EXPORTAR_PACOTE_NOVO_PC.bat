@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Exportar Pacote WhatsApp AI para Novo Computador
 color 0B
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo    WHATSAPP AI - EXPORTADOR DE IMAGENS PARA NOVO COMPUTADOR

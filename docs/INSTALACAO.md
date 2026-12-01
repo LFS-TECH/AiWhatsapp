@@ -63,11 +63,10 @@ O sistema disponibiliza um **Assistente de Instalação Web Interativo** na port
 ### Passo a Passo de Execução:
 
 1. **Abra o Docker Desktop** e confirme que o serviço está ativo.
-2. Na raiz da pasta do projeto, dê um duplo clique no arquivo:
+2. Abra a pasta `🛠️ INSTALL E MANUTENÇÃO\` e dê um duplo clique no arquivo:
    ```cmd
    1_INSTALAR_OU_ATUALIZAR.bat
    ```
-   *(Ou execute `executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat`)*.
 3. O script iniciará um microserviço HTTP local e abrirá automaticamente seu navegador padrão em:
    👉 **`http://localhost:5000`**
 
@@ -191,7 +190,7 @@ Em ambientes fabris ou redes corporativas restritas sem acesso direto à interne
 ### Como Funciona o Pacote `imagens_docker.tar`:
 1. Em uma máquina com acesso à internet, execute o script:
    ```cmd
-   executores\1_Instaladores_e_Imagens\EXPORTAR_PACOTE_NOVO_PC.bat
+   🛠️ INSTALL E MANUTENÇÃO\utilitarios\1_Pacotes_Docker\EXPORTAR_PACOTE_NOVO_PC.bat
    ```
    * O script compilará e empacotará todas as imagens essenciais do sistema em um único arquivo compactado `imagens_docker.tar` (~778 MB).
 2. Copie o arquivo `imagens_docker.tar` para a raiz do repositório no servidor isolado (via pendrive ou storage local de rede).
@@ -227,12 +226,12 @@ Para facilitar a rotina dos administradores, scripts rápidos estão posicionado
 ### Recuperação e Reset de Credenciais de Administrador
 
 Caso esqueça a senha de acesso ao painel:
-1. Navegue até a pasta `executores\2_Banco_de_Dados\`.
+1. Navegue até a pasta `🛠️ INSTALL E MANUTENÇÃO\utilitarios\2_Banco_de_Dados\`.
 2. Para trocar interativamente a senha de qualquer usuário:
    ```cmd
    RESETAR_SENHA_ADMIN.bat
    ```
-3. Para restabelecer o usuário de emergência padrão (`admin@admin.com` / `Admin@2026`) com 1 clique:
+3. Para criar ou redefinir o administrador emergencial com senha personalizada ou aleatória:
    ```cmd
    CRIAR_ADMIN_EMERGENCIAL.bat
    ```
@@ -247,7 +246,7 @@ Caso esqueça a senha de acesso ao painel:
 #### Gerar Backup Imediato:
 Execute o script:
 ```cmd
-executores\4_Deploy_e_Manutencao\FAZER_BACKUP.bat
+🛠️ INSTALL E MANUTENÇÃO\utilitarios\3_Logs_e_Backup\FAZER_BACKUP.bat
 ```
 * O script utiliza o utilitário nativo `pg_dump` do PostgreSQL no contêiner `whatsapp_banco_dados`.
 * Gera um arquivo `.sql` consistente e carimbado com data e hora dentro da pasta `backups_seguranca/`.
@@ -256,7 +255,7 @@ executores\4_Deploy_e_Manutencao\FAZER_BACKUP.bat
 #### Restaurar Backup Existente:
 Para restaurar a base de dados a partir de um arquivo `.sql`:
 ```cmd
-executores\4_Deploy_e_Manutencao\RESTAURAR_BACKUP.bat
+🛠️ INSTALL E MANUTENÇÃO\utilitarios\3_Logs_e_Backup\RESTAURAR_BACKUP.bat
 ```
 * O script lista os backups disponíveis, solicita a confirmação do administrador e aplica a restauração garantindo a consistência relacional.
 
@@ -265,16 +264,10 @@ executores\4_Deploy_e_Manutencao\RESTAURAR_BACKUP.bat
 ### Ativação de HTTPS e Certificados Digitais
 
 Para operar em ambiente de produção com criptografia de ponta a ponta:
-1. Acesse `executores\5_Rede_e_Seguranca_SSL\`.
-2. Execute:
+1. Para configurar domínio/IP no Nginx, gerar certificado SSL X.509 v3 e reiniciar o proxy em um único passo, execute:
    ```cmd
-   GERAR_CERTIFICADO_SSL.bat
+   🛠️ INSTALL E MANUTENÇÃO\6_CONFIGURAR_NGINX_HTTPS.bat
    ```
-   * O utilitário gera automaticamente certificados X.509 v3 com extensões SAN (Subject Alternative Names) para o IP do servidor e nomes de domínio corporativos (ex: `whatsapp.suaempresa.local`).
-3. Execute:
-   ```cmd
-   CONFIGURAR_HTTPS_NGINX.bat
-   ```
-   * Carrega os certificados no proxy Nginx e habilita as portas **80 (HTTP redirecionando para HTTPS)** e **443 (HTTPS seguro com WebSockets WSS)**.
-4. Para orientações avançadas sobre integração com autoridades certificadoras corporativas (Active Directory Certificate Services, Let's Encrypt ou Certificados Wildcard), consulte o manual técnico:
+2. Caso deseje apenas gerar/renovar o certificado isoladamente, utilize `🛠️ INSTALL E MANUTENÇÃO\utilitarios\4_Rede_SSL\GERAR_CERTIFICADO_SSL.bat`.
+3. Para orientações avançadas sobre integração com autoridades certificadoras corporativas (Active Directory Certificate Services, Let's Encrypt ou Certificados Wildcard), consulte o manual técnico:
    👉 [GUIA_HTTPS_CERTIFICADO_E_DNS.md](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/docs/GUIA_HTTPS_CERTIFICADO_E_DNS.md).

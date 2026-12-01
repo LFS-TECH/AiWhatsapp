@@ -3,7 +3,7 @@ chcp 65001 >nul
 title CRIAR ADMIN EMERGENCIAL - WHATSAPP AI
 color 0A
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo    WHATSAPP AI - CRIACAO RAPIDA DE ADMINISTRADOR EMERGENCIAL

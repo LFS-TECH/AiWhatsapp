@@ -3,7 +3,7 @@ chcp 65001 >nul
 title GERENCIADOR DE USUARIOS E SENHAS - WHATSAPP AI
 color 0B
 
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 echo =====================================================================
 echo       WHATSAPP AI - GERENCIADOR DE USUARIOS ADMINISTRATIVOS

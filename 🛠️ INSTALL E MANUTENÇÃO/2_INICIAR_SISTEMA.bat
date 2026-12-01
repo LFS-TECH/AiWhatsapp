@@ -55,7 +55,7 @@ echo =====================================================================
 echo    SISTEMA INICIALIZADO! EXECUTANDO DIAGNOSTICO DE METRICAS REAIS
 echo =====================================================================
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "executores\3_Ambientes_e_Monitoramento\diagnostico_metricas_reais.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\🛠️ INSTALL E MANUTENÇÃO\scripts\diagnostico_metricas_reais.ps1"
 
 echo.
 pause

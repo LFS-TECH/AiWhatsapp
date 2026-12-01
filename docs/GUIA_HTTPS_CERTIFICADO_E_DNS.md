@@ -38,7 +38,7 @@ Existem **3 formas** principais de obter e utilizar um certificado digital no si
 
 ### Opção A: Certificado Corporativo Automatizado (1 Clique - Incluído no Projeto)
 O projeto agora inclui um gerador automatizado com suporte a **SAN (Subject Alternative Names)** para IP e DNS:
-1. Abra a pasta `executores\5_Rede_e_Seguranca_SSL\`.
+1. Abra a pasta `🛠️ INSTALL E MANUTENÇÃO\utilitarios\4_Rede_SSL\`.
 2. Dê dois cliques em **`GERAR_CERTIFICADO_SSL.bat`**.
 3. Digite o nome desejado (ex: `whatsapp.empresa.local`).
 4. O script gerará automaticamente:
@@ -99,7 +99,7 @@ Se você deseja testar em máquinas específicas antes de alterar o DNS da empre
 Após gerar ou colar o certificado na pasta `ssl\`:
 1. Execute o script:
    ```bat
-   executores\5_Rede_e_Seguranca_SSL\CONFIGURAR_HTTPS_NGINX.bat
+   🛠️ INSTALL E MANUTENÇÃO\6_CONFIGURAR_NGINX_HTTPS.bat
    ```
 2. Escolha o ambiente:
    - **[1] Produção**: O Nginx escutará na porta padrão **80** (HTTP) e **443** (HTTPS seguro).
