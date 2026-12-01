@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.Drawing
+﻿Add-Type -AssemblyName System.Drawing
 
 $baseDir = "C:\Users\SRV-APP-IA\Documents\Whatsapp AI\migracao\frontend_custom\public"
 $srcPath = Join-Path $baseDir "icon.jpg"

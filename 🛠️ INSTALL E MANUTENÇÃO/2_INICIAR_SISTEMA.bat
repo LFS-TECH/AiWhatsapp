@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 chcp 65001 >nul
 title INICIAR SISTEMA - WHATSAPP AI
 cd /d "%~dp0.."
