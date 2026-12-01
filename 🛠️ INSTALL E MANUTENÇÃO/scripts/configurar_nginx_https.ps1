@@ -48,9 +48,13 @@ $defaultDomain = switch ($cenario) {
 }
 
 Write-Host ""
-$domain = Read-Host "Informe o domínio ou hostname desejado [Padrão: $defaultDomain]"
+$domain = Read-Host "Informe o domínio ou hostname desejado (ex: testeai.empresa.com.br) [Padrão: $defaultDomain]"
 if ([string]::IsNullOrWhiteSpace($domain)) { $domain = $defaultDomain }
 $domain = $domain.Trim().ToLower()
+$domain = $domain -replace '^https?://', ''
+$domain = ($domain -split '/')[0]
+$domain = ($domain -split ':')[0]
+if ([string]::IsNullOrWhiteSpace($domain)) { $domain = $defaultDomain }
 
 # 1. Atualizar server_name e HSTS no prod\nginx.conf (SEM UTF-8 BOM, pois BOM quebra o Nginx!)
 Write-Host ""
@@ -142,9 +146,36 @@ try {
     $addrs = [System.Net.Dns]::GetHostAddresses($domain) | ForEach-Object { $_.IPAddressToString }
     if ($addrs -contains $lanIp -or $addrs -contains "127.0.0.1") { $dnsResolved = $true }
 } catch {}
-if (-not $dnsResolved -and $domain -ne "localhost") {
+
+if (-not $dnsResolved -and $domain -ne "localhost" -and $domain -ne "127.0.0.1") {
     Write-Host "[AVISO DNS] O dominio '$domain' ainda nao resolve nesta maquina para '$lanIp'." -ForegroundColor Yellow
-    Write-Host "            Enquanto o DNS nao for apontado, acesse imediatamente via: https://localhost ou https://$lanIp" -ForegroundColor Cyan
+    $addHosts = Read-Host "Deseja adicionar '127.0.0.1 $domain' no arquivo hosts do Windows para acessar localmente agora? (S/N) [Padrao: S]"
+    if ([string]::IsNullOrWhiteSpace($addHosts) -or $addHosts.Trim().ToUpper() -eq "S") {
+        $hostsPath = Join-Path $env:SystemRoot "System32\drivers\etc\hosts"
+        if ($isAdmin) {
+            try {
+                $hostsContent = [System.IO.File]::ReadAllText($hostsPath, [System.Text.Encoding]::UTF8)
+                $escapedDomain = [regex]::Escape($domain)
+                $hostsLines = $hostsContent -split "`r?`n" | Where-Object {
+                    $_ -notmatch "^\s*[^\s#]+\s+.*\b$escapedDomain\b"
+                }
+                $newEntry = "127.0.0.1`t$domain`t# WhatsApp AI"
+                $updatedHosts = (($hostsLines | Where-Object { $_ -ne $null }) -join "`r`n").TrimEnd() + "`r`n" + $newEntry + "`r`n"
+                [System.IO.File]::WriteAllText($hostsPath, $updatedHosts, $utf8NoBom)
+                $null = ipconfig /flushdns 2>&1
+                Write-Host "[OK] Entrada adicionada em '$hostsPath': $newEntry" -ForegroundColor Green
+            } catch {
+                Write-Host "[AVISO] Falha ao gravar no arquivo hosts ($($_.Exception.Message))." -ForegroundColor Yellow
+                Write-Host "        Adicione manualmente em '$hostsPath': 127.0.0.1    $domain" -ForegroundColor Cyan
+            }
+        } else {
+            Write-Host "[AVISO] Sem permissao de Administrador para editar '$hostsPath'." -ForegroundColor Yellow
+            Write-Host "        Execute '6_CONFIGURAR_NGINX_HTTPS.bat' como Administrador (botao direito -> Executar como administrador)" -ForegroundColor Cyan
+            Write-Host "        ou adicione manualmente em '$hostsPath': 127.0.0.1    $domain" -ForegroundColor Cyan
+        }
+    } else {
+        Write-Host "            Enquanto o DNS nao for apontado, acesse localmente via: https://localhost ou https://$lanIp" -ForegroundColor Cyan
+    }
 }
 
 # 4. Exibir passo a passo específico do cenário escolhido
