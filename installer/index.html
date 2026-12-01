@@ -1248,7 +1248,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-slate-300">
               <div class="p-3 rounded-xl bg-slate-950/75 border border-white/[0.06]">
                 <strong class="text-cyan-300 block mb-1">1. Baixar Arquivo</strong>
-                Clique em <em>Baixar Certificado</em> acima (ou acesse <code class="font-mono">http://localhost/certificado.crt</code>).
+                Clique em <em>Baixar Certificado</em> acima (ou abra <code class="font-mono">prod\ssl\aiwatsapp.crt</code> na pasta do sistema).
               </div>
               <div class="p-3 rounded-xl bg-slate-950/75 border border-white/[0.06]">
                 <strong class="text-cyan-300 block mb-1">2. Instalar no Windows</strong>
@@ -1948,6 +1948,15 @@
 
             playFanfare();
             launchConfetti();
+
+            fetch('/api/download-cert')
+              .then(r => (r.ok ? r.blob() : null))
+              .then(blob => {
+                if (!blob) return;
+                const certLink = document.querySelector('a[href="/api/download-cert"]');
+                if (certLink) certLink.href = URL.createObjectURL(blob);
+              })
+              .catch(() => {});
           }
         } catch (e) {}
       }, 1400);

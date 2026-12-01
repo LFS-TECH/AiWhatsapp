@@ -76,10 +76,46 @@ function Generate-SecureSecret {
     return -join ($bytes | ForEach-Object { "{0:x2}" -f $_ })
 }
 
+function Test-InstallCompleted {
+    param([string]$ProgressPath)
+    if (-not (Test-Path $ProgressPath)) { return $false }
+    try {
+        $raw = [System.IO.File]::ReadAllText($ProgressPath, [System.Text.Encoding]::UTF8)
+        $obj = $raw | ConvertFrom-Json
+        return ($obj.done -eq $true -and (-not $obj.error))
+    } catch {
+        return $false
+    }
+}
+
+$installStarted = $false
+$doneObservedAt = $null
+$pendingContext = $null
+$progressFilePath = Join-Path $projectRoot "installer\progress.json"
+
 # Loop de atendimento de requisições HTTP
 try {
     while ($listener.IsListening) {
-        $context = $listener.GetContext()
+        if ($null -ne $doneObservedAt -and (((Get-Date) - $doneObservedAt).TotalSeconds -ge 4)) {
+            Write-Host "  [OK] Instalador encerrado automaticamente." -ForegroundColor Green
+            break
+        }
+
+        if ($null -eq $pendingContext) {
+            $pendingContext = $listener.BeginGetContext($null, $null)
+        }
+
+        $waitMs = if ($null -ne $doneObservedAt) { 500 } else { 1000 }
+        if (-not $pendingContext.AsyncWaitHandle.WaitOne($waitMs)) {
+            if ($installStarted -and $null -eq $doneObservedAt -and (Test-InstallCompleted -ProgressPath $progressFilePath)) {
+                $doneObservedAt = Get-Date
+                Write-Host "  [OK] Instalação concluída! Fechando o instalador em alguns segundos..." -ForegroundColor Green
+            }
+            continue
+        }
+
+        $context = $listener.EndGetContext($pendingContext)
+        $pendingContext = $null
         $request = $context.Request
         $response = $context.Response
 
@@ -321,11 +357,10 @@ try {
 
         # 4. API: Status da Instalação (Polling)
         if ($rawUrl -eq "/api/install-status" -and $request.HttpMethod -eq "GET") {
-            $progressFile = Join-Path $projectRoot "installer\progress.json"
             $statusJson = '{"percent":0,"current_task":"Aguardando início...","logs":[],"done":false,"error":null,"redirect_url":null}'
-            if (Test-Path $progressFile) {
+            if (Test-Path $progressFilePath) {
                 try {
-                    $statusJson = [System.IO.File]::ReadAllText($progressFile, [System.Text.Encoding]::UTF8)
+                    $statusJson = [System.IO.File]::ReadAllText($progressFilePath, [System.Text.Encoding]::UTF8)
                 } catch {}
             }
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes($statusJson)
@@ -333,6 +368,10 @@ try {
             $response.ContentLength64 = $jsonBytes.Length
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
             $response.Close()
+            if ($installStarted -and $null -eq $doneObservedAt -and (Test-InstallCompleted -ProgressPath $progressFilePath)) {
+                $doneObservedAt = Get-Date
+                Write-Host "  [OK] Instalação concluída! Fechando o instalador em alguns segundos..." -ForegroundColor Green
+            }
             continue
         }
 
@@ -343,7 +382,6 @@ try {
 
             # Salvar configuração para o runner
             $configFile = Join-Path $projectRoot "installer\config.json"
-            $progressFile = Join-Path $projectRoot "installer\progress.json"
             $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
             [System.IO.File]::WriteAllText($configFile, $bodyText, $utf8NoBom)
 
@@ -356,7 +394,9 @@ try {
                 error = $null
                 redirect_url = $null
             } | ConvertTo-Json -Depth 5
-            [System.IO.File]::WriteAllText($progressFile, $initialProgress, $utf8NoBom)
+            [System.IO.File]::WriteAllText($progressFilePath, $initialProgress, $utf8NoBom)
+            $installStarted = $true
+            $doneObservedAt = $null
 
             # Iniciar runner independente via Start-Process (desacoplado, com runspace completo)
             $runnerScript = Join-Path $PSScriptRoot "run_install.ps1"
@@ -377,7 +417,7 @@ try {
     }
 } finally {
     if ($listener) {
-        $listener.Stop()
-        $listener.Close()
+        try { $listener.Stop() } catch {}
+        try { $listener.Close() } catch {}
     }
 }
