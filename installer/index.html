@@ -507,6 +507,65 @@
         </div>
       </div>
 
+      <!-- Acesso na Rede, Domínio & HTTPS (Nginx) -->
+      <div class="sub-card p-4 sm:p-5 rounded-xl mb-5 space-y-4 border-cyan-500/20">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Como o Sistema Será Acessado na Rede (HTTPS / Domínio)</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Configure já na instalação o link oficial, certificado SSL e arquivo hosts (sem precisar rodar script separado).</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <label class="card-selectable p-3 rounded-xl border border-emerald-500/60 bg-emerald-950/20 cursor-pointer flex items-start gap-2.5">
+            <input type="radio" name="network_mode" value="local" checked onchange="onNetworkModeChange()" class="mt-0.5 text-emerald-500 cursor-pointer">
+            <div>
+              <span class="font-bold text-white block">Apenas Local</span>
+              <span class="text-[10px] text-slate-400">Uso em localhost neste PC</span>
+            </div>
+          </label>
+          <label class="card-selectable p-3 rounded-xl border border-white/10 bg-slate-900/60 cursor-pointer flex items-start gap-2.5">
+            <input type="radio" name="network_mode" value="ad" onchange="onNetworkModeChange()" class="mt-0.5 text-emerald-500 cursor-pointer">
+            <div>
+              <span class="font-bold text-white block">AD / DNS Interno</span>
+              <span class="text-[10px] text-slate-400">Rede corporativa / domínio local</span>
+            </div>
+          </label>
+          <label class="card-selectable p-3 rounded-xl border border-white/10 bg-slate-900/60 cursor-pointer flex items-start gap-2.5">
+            <input type="radio" name="network_mode" value="lan" onchange="onNetworkModeChange()" class="mt-0.5 text-emerald-500 cursor-pointer">
+            <div>
+              <span class="font-bold text-white block">Rede Local / Roteador</span>
+              <span class="text-[10px] text-slate-400">Acesso por IP ou nome .local</span>
+            </div>
+          </label>
+          <label class="card-selectable p-3 rounded-xl border border-white/10 bg-slate-900/60 cursor-pointer flex items-start gap-2.5">
+            <input type="radio" name="network_mode" value="public" onchange="onNetworkModeChange()" class="mt-0.5 text-emerald-500 cursor-pointer">
+            <div>
+              <span class="font-bold text-white block">VPS / Domínio Público</span>
+              <span class="text-[10px] text-slate-400">Internet + HSTS (Let's Encrypt)</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <div>
+            <label for="inp-domain" class="block text-xs font-semibold text-slate-300 mb-1.5">Link / Domínio de Acesso HTTPS</label>
+            <input type="text" id="inp-domain" value="localhost" placeholder="Ex: atendimento.suaempresa.com.br" oninput="onPortsInput()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm text-white font-mono">
+            <p id="domain-hint" class="text-[11px] text-slate-400 mt-1.5">Pode digitar com ou sem <code class="font-mono text-slate-300">https://</code> — o instalador ajusta automaticamente.</p>
+          </div>
+          <div class="space-y-2.5 pt-1 lg:pt-6">
+            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300">
+              <input type="checkbox" id="chk-add-hosts" checked class="mt-0.5 rounded text-emerald-500 cursor-pointer">
+              <span>Adicionar no arquivo <code class="font-mono text-[11px] text-slate-200">hosts</code> do Windows (se domínio ≠ localhost e executado como Admin)</span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300">
+              <input type="checkbox" id="chk-install-cert" checked class="mt-0.5 rounded text-emerald-500 cursor-pointer">
+              <span>Instalar certificado SSL na Raiz Confiável deste Windows (quando Admin e SSL local)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
       <!-- Preview de URLs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
         <div class="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/25 flex items-center gap-3">
@@ -1001,6 +1060,10 @@
             <span class="text-slate-400">Portas Principais</span>
             <span id="sum-web-port" class="font-mono font-bold text-white tabular-nums">Web 3700 • API 3001 • WA 3002</span>
           </div>
+          <div class="sub-card p-3.5 rounded-xl flex justify-between items-center sm:col-span-2 border-cyan-500/20">
+            <span class="text-slate-400">Rede & Link HTTPS</span>
+            <span id="sum-https" class="font-mono font-bold text-cyan-300">https://localhost (Apenas Local)</span>
+          </div>
           <div class="sub-card p-3.5 rounded-xl flex justify-between items-center">
             <span class="text-slate-400">Banco PostgreSQL 16</span>
             <span id="sum-db" class="font-mono font-semibold text-white tabular-nums">whatsapp_ai :5434</span>
@@ -1154,7 +1217,7 @@
                   <span class="h-5 w-5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
                   <div>
                     <strong class="text-white block">Acesso Seguro HTTPS (Nginx)</strong>
-                    <span class="text-[11px] text-slate-400">Disponível em <code class="font-mono text-cyan-300">https://localhost</code> (porta <code class="font-mono">443</code>).</span>
+                    <span class="text-[11px] text-slate-400">Disponível em <code id="suc-https-url" class="font-mono text-cyan-300">https://localhost</code> (porta <code class="font-mono">443</code>).</span>
                   </div>
                 </li>
                 <li class="flex items-start gap-2.5">
@@ -1391,14 +1454,65 @@
       goToStep(6);
     }
 
+    function cleanDomainValue(raw) {
+      let d = (raw || '').trim().toLowerCase();
+      d = d.replace(/^https?:\/\//, '');
+      d = d.split('/')[0].split(':')[0];
+      return d || 'localhost';
+    }
+
+    function onNetworkModeChange() {
+      playClick();
+      const mode = document.querySelector('input[name="network_mode"]:checked')?.value || 'local';
+      const domainInput = document.getElementById('inp-domain');
+      const current = cleanDomainValue(domainInput.value);
+      const defaults = {
+        local: 'localhost',
+        ad: 'whatsapp.empresa.local',
+        lan: 'whatsapp.local',
+        public: 'atendimento.suaempresa.com.br'
+      };
+      if (Object.values(defaults).includes(current) || !current) {
+        domainInput.value = defaults[mode] || 'localhost';
+      }
+      document.querySelectorAll('input[name="network_mode"]').forEach(r => {
+        const lbl = r.closest('label');
+        if (!lbl) return;
+        if (r.checked) {
+          lbl.classList.add('border-emerald-500/60', 'bg-emerald-950/20');
+          lbl.classList.remove('border-white/10', 'bg-slate-900/60');
+        } else {
+          lbl.classList.remove('border-emerald-500/60', 'bg-emerald-950/20');
+          lbl.classList.add('border-white/10', 'bg-slate-900/60');
+        }
+      });
+      const chkHosts = document.getElementById('chk-add-hosts');
+      const chkCert = document.getElementById('chk-install-cert');
+      if (mode === 'public') {
+        chkHosts.checked = false;
+        chkCert.checked = false;
+      } else if (mode === 'local') {
+        chkHosts.checked = false;
+        chkCert.checked = true;
+      } else {
+        chkHosts.checked = true;
+        chkCert.checked = true;
+      }
+      onPortsInput();
+    }
+
     function onPortsInput() {
       const web = document.getElementById('inp-web-port').value || '3700';
       const db = document.getElementById('inp-db-port').value || '5434';
       const lan = systemInfo.lan_ip || '127.0.0.1';
+      const domain = cleanDomainValue(document.getElementById('inp-domain')?.value);
       document.getElementById('preview-url').innerText = `http://localhost:${web}`;
-      document.getElementById('preview-https-url').innerText = `https://localhost (ou http://${lan}:${web})`;
+      document.getElementById('preview-https-url').innerText = domain === 'localhost'
+        ? `https://localhost (ou https://${lan})`
+        : `https://${domain} (e https://${lan})`;
       const mapDb = document.getElementById('map-db-port');
       if (mapDb) mapDb.innerText = db;
+      updateSummary();
     }
 
     function applyPortBadges(portsMap) {
@@ -1503,6 +1617,11 @@
       const api = document.getElementById('inp-api-port').value || '3001';
       const wa = document.getElementById('inp-wa-port').value || '3002';
       document.getElementById('sum-web-port').innerText = `Web ${web} • API ${api} • WA ${wa}`;
+      const netMode = document.querySelector('input[name="network_mode"]:checked')?.value || 'local';
+      const netDomain = cleanDomainValue(document.getElementById('inp-domain')?.value);
+      const modeNames = { local: 'Local', ad: 'AD / DNS', lan: 'Rede Local', public: 'Público + HSTS' };
+      const sumHttps = document.getElementById('sum-https');
+      if (sumHttps) sumHttps.innerText = `https://${netDomain} (${modeNames[netMode] || 'Local'})`;
       document.getElementById('sum-db').innerText = `${document.getElementById('inp-db-name').value} :${document.getElementById('inp-db-port').value}`;
       document.getElementById('sum-admin').innerText = document.getElementById('inp-admin-email').value;
       document.getElementById('sum-pass').innerText = document.getElementById('inp-admin-pass').value;
@@ -1711,7 +1830,11 @@
         admin_name: document.getElementById('inp-admin-name').value,
         admin_email: document.getElementById('inp-admin-email').value,
         admin_pass: document.getElementById('inp-admin-pass').value,
-        github_token: document.getElementById('inp-github-token').value.trim()
+        github_token: document.getElementById('inp-github-token').value.trim(),
+        network_mode: document.querySelector('input[name="network_mode"]:checked')?.value || 'local',
+        domain: cleanDomainValue(document.getElementById('inp-domain')?.value),
+        add_hosts: Boolean(document.getElementById('chk-add-hosts')?.checked),
+        install_cert: Boolean(document.getElementById('chk-install-cert')?.checked)
       };
 
       try {
@@ -1818,6 +1941,8 @@
             document.getElementById('btn-go-to-app').href = url;
             document.getElementById('suc-url').innerText = `https://localhost (ou http://localhost:${webPort})`;
             document.getElementById('suc-lan-url').innerText = `https://${systemInfo.lan_ip || '127.0.0.1'}`;
+            const sucHttpsEl = document.getElementById('suc-https-url');
+            if (sucHttpsEl) sucHttpsEl.innerText = `https://${cleanDomainValue(document.getElementById('inp-domain')?.value)}`;
             document.getElementById('suc-email').innerText = adminEmail;
             document.getElementById('suc-pass').innerText = adminPass;
 

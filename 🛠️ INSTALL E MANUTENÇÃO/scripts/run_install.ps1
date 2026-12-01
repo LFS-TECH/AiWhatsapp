@@ -242,6 +242,22 @@ try {
     $apiPort = if ([string]::IsNullOrWhiteSpace($data.api_port)) { "3001" } else { $data.api_port.ToString().Trim() }
     $waPort = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { "3002" } else { $data.wa_port.ToString().Trim() }
 
+    $networkMode = if ([string]::IsNullOrWhiteSpace($data.network_mode)) { "local" } else { $data.network_mode.ToString().Trim().ToLower() }
+    $rawDomain = if ([string]::IsNullOrWhiteSpace($data.domain)) { "localhost" } else { $data.domain.ToString().Trim().ToLower() }
+    $rawDomain = $rawDomain -replace '^https?://', ''
+    $rawDomain = ($rawDomain -split '/')[0]
+    $rawDomain = ($rawDomain -split ':')[0]
+    $domain = if ([string]::IsNullOrWhiteSpace($rawDomain)) { "localhost" } else { $rawDomain }
+    $addHosts = ($data.add_hosts -eq $true -or "$($data.add_hosts)".ToLower() -eq "true")
+    $installCert = ($data.install_cert -eq $true -or "$($data.install_cert)".ToLower() -eq "true")
+    $lanIp = "127.0.0.1"
+    try {
+        $ipObj = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+            $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and $_.InterfaceAlias -notlike "*Loopback*" -and $_.InterfaceAlias -notlike "*vEthernet*"
+        } | Select-Object -First 1
+        if ($ipObj -and $ipObj.IPAddress) { $lanIp = $ipObj.IPAddress }
+    } catch {}
+
     # 5. Configurar Parametros de IA
     $rawProvider = if ([string]::IsNullOrWhiteSpace($data.ai_provider)) { "ollama" } else { $data.ai_provider.ToString().ToLower().Trim() }
     
@@ -350,38 +366,47 @@ WHATSAPP_SESSION_PATH=/data/session
 
 # 7. Storage e URLs de Acesso
 STORAGE_PATH=/app/storage
-FRONTEND_URL=https://localhost
-BACKEND_URL=https://localhost
+FRONTEND_URL=https://$domain
+BACKEND_URL=https://$domain
 INTERNAL_API_URL=http://api_central:3001
 NEXT_PUBLIC_API_URL=
 NEXT_PUBLIC_WS_URL=
-CORS_ALLOWED_ORIGINS=http://localhost:$webPort,https://localhost
+CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://localhost:$webPort
 "@
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envPath, $envContent, $utf8NoBom)
-    Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath"
+    Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath (Domínio HTTPS: https://$domain)"
 
     # Atualizar parâmetros de IA no system-settings.json
     Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
 
-    # 3.9 Garantir certificados SSL do Nginx para maquinas novas (usando imagem local da API ou alpine)
+    # 3.8 Configurar server_name e HSTS no prod\nginx.conf (SEM UTF-8 BOM)
+    $nginxConfPath = Join-Path $targetFullPath "nginx.conf"
+    if (Test-Path $nginxConfPath) {
+        $confText = [System.IO.File]::ReadAllText($nginxConfPath, [System.Text.Encoding]::UTF8)
+        if ($confText.Length -gt 0 -and $confText[0] -eq [char]0xFEFF) { $confText = $confText.Substring(1) }
+        $newServerLine = "server_name $domain localhost 127.0.0.1 $lanIp _;"
+        $confUpdated = [regex]::Replace($confText, "server_name\s+[^;]+;", $newServerLine)
+        if ($networkMode -eq "public") {
+            $confUpdated = [regex]::Replace($confUpdated, '(?m)^\s*#\s*(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '        $1')
+        } else {
+            $confUpdated = [regex]::Replace($confUpdated, '(?m)^(\s*)(?!#)(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '$1# $2')
+        }
+        [System.IO.File]::WriteAllText($nginxConfPath, $confUpdated, $utf8NoBom)
+        Update-Progress -Percent 42 -Task "Nginx configurado para '$domain'..." -Log "prod\nginx.conf atualizado para '$domain' (HSTS: $($networkMode -eq 'public'))."
+    }
+
+    # 3.9 Garantir certificados SSL do Nginx (regenera se ausente ou dominio customizado)
     $sslDir = Join-Path $targetFullPath "ssl"
     $crtFile = Join-Path $sslDir "aiwatsapp.crt"
     $keyFile = Join-Path $sslDir "aiwatsapp.key"
-    if (-not (Test-Path $crtFile) -or -not (Test-Path $keyFile)) {
-        Update-Progress -Percent 45 -Task "Configurando certificados SSL do Nginx..." -Log "Gerando certificado digital SSL corporativo para o Nginx..."
+    if (-not (Test-Path $crtFile) -or -not (Test-Path $keyFile) -or $domain -ne "localhost") {
+        Update-Progress -Percent 45 -Task "Configurando certificados SSL do Nginx..." -Log "Gerando certificado digital SSL X.509 para '$domain' e '$lanIp'..."
         if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
-        $lanIp = "127.0.0.1"
-        try {
-            $ipObj = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
-                $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and $_.InterfaceAlias -notlike "*Loopback*" -and $_.InterfaceAlias -notlike "*vEthernet*"
-            } | Select-Object -First 1
-            if ($ipObj -and $ipObj.IPAddress) { $lanIp = $ipObj.IPAddress }
-        } catch {}
-        $san = "DNS:localhost,IP:127.0.0.1"
+        $san = "DNS:$domain,DNS:localhost,IP:127.0.0.1"
         if ($lanIp -ne "127.0.0.1") { $san += ",IP:$lanIp" }
-        $subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost"
+        $subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$domain"
         $sslOk = $false
         try {
             $null = docker run --rm --entrypoint openssl -v "${sslDir}:/ssl" aiwhatsapp-api_central:latest req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj "$subj" -addext "subjectAltName=$san" 2>&1
@@ -398,6 +423,38 @@ CORS_ALLOWED_ORIGINS=http://localhost:$webPort,https://localhost
             Update-Progress -Percent 48 -Task "Certificado SSL gerado com sucesso..." -Log "Certificado SSL X.509 gerado com sucesso em: $crtFile"
         } else {
             throw "Não foi possível gerar o certificado SSL obrigatório em '$crtFile'. Sem ele o Nginx (portas 80/443) não inicia."
+        }
+    }
+
+    # 3.10 Opcional: instalar certificado no Windows e registrar dominio no hosts (quando Administrador)
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if ($installCert -and $networkMode -ne "public" -and (Test-Path $crtFile)) {
+        if ($isAdmin) {
+            $null = certutil -addstore -f "Root" $crtFile 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Update-Progress -Percent 49 -Task "Certificado SSL instalado no Windows..." -Log "Certificado adicionado às Autoridades de Certificação Raiz Confiáveis."
+            }
+        } else {
+            Update-Progress -Percent 49 -Task "Aviso sobre certificado local..." -Log "Instalador sem permissão de Administrador: para remover o aviso do navegador, execute 'prod\instalar_certificado_no_windows.bat' como Admin."
+        }
+    }
+    if ($addHosts -and $domain -notin @("localhost", "127.0.0.1")) {
+        $hostsPath = Join-Path $env:SystemRoot "System32\drivers\etc\hosts"
+        if ($isAdmin) {
+            try {
+                $hostsContent = [System.IO.File]::ReadAllText($hostsPath, [System.Text.Encoding]::UTF8)
+                $escapedDomain = [regex]::Escape($domain)
+                $hostsLines = $hostsContent -split "`r?`n" | Where-Object { $_ -notmatch "^\s*[^\s#]+\s+.*\b$escapedDomain\b" }
+                $newEntry = "127.0.0.1`t$domain`t# WhatsApp AI"
+                $updatedHosts = (($hostsLines | Where-Object { $_ -ne $null }) -join "`r`n").TrimEnd() + "`r`n" + $newEntry + "`r`n"
+                [System.IO.File]::WriteAllText($hostsPath, $updatedHosts, $utf8NoBom)
+                $null = ipconfig /flushdns 2>&1
+                Update-Progress -Percent 49 -Task "Arquivo hosts atualizado..." -Log "Domínio '$domain' adicionado em '$hostsPath' (127.0.0.1)."
+            } catch {
+                Update-Progress -Percent 49 -Task "Aviso no arquivo hosts..." -Log "Não foi possível gravar '$domain' no hosts: $($_.Exception.Message)"
+            }
+        } else {
+            Update-Progress -Percent 49 -Task "Aviso sobre arquivo hosts..." -Log "Sem permissão de Admin para gravar '$domain' em '$hostsPath'. Rode 6_CONFIGURAR_NGINX_HTTPS.bat como Admin ou adicione manualmente."
         }
     }
 
@@ -620,8 +677,8 @@ main()
     }
 
     # 8. Conclusão
-    $redirectUrl = "http://localhost:$webPort/login"
-    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (ou HTTPS via Nginx em https://localhost/login)" -Done $true -RedirectUrl $redirectUrl
+    $redirectUrl = if ($domain -ne "localhost") { "https://$domain/login" } else { "http://localhost:$webPort/login" }
+    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (Local HTTP: http://localhost:$webPort/login | HTTPS: https://$domain/login)" -Done $true -RedirectUrl $redirectUrl
 
 } catch {
     $err = $_.Exception.Message
