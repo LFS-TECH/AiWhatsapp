@@ -7,7 +7,8 @@ param(
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$progressFile = Join-Path $PSScriptRoot "installer\progress.json"
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$progressFile = Join-Path $projectRoot "installer\progress.json"
 
 function Generate-SecureSecret {
     param([int]$Length = 32)
@@ -144,9 +145,9 @@ try {
 
         $desktopTar = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\imagens_docker.tar")
         $knownTarPaths = @(
-            (Join-Path $PSScriptRoot "imagens_docker.tar"),
+            (Join-Path $projectRoot "imagens_docker.tar"),
             "imagens_docker.tar",
-            (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
+            (Join-Path $projectRoot "dados\imagens_docker.tar"),
             "dados\imagens_docker.tar",
             (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
             "prod\dados\imagens_docker.tar",
@@ -182,7 +183,7 @@ try {
         # Se não encontrar ou ainda não estiverem no Docker, tentar baixar automaticamente chamando baixar_imagens.ps1
         if (-not $imagesInDocker) {
             $downloaderScript = Join-Path $PSScriptRoot "baixar_imagens.ps1"
-            $targetDadosDir = Join-Path $PSScriptRoot "dados"
+            $targetDadosDir = Join-Path $projectRoot "dados"
             if (-not (Test-Path $targetDadosDir)) {
                 New-Item -ItemType Directory -Path $targetDadosDir -Force | Out-Null
             }
@@ -297,7 +298,7 @@ try {
 
     $nodeEnv = if ($isProd) { "production" } else { "development" }
 
-    $targetFullPath = Join-Path $PSScriptRoot $targetDir
+    $targetFullPath = Join-Path $projectRoot $targetDir
     $envPath = Join-Path $targetFullPath ".env"
 
     $envContent = @"

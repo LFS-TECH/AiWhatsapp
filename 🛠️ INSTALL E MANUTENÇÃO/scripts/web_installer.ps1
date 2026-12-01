@@ -3,6 +3,7 @@
 # ==============================================================================
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Host.UI.RawUI.WindowTitle = "Instalador Web - WhatsApp AI"
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 # 1. Encontrar Porta Livre para o Servidor Web do Instalador
 $portsToTry = @(5000, 5050, 5055, 8090, 8095)
@@ -97,7 +98,7 @@ try {
 
         # 1. Servir Página HTML Principal
         if ($rawUrl -eq "/" -or $rawUrl -eq "/index.html") {
-            $htmlPath = Join-Path $PSScriptRoot "installer\index.html"
+            $htmlPath = Join-Path $projectRoot "installer\index.html"
             if (Test-Path $htmlPath) {
                 $bytes = [System.IO.File]::ReadAllBytes($htmlPath)
                 $response.ContentType = "text/html; charset=utf-8"
@@ -176,11 +177,11 @@ try {
             $desktopTar = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\imagens_docker.tar")
             $knownTarPaths = @(
                 "imagens_docker.tar",
-                (Join-Path $PSScriptRoot "imagens_docker.tar"),
+                (Join-Path $projectRoot "imagens_docker.tar"),
                 "dados\imagens_docker.tar",
-                (Join-Path $PSScriptRoot "dados\imagens_docker.tar"),
+                (Join-Path $projectRoot "dados\imagens_docker.tar"),
                 "prod\dados\imagens_docker.tar",
-                (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
+                (Join-Path $projectRoot "prod\dados\imagens_docker.tar"),
                 $desktopTar
             )
 
@@ -227,7 +228,7 @@ try {
                 images_ready = $imagesReady
                 repo_public_url = "https://github.com/LFS-TECH/AiWhatsapp"
                 ports_in_use = $portStatus
-                ssl_exists = [bool](Test-Path (Join-Path $PSScriptRoot "prod\ssl\aiwatsapp.crt"))
+                ssl_exists = [bool](Test-Path (Join-Path $projectRoot "prod\ssl\aiwatsapp.crt"))
             }
 
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json -Depth 4))
@@ -265,7 +266,7 @@ try {
 
         # 2.2 API: Download direto do Certificado Digital SSL (.crt)
         if ($rawUrl -eq "/api/download-cert" -and $request.HttpMethod -eq "GET") {
-            $certPath = Join-Path $PSScriptRoot "prod\ssl\aiwatsapp.crt"
+            $certPath = Join-Path $projectRoot "prod\ssl\aiwatsapp.crt"
             if (Test-Path $certPath) {
                 $certBytes = [System.IO.File]::ReadAllBytes($certPath)
                 $response.ContentType = "application/x-x509-ca-cert"
@@ -320,7 +321,7 @@ try {
 
         # 4. API: Status da Instalação (Polling)
         if ($rawUrl -eq "/api/install-status" -and $request.HttpMethod -eq "GET") {
-            $progressFile = Join-Path $PSScriptRoot "installer\progress.json"
+            $progressFile = Join-Path $projectRoot "installer\progress.json"
             $statusJson = '{"percent":0,"current_task":"Aguardando início...","logs":[],"done":false,"error":null,"redirect_url":null}'
             if (Test-Path $progressFile) {
                 try {
@@ -341,8 +342,8 @@ try {
             $bodyText = $reader.ReadToEnd()
 
             # Salvar configuração para o runner
-            $configFile = Join-Path $PSScriptRoot "installer\config.json"
-            $progressFile = Join-Path $PSScriptRoot "installer\progress.json"
+            $configFile = Join-Path $projectRoot "installer\config.json"
+            $progressFile = Join-Path $projectRoot "installer\progress.json"
             [System.IO.File]::WriteAllText($configFile, $bodyText, [System.Text.Encoding]::UTF8)
 
             # Inicializar arquivo de progresso

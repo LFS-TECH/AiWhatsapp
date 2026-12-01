@@ -13,7 +13,7 @@ echo [-] Iniciando o servidor web do instalador...
 echo [-] O navegador sera aberto automaticamente em http://localhost:5000
 echo.
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\web_installer.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\🛠️ INSTALL E MANUTENÇÃO\scripts\web_installer.ps1"
 
 if %ERRORLEVEL% neq 0 (
     echo.

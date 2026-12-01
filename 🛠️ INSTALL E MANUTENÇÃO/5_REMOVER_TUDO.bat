@@ -1,7 +1,7 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 title REMOVER TUDO - WHATSAPP AI
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo ============================================================================
 echo   REMOVER TUDO DO PROJETO WHATSAPP AI (CONTAINERS, VOLUMES, REDES E IMAGENS)
