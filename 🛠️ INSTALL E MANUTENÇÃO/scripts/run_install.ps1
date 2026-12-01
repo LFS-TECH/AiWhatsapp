@@ -620,8 +620,8 @@ main()
     }
 
     # 8. Conclusão
-    $redirectUrl = "https://localhost/login"
-    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (ou http://localhost:$webPort/login)" -Done $true -RedirectUrl $redirectUrl
+    $redirectUrl = "http://localhost:$webPort/login"
+    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (ou HTTPS via Nginx em https://localhost/login)" -Done $true -RedirectUrl $redirectUrl
 
 } catch {
     $err = $_.Exception.Message

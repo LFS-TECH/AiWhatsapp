@@ -52,7 +52,7 @@ $domain = Read-Host "Informe o domínio ou hostname desejado [Padrão: $defaultD
 if ([string]::IsNullOrWhiteSpace($domain)) { $domain = $defaultDomain }
 $domain = $domain.Trim().ToLower()
 
-# 1. Atualizar server_name no prod\nginx.conf (SEM UTF-8 BOM, pois BOM quebra o Nginx!)
+# 1. Atualizar server_name e HSTS no prod\nginx.conf (SEM UTF-8 BOM, pois BOM quebra o Nginx!)
 Write-Host ""
 Write-Host "[-] Atualizando server_name em prod\nginx.conf..." -NoNewline
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -60,6 +60,11 @@ $confText = [System.IO.File]::ReadAllText($nginxConf, [System.Text.Encoding]::UT
 if ($confText.Length -gt 0 -and $confText[0] -eq [char]0xFEFF) { $confText = $confText.Substring(1) }
 $newServerLine = "server_name $domain localhost 127.0.0.1 $lanIp _;"
 $confUpdated = [regex]::Replace($confText, "server_name\s+[^;]+;", $newServerLine)
+if ($cenario -eq "3") {
+    $confUpdated = [regex]::Replace($confUpdated, '(?m)^\s*#\s*(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '        $1')
+} else {
+    $confUpdated = [regex]::Replace($confUpdated, '(?m)^(\s*)(?!#)(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '$1# $2')
+}
 [System.IO.File]::WriteAllText($nginxConf, $confUpdated, $utf8NoBom)
 Write-Host " [OK]" -ForegroundColor Green
 
@@ -114,6 +119,32 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host " [OK]" -ForegroundColor Green
 } else {
     Write-Host " [ERRO ao validar Nginx - verifique prod\ssl\aiwatsapp.crt e prod\nginx.conf]" -ForegroundColor Red
+}
+
+# 3.1 Instalar certificado na Raiz Confiavel (se Administrador) e testar DNS/HTTPS real
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($cenario -ne "3" -and $sslOk) {
+    if ($isAdmin) {
+        Write-Host "[-] Instalando certificado em 'Autoridades de Certificacao Raiz Confiaveis' do Windows..." -NoNewline
+        $null = certutil -addstore -f "Root" $crtFile 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host " [OK]" -ForegroundColor Green
+        } else {
+            Write-Host " [AVISO]" -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "[DICA] Para remover o aviso de certificado neste PC, clique direito em 'prod\instalar_certificado_no_windows.bat' -> Executar como Administrador." -ForegroundColor Yellow
+    }
+}
+
+$dnsResolved = $false
+try {
+    $addrs = [System.Net.Dns]::GetHostAddresses($domain) | ForEach-Object { $_.IPAddressToString }
+    if ($addrs -contains $lanIp -or $addrs -contains "127.0.0.1") { $dnsResolved = $true }
+} catch {}
+if (-not $dnsResolved -and $domain -ne "localhost") {
+    Write-Host "[AVISO DNS] O dominio '$domain' ainda nao resolve nesta maquina para '$lanIp'." -ForegroundColor Yellow
+    Write-Host "            Enquanto o DNS nao for apontado, acesse imediatamente via: https://localhost ou https://$lanIp" -ForegroundColor Cyan
 }
 
 # 4. Exibir passo a passo específico do cenário escolhido

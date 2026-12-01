@@ -911,14 +911,14 @@
               <div>
                 <label for="inp-admin-pass" class="block text-xs font-semibold text-slate-300 mb-1.5">Senha Mestre</label>
                 <div class="relative">
-                  <input type="password" id="inp-admin-pass" value="Admin@2026" oninput="checkPasswordStrength()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm font-bold text-white font-mono pr-10">
+                  <input type="password" id="inp-admin-pass" value="" placeholder="Digite ou use a senha gerada" oninput="checkPasswordStrength()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm font-bold text-white font-mono pr-10">
                   <button onclick="togglePassVisibility('inp-admin-pass', this)" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">👁️</button>
                 </div>
               </div>
               <div>
                 <label for="inp-admin-pass2" class="block text-xs font-semibold text-slate-300 mb-1.5">Confirmar Senha</label>
                 <div class="relative">
-                  <input type="password" id="inp-admin-pass2" value="Admin@2026" oninput="checkPasswordStrength()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm font-bold text-white font-mono pr-10">
+                  <input type="password" id="inp-admin-pass2" value="" placeholder="Confirme a senha" oninput="checkPasswordStrength()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm font-bold text-white font-mono pr-10">
                   <button onclick="togglePassVisibility('inp-admin-pass2', this)" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">👁️</button>
                 </div>
               </div>
@@ -938,7 +938,7 @@
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/80 border border-white/[0.06] text-xs">
               <div class="truncate">
                 <span class="text-slate-400">Senha digitada: </span>
-                <span id="preview-typed-pass" class="font-mono font-bold text-emerald-300 select-all">Admin@2026</span>
+                <span id="preview-typed-pass" class="font-mono font-bold text-emerald-300 select-all">••••••••</span>
               </div>
               <button type="button" onclick="copyPasswordDirect('inp-admin-pass')" class="btn-press px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold cursor-pointer shrink-0">📋 Copiar</button>
             </div>
@@ -1015,7 +1015,7 @@
           </div>
           <div class="sub-card p-3.5 rounded-xl flex justify-between items-center border-emerald-500/25">
             <span class="text-slate-400">Senha Configurada</span>
-            <span id="sum-pass" class="font-mono font-bold text-emerald-300">Admin@2026</span>
+            <span id="sum-pass" class="font-mono font-bold text-emerald-300">••••••••</span>
           </div>
         </div>
 
@@ -1125,7 +1125,7 @@
                 <div class="flex justify-between items-center p-3 rounded-lg bg-slate-950/80 border border-emerald-500/30">
                   <div>
                     <span class="text-[10px] text-slate-400 block">Senha</span>
-                    <span id="suc-pass" class="font-mono font-extrabold text-base text-emerald-300 select-all">Admin@2026</span>
+                    <span id="suc-pass" class="font-mono font-extrabold text-base text-emerald-300 select-all">••••••••</span>
                   </div>
                   <button type="button" onclick="copySuccessPassword()" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold cursor-pointer">
                     📋 <span id="lbl-copy-pass">Copiar</span>
@@ -1814,7 +1814,7 @@
             document.getElementById('install-current-task').innerHTML = `<span class="text-emerald-400 font-bold">✓ Instalação Concluída</span>`;
 
             document.getElementById('install-success-card').classList.remove('hidden');
-            const url = data.redirect_url || `https://localhost/login`;
+            const url = data.redirect_url || `http://localhost:${webPort}/login`;
             document.getElementById('btn-go-to-app').href = url;
             document.getElementById('suc-url').innerText = `https://localhost (ou http://localhost:${webPort})`;
             document.getElementById('suc-lan-url').innerText = `https://${systemInfo.lan_ip || '127.0.0.1'}`;
@@ -1828,7 +1828,19 @@
       }, 1400);
     }
 
+    function initRandomAdminPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#';
+      const arr = new Uint8Array(12);
+      (window.crypto || window.msCrypto).getRandomValues(arr);
+      let pw = 'Wa!';
+      for (let i = 0; i < arr.length; i++) pw += chars[arr[i] % chars.length];
+      document.getElementById('inp-admin-pass').value = pw;
+      document.getElementById('inp-admin-pass2').value = pw;
+      checkPasswordStrength();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      initRandomAdminPassword();
       fetchSystemInfo();
     });
   </script>
