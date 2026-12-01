@@ -395,7 +395,13 @@ router.post('/ollama/select', (0, auth_middleware_1.roleMiddleware)(['ADMIN']), 
         }, { timeout: 15000 }).catch(() => {});
         try {
             const { emitSystemSettingsUpdated } = require('../gateway/socket');
-            emitSystemSettingsUpdated(updated);
+            emitSystemSettingsUpdated({
+                ...updated,
+                aiApiKey: updated.aiApiKey ? '••••••••' : '',
+                transcriptionApiKey: updated.transcriptionApiKey ? '••••••••' : '',
+                metaCloudAccessToken: updated.metaCloudAccessToken ? '••••••••' : '',
+                metaCloudVerifyToken: updated.metaCloudVerifyToken ? '••••••••' : '',
+            });
         }
         catch { }
         return res.json({
@@ -644,7 +650,13 @@ const updateSettingsHandler = async (req, res) => {
         }
         try {
             const { emitSystemSettingsUpdated } = require('../gateway/socket');
-            emitSystemSettingsUpdated(updated);
+            emitSystemSettingsUpdated({
+                ...updated,
+                aiApiKey: updated.aiApiKey ? '••••••••' : '',
+                transcriptionApiKey: updated.transcriptionApiKey ? '••••••••' : '',
+                metaCloudAccessToken: updated.metaCloudAccessToken ? '••••••••' : '',
+                metaCloudVerifyToken: updated.metaCloudVerifyToken ? '••••••••' : '',
+            });
         }
         catch { }
         return res.json(updated);

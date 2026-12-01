@@ -233,7 +233,7 @@ try {
     $redisPass = Generate-SecureSecret -Length 16
 
     $dbUser = if ([string]::IsNullOrWhiteSpace($data.db_user)) { "postgres" } else { $data.db_user.Trim() }
-    $dbPass = if ([string]::IsNullOrWhiteSpace($data.db_pass)) { "postgres_seguro_2026" } else { $data.db_pass }
+    $dbPass = if ([string]::IsNullOrWhiteSpace($data.db_pass)) { Generate-SecureSecret -Length 16 } else { $data.db_pass }
     $dbName = if ([string]::IsNullOrWhiteSpace($data.db_name)) { "whatsapp_ai" } else { $data.db_name.Trim() }
     $dbPort = if ([string]::IsNullOrWhiteSpace($data.db_port)) { "5434" } else { $data.db_port.ToString().Trim() }
     $webPort = if ([string]::IsNullOrWhiteSpace($data.web_port)) { "3700" } else { $data.web_port.ToString().Trim() }

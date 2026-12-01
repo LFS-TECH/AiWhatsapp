@@ -12,16 +12,8 @@ exports.emitSystemSettingsUpdated = emitSystemSettingsUpdated;
 exports.emitUserPresence = emitUserPresence;
 const socket_io_1 = require("socket.io");
 const auth_service_1 = require("../auth/auth.service");
+const cors_helper_1 = require("../common/cors.helper");
 let io = null;
-const allowedOrigins = [
-    'http://localhost:3700',
-    'http://localhost:3800',
-    'http://127.0.0.1:3700',
-    'http://127.0.0.1:3800',
-];
-if (process.env.FRONTEND_URL && !allowedOrigins.includes(process.env.FRONTEND_URL)) {
-    allowedOrigins.push(process.env.FRONTEND_URL);
-}
 function extractToken(socket) {
     const authHeader = socket.handshake.auth?.token || socket.handshake.headers?.authorization;
     if (authHeader) {
@@ -40,19 +32,18 @@ function extractToken(socket) {
     }
     return null;
 }
-function isOriginAllowed(origin) {
-    return true;
-}
 function initSocketIO(server) {
     io = new socket_io_1.Server(server, {
+        allowRequest: (req, callback) => {
+            const allowed = (0, cors_helper_1.isRequestOriginAllowed)(req.headers.origin, req.headers);
+            if (!allowed) {
+                console.warn(`[WS BLOQUEADO] Origem rejeitada: "${req.headers.origin}"`);
+            }
+            callback(allowed ? null : 'Origem de WebSocket rejeitada pela política de CORS.', allowed);
+        },
         cors: {
             origin: (origin, callback) => {
-                if (isOriginAllowed(origin)) {
-                    callback(null, true);
-                }
-                else {
-                    callback(new Error('Origem de WebSocket rejeitada pela política de CORS.'));
-                }
+                callback(null, (0, cors_helper_1.isOriginInStaticAllowlist)(origin));
             },
             methods: ['GET', 'POST'],
             credentials: true,

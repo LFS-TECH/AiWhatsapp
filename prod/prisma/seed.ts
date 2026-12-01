@@ -1,13 +1,15 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Iniciando Seed do Banco de Dados...');
 
-  // 1. Usuários
-  const adminPasswordHash = await bcrypt.hash('admin123', 10);
+  // 1. Usuários (usa SEED_ADMIN_PASSWORD / SEED_ATTENDANT_PASSWORD ou gera senha aleatória segura)
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@admin.com' },
     update: {},
@@ -17,10 +19,12 @@ async function main() {
       name: 'Administrador TI',
       role: 'ADMIN',
       active: true,
+      mustChangePassword: !process.env.SEED_ADMIN_PASSWORD,
     },
   });
 
-  const attendantPasswordHash = await bcrypt.hash('atendente123', 10);
+  const attendantPassword = process.env.SEED_ATTENDANT_PASSWORD || crypto.randomBytes(12).toString('base64url');
+  const attendantPasswordHash = await bcrypt.hash(attendantPassword, 10);
   const attendantLuis = await prisma.user.upsert({
     where: { email: 'atendente@empresa.com.br' },
     update: {},
@@ -30,8 +34,16 @@ async function main() {
       name: 'Atendente Suporte',
       role: 'ATTENDANT',
       active: true,
+      mustChangePassword: !process.env.SEED_ATTENDANT_PASSWORD,
     },
   });
+
+  if (!process.env.SEED_ADMIN_PASSWORD) {
+    console.log(`🔐 Senha temporária gerada para admin@admin.com: ${adminPassword}`);
+  }
+  if (!process.env.SEED_ATTENDANT_PASSWORD) {
+    console.log(`🔐 Senha temporária gerada para atendente@empresa.com.br: ${attendantPassword}`);
+  }
 
   console.log('✅ Usuários criados com sucesso.');
 

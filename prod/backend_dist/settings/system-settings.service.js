@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS = {
     metaCloudAccessToken: process.env.META_CLOUD_ACCESS_TOKEN || '',
     metaCloudPhoneNumberId: process.env.META_CLOUD_PHONE_NUMBER_ID || '',
     metaCloudWabaId: process.env.META_CLOUD_WABA_ID || '',
-    metaCloudVerifyToken: process.env.META_CLOUD_VERIFY_TOKEN || 'whatsapp_meta_token_secret',
+    metaCloudVerifyToken: process.env.META_CLOUD_VERIFY_TOKEN || '',
     metaCloudApiVersion: process.env.META_CLOUD_API_VERSION || 'v20.0',
     metaCloudPublicUrl: process.env.BACKEND_URL || '',
     aiProvider: process.env.AI_PROVIDER || 'LOCAL_OLLAMA',
@@ -486,7 +486,7 @@ class SystemSettingsService {
                 : (this.settings.metaCloudWabaId ?? ''),
             metaCloudVerifyToken: newSettings.metaCloudVerifyToken !== undefined
                 ? String(newSettings.metaCloudVerifyToken)
-                : (this.settings.metaCloudVerifyToken ?? 'whatsapp_meta_token_secret'),
+                : (this.settings.metaCloudVerifyToken ?? ''),
             metaCloudApiVersion: newSettings.metaCloudApiVersion !== undefined
                 ? String(newSettings.metaCloudApiVersion)
                 : (this.settings.metaCloudApiVersion ?? 'v20.0'),
@@ -502,7 +502,7 @@ class SystemSettingsService {
         };
         try {
             fs_1.default.writeFileSync(this.configPath, JSON.stringify(this.settings, null, 2), 'utf-8');
-            console.log('⚙️ Configurações do sistema atualizadas:', this.settings);
+            console.log('⚙️ Configurações do sistema atualizadas (chaves omitidas do log).');
         }
         catch (err) {
             console.error('Erro ao salvar system-settings.json:', err);

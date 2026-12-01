@@ -19,7 +19,7 @@ class MetaCloudService {
         const accessToken = s.metaCloudAccessToken || process.env.META_CLOUD_ACCESS_TOKEN || '';
         const phoneNumberId = s.metaCloudPhoneNumberId || process.env.META_CLOUD_PHONE_NUMBER_ID || '';
         const wabaId = s.metaCloudWabaId || process.env.META_CLOUD_WABA_ID || '';
-        const verifyToken = s.metaCloudVerifyToken || process.env.META_CLOUD_VERIFY_TOKEN || 'Empresa_meta_token_secret';
+        const verifyToken = s.metaCloudVerifyToken || process.env.META_CLOUD_VERIFY_TOKEN || '';
         const apiVersion = s.metaCloudApiVersion || process.env.META_CLOUD_API_VERSION || 'v20.0';
         const publicUrl = s.metaCloudPublicUrl || process.env.BACKEND_URL || 'http://localhost:3001';
         return {
@@ -33,7 +33,7 @@ class MetaCloudService {
     }
     verifyWebhookToken(mode, token, challenge) {
         const config = this.getConfig();
-        if (mode === 'subscribe' && token === config.verifyToken) {
+        if (mode === 'subscribe' && config.verifyToken && token === config.verifyToken) {
             console.log('✅ [Meta Cloud] Webhook validado com sucesso pela Meta!');
             return challenge;
         }

@@ -37,34 +37,27 @@ echo ---------------------------------------------------------------------
 echo.
 echo O que voce deseja fazer?
 echo.
-echo   [1] Definir/Criar "admin@admin.com" com senha "Admin@2026"
-echo   [2] Definir/Criar "teste@teste" com senha "admin123"
-echo   [3] Definir E-mail e Senha personalizados
-echo   [4] Apenas sair
+echo   [1] Definir E-mail e Senha para Administrador (com troca obrigatoria no proximo login)
+echo   [2] Gerar senha temporaria aleatoria para um Administrador
+echo   [3] Apenas sair
 echo.
-set /p OPCAO="Escolha uma opcao (1-4) [Padrao: 1]: "
+set /p OPCAO="Escolha uma opcao (1-3) [Padrao: 1]: "
 
 if "%OPCAO%"=="" set OPCAO=1
-if "%OPCAO%"=="4" exit /b 0
+if "%OPCAO%"=="3" exit /b 0
 
-set USER_EMAIL=admin@admin.com
-set USER_PASS=Admin@2026
+set /p USER_EMAIL="Digite o e-mail desejado [admin@admin.com]: "
+if "%USER_EMAIL%"=="" set USER_EMAIL=admin@admin.com
 
-if "%OPCAO%"=="2" (
-    set USER_EMAIL=teste@teste
-    set USER_PASS=admin123
-)
-
-if "%OPCAO%"=="3" (
-    echo.
-    set /p USER_EMAIL="Digite o e-mail desejado: "
+set USER_PASS=
+if "%OPCAO%"=="1" (
     set /p USER_PASS="Digite a nova senha desejada: "
 )
 
 echo.
 echo [+] Aplicando configuracao para '%USER_EMAIL%'...
 
-docker exec -i %API_CONTAINER% node -e "const { PrismaClient } = require('@prisma/client'); const bcrypt = require('bcryptjs'); const p = new PrismaClient(); async function run() { const email = '%USER_EMAIL%'; const pass = '%USER_PASS%'; const hash = await bcrypt.hash(pass, 10); await p.user.upsert({ where: { email }, update: { password: hash, active: true, role: 'ADMIN' }, create: { email, name: 'Administrador TI', password: hash, active: true, role: 'ADMIN' } }); console.log('   [SUCESSO] Usuario atualizado com sucesso no banco!'); process.exit(0); } run().catch(e => { console.error('   [ERRO]:', e.message); process.exit(1); });"
+docker exec -i -e USER_EMAIL="%USER_EMAIL%" -e USER_PASS="%USER_PASS%" %API_CONTAINER% node -e "const { PrismaClient } = require('@prisma/client'); const bcrypt = require('bcryptjs'); const crypto = require('crypto'); const p = new PrismaClient(); async function run() { const email = process.env.USER_EMAIL || 'admin@admin.com'; const pass = (process.env.USER_PASS || '').trim() || crypto.randomBytes(12).toString('base64url'); const hash = await bcrypt.hash(pass, 10); await p.user.upsert({ where: { email }, update: { passwordHash: hash, active: true, role: 'ADMIN', mustChangePassword: true }, create: { email, name: 'Administrador TI', passwordHash: hash, active: true, role: 'ADMIN', mustChangePassword: true } }); console.log('   [SUCESSO] Usuario atualizado com sucesso no banco!'); console.log('   E-mail: ' + email); console.log('   Senha:  ' + pass); process.exit(0); } run().catch(e => { console.error('   [ERRO]:', e.message); process.exit(1); });"
 
 if %ERRORLEVEL% equ 0 (
     color 0A
@@ -73,10 +66,7 @@ if %ERRORLEVEL% equ 0 (
     echo    CREDENCIAIS ATUALIZADAS COM SUCESSO!
     echo =====================================================================
     echo.
-    echo   E-mail: %USER_EMAIL%
-    echo   Senha:  %USER_PASS%
-    echo.
-    echo Voce ja pode fazer login no painel web com esses dados.
+    echo Voce ja pode fazer login no painel web com os dados exibidos acima.
 ) else (
     color 0C
     echo.

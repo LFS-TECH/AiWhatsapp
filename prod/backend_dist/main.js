@@ -25,43 +25,44 @@ const protocols_controller_1 = __importDefault(require("./conversations/protocol
 const departments_controller_1 = __importDefault(require("./departments/departments.controller"));
 const audit_controller_1 = __importDefault(require("./audit/audit.controller"));
 const inactivity_service_1 = require("./conversations/inactivity.service");
+const cors_helper_1 = require("./common/cors.helper");
 const app = (0, express_1.default)();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+});
 const server = http_1.default.createServer(app);
 (0, socket_1.initSocketIO)(server);
-const allowedOrigins = [
-    'http://localhost:3700',
-    'http://localhost:3800',
-    'http://127.0.0.1:3700',
-    'http://127.0.0.1:3800',
-    'http://aiwatsapp.tocantins.ind.br',
-    'https://aiwatsapp.tocantins.ind.br',
-    'http://aiwatsapp.tocantins.ind.br:3700',
-    'http://aiwatsapp.tocantins.ind.br:3800',
-];
-if (process.env.FRONTEND_URL && !allowedOrigins.includes(process.env.FRONTEND_URL)) {
-    allowedOrigins.push(process.env.FRONTEND_URL);
-}
-function isOriginAllowed(origin) {
-    return true;
-}
-app.use((0, cors_1.default)({
-    origin: (origin, callback) => {
-        if (isOriginAllowed(origin)) {
-            callback(null, true);
-        }
-        else {
-            console.warn(`[CORS BLOQUEADO] Origem rejeitada: "${origin}"`);
-            callback(new Error('Origem não permitida pela política de CORS corporativa.'));
-        }
-    },
-    credentials: true,
+app.use((0, cors_1.default)((req, callback) => {
+    const origin = req.headers.origin;
+    if ((0, cors_helper_1.isRequestOriginAllowed)(origin, req.headers)) {
+        callback(null, { origin: true, credentials: true });
+    }
+    else {
+        console.warn(`[CORS BLOQUEADO] Origem rejeitada: "${origin}" (host: "${req.headers.host || ''}")`);
+        callback(null, { origin: false });
+    }
 }));
 app.use(express_1.default.json({ limit: '50mb' }));
 app.use(express_1.default.urlencoded({ extended: true, limit: '50mb' }));
 const storagePath = path_1.default.resolve(process.env.STORAGE_PATH || './storage');
-app.use('/storage', express_1.default.static(storagePath));
+const BLOCKED_STORAGE_PATTERNS = [
+    /(?:^|\/)\./,
+    /^\/?(system-settings\.json|inactivity-config\.json)$/i,
+    /^\/?flow_backups(\/|$)/i,
+    /\.(json|js|mjs|cjs|ts|map|html|htm|env|db|sqlite|sqlite3|sql|bak|log|sh|bat|ps1|py|crt|key|pem|pfx|p12)$/i,
+];
+app.use('/storage', (req, res, next) => {
+    const reqPath = (req.path || '').replace(/\\/g, '/');
+    if (BLOCKED_STORAGE_PATTERNS.some((re) => re.test(reqPath))) {
+        return res.status(403).json({ error: 'Acesso não autorizado a este recurso.' });
+    }
+    return next();
+}, express_1.default.static(storagePath, { dotfiles: 'deny', index: false }));
 app.use('/api/auth', auth_controller_1.default);
 app.use('/api/users', users_controller_1.default);
 app.use('/api/contacts', contacts_controller_1.default);

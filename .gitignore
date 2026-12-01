@@ -2,7 +2,7 @@
 # SEGURANÇA MÁXIMA & PROTEÇÃO DE DADOS (NUNCA SUBIR PARA O REPOSITÓRIO)
 # ==============================================================================
 
-# 1. ARQUIVOS DE AMBIENTE, SENHAS E CHAVES DE API
+# 1. ARQUIVOS DE AMBIENTE, SENHAS, CERTIFICADOS E CHAVES DE API
 .env
 *.env
 *.env.*
@@ -10,9 +10,21 @@
 *.key
 *.pem
 *.pfx
+*.p12
+*.cer
+*.csr
 *.crt
+*.jks
+*.keystore
+ssl/**
+!ssl/.gitkeep
+prod/ssl/**
+!prod/ssl/.gitkeep
+prod/frontend_custom/public/*.crt
 installer/config.json
 installer/progress.json
+prod/storage/system-settings.json
+prod/storage/inactivity-config.json
 
 # 2. BANCOS DE DADOS E BACKUPS
 *.db

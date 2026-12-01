@@ -24,14 +24,12 @@ if "%API_CONTAINER%"=="" (
     exit /b 1
 )
 
-echo [+] Gravando usuario emergencial no banco...
-docker exec -i %API_CONTAINER% node -e "const { PrismaClient } = require('@prisma/client'); const bcrypt = require('bcryptjs'); const p = new PrismaClient(); async function run() { const hash = await bcrypt.hash('Admin@2026', 10); await p.user.upsert({ where: { email: 'admin@admin.com' }, update: { password: hash, active: true, role: 'ADMIN' }, create: { email: 'admin@admin.com', name: 'Administrador TI', password: hash, active: true, role: 'ADMIN' } }); console.log('   [SUCESSO] Usuario admin@admin.com criado com senha Admin@2026'); process.exit(0); } run().catch(e => { console.error('   [ERRO]:', e.message); process.exit(1); });"
+set /p ADMIN_EMAIL="E-mail do administrador [admin@admin.com]: "
+if "%ADMIN_EMAIL%"=="" set ADMIN_EMAIL=admin@admin.com
+set /p ADMIN_PASS="Digite uma senha forte (ou Enter para gerar aleatoria): "
 
-echo.
-echo =====================================================================
-echo    ACESSO LIBERADO:
-echo      Login: admin@admin.com
-echo      Senha: Admin@2026
-echo =====================================================================
+echo [+] Gravando usuario emergencial no banco...
+docker exec -i -e ADMIN_EMAIL="%ADMIN_EMAIL%" -e ADMIN_PASS="%ADMIN_PASS%" %API_CONTAINER% node -e "const { PrismaClient } = require('@prisma/client'); const bcrypt = require('bcryptjs'); const crypto = require('crypto'); const p = new PrismaClient(); async function run() { const email = process.env.ADMIN_EMAIL || 'admin@admin.com'; const rawPass = (process.env.ADMIN_PASS || '').trim() || crypto.randomBytes(12).toString('base64url'); const hash = await bcrypt.hash(rawPass, 10); await p.user.upsert({ where: { email }, update: { passwordHash: hash, active: true, role: 'ADMIN', mustChangePassword: true }, create: { email, name: 'Administrador TI', passwordHash: hash, active: true, role: 'ADMIN', mustChangePassword: true } }); console.log('   [SUCESSO] Login: ' + email); console.log('   [SUCESSO] Senha temporaria: ' + rawPass); process.exit(0); } run().catch(e => { console.error('   [ERRO]:', e.message); process.exit(1); });"
+
 echo.
 pause

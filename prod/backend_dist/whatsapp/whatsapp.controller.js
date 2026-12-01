@@ -166,7 +166,7 @@ router.get('/provider', auth_middleware_1.authMiddleware, (req, res) => {
             configured: Boolean(settings.metaCloudAccessToken && settings.metaCloudPhoneNumberId),
             phoneNumberId: settings.metaCloudPhoneNumberId || '',
             wabaId: settings.metaCloudWabaId || '',
-            verifyToken: isAdmin ? (settings.metaCloudVerifyToken || 'meta_token_secret') : '••••••••',
+            verifyToken: isAdmin ? (settings.metaCloudVerifyToken || process.env.META_CLOUD_VERIFY_TOKEN || '') : '••••••••',
             apiVersion: settings.metaCloudApiVersion || 'v20.0',
             publicUrl: settings.metaCloudPublicUrl || '',
         },
@@ -345,6 +345,18 @@ router.post('/meta-webhook', async (req, res) => {
         return res.status(200).json({ received: false, error: err.message });
     }
 });
+function isPrivateOrDockerIp(rawIp) {
+    if (!rawIp) return false;
+    const ip = String(rawIp).replace(/^::ffff:/, '');
+    if (ip === '127.0.0.1' || ip === '::1') return true;
+    if (ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+    const m172 = ip.match(/^172\.(\d+)\./);
+    if (m172) {
+        const oct = Number(m172[1]);
+        return oct >= 16 && oct <= 31;
+    }
+    return false;
+}
 router.post('/webhook', async (req, res) => {
     try {
         const isProxied = Boolean(req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
@@ -355,10 +367,19 @@ router.post('/webhook', async (req, res) => {
         if (isProxied && !isMetaCloud) {
             return res.status(403).json({ error: 'Acesso externo não autorizado ao webhook do WhatsApp.' });
         }
-        if (!isMetaCloud && expectedSecret && secret && secret !== expectedSecret) {
-            return res.status(403).json({ error: 'Acesso não autorizado ao webhook do WhatsApp.' });
+        if (!isMetaCloud) {
+            if (secret && expectedSecret && secret !== expectedSecret) {
+                return res.status(403).json({ error: 'Acesso não autorizado ao webhook do WhatsApp.' });
+            }
+            if (!isPrivateOrDockerIp(req.socket?.remoteAddress) && (!expectedSecret || secret !== expectedSecret)) {
+                return res.status(403).json({ error: 'Origem não autorizada para o webhook interno.' });
+            }
         }
         if (req.body?.object === 'whatsapp_business_account') {
+            const metaCfg = meta_cloud_service_1.metaCloudService.getConfig();
+            if (!metaCfg.phoneNumberId || !metaCfg.accessToken) {
+                return res.status(403).json({ error: 'Meta Cloud API não configurada.' });
+            }
             const result = await meta_cloud_service_1.metaCloudService.processWebhookPayload(req.body);
             return res.status(200).json(result);
         }

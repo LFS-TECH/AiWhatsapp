@@ -40,7 +40,17 @@ exports.authService = exports.AuthService = void 0;
 const prisma_1 = __importDefault(require("../common/prisma"));
 const bcrypt = __importStar(require("bcryptjs"));
 const jwt = __importStar(require("jsonwebtoken"));
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_whatsapp_ai_2026';
+const WEAK_JWT_SECRETS = new Set([
+    'super_secret_jwt_key_whatsapp_ai_2026',
+    'super_secret_jwt_key_whatsapp_ai_2026_ti_central',
+    'jwt_secret_dev_key',
+    'secret',
+    'changeme',
+]);
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.length < 32 || WEAK_JWT_SECRETS.has(JWT_SECRET)) {
+    throw new Error('FATAL: JWT_SECRET ausente, curto (<32 chars) ou inseguro no ambiente.');
+}
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 class AuthService {
     async login(email, pass) {

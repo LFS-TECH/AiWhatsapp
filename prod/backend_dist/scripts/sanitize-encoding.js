@@ -10,17 +10,17 @@ async function sanitizeEncoding() {
         where: { id: 'kb-ti-infra-cluster' },
         data: {
             title: 'Infraestrutura e Acesso a Servidores Críticos',
-            quickSummary: 'Acesso ao cluster de produção: IP 10.0.1.50, usuário root, chave SSH id_rsa_ti e senha de failover Srv@Cluster99!.',
+            quickSummary: 'Acesso ao cluster de produção (exemplo): IP 10.0.1.50, usuário root, chave SSH configurada no cofre de senhas.',
             content: `Procedimento de Gestão e Acesso a Servidores Críticos
 Responsável: Equipe de Infraestrutura TI
 Setor Autorizado: Exclusivo TI / Suporte
 
 | Servidor | IP Interno | Usuário | Senha / Chave | Função |
-| SRV-PROD-CLUSTER | 10.0.1.50 | root | Srv@Cluster99! | Cluster Principal de Banco de Dados |
-| SRV-APP-BALANCER | 10.0.1.51 | deploy | Dpl#Blnc2026! | Balanceador de Carga Nginx |
-| SW-CORE-LINHARES | 10.0.1.1 | admin_net | Sw#CoreLinhares! | Switch Core Central |
+| SRV-PROD-CLUSTER | 10.0.1.50 | root | <COFRE_TI_CLUSTER> | Cluster Principal de Banco de Dados |
+| SRV-APP-BALANCER | 10.0.1.51 | deploy | <COFRE_TI_BALANCER> | Balanceador de Carga Nginx |
+| SW-CORE-MATRIZ | 10.0.1.1 | admin_net | <COFRE_TI_SWITCH> | Switch Core Central |
 
-Em caso de failover do banco, executar: 'pcs cluster standby srv-prod-01'. Chave SSH: id_rsa_ti.`,
+Em caso de failover do banco, consultar o runbook oficial de alta disponibilidade no cofre da TI.`,
         },
     });
     console.log('✅ Documento TI atualizado com UTF-8 perfeito.');
@@ -28,18 +28,17 @@ Em caso de failover do banco, executar: 'pcs cluster standby srv-prod-01'. Chave
         where: { id: 'kb-fin-cnab-remessa' },
         data: {
             title: 'Procedimento de Remessa Bancária CNAB e Pagamentos',
-            quickSummary: 'Remessa CNAB Banco do Brasil e Itaú: gerar lote na rotina FINA430, validar com duplo fator e usar senha de homologação Fin@Banc2026! no ambiente de testes.',
+            quickSummary: 'Remessa CNAB: gerar lote na rotina FINA430, validar com duplo fator e consultar credenciais de homologação no cofre do setor.',
             content: `Procedimento de Liberação e Remessa Bancária CNAB 240 / 400
 Responsável: Tesouraria e Contas a Pagar
 Setor Autorizado: Exclusivo Financeiro
 
-1. Geração do Arquivo: Acessar TOTVS Protheus > Módulo Financeiro (SIGAFIN) > Rotina FINA430 (Geração de Arquivo CNAB).
-2. Transmissão: Enviar via VAN Bancária (Itaú ou Banco do Brasil). Horário limite de remessa diária: 16:30.
+1. Geração do Arquivo: Acessar ERP > Módulo Financeiro (SIGAFIN) > Rotina FINA430 (Geração de Arquivo CNAB).
+2. Transmissão: Enviar via VAN Bancária homologada. Horário limite de remessa diária: 16:30.
 3. Testes e Homologação Bancária:
-   - URL de Testes: https://homolog-banco.tocantins.corp/cnab
-   - Usuário Operador: operador_fin
-   - Senha de Homologação: Fin@Banc2026!
-4. Assinatura e Liberação: Necessária assinatura de dois procuradores financeiros cadastrados no token físico Safenet.`,
+   - URL de Testes: https://homolog-banco.empresa.local/cnab
+   - Usuário Operador: operador_fin (solicitar senha temporária no cofre financeiro)
+4. Assinatura e Liberação: Necessária assinatura de dois procuradores financeiros cadastrados no token físico.`,
         },
     });
     console.log('✅ Documento Financeiro atualizado com UTF-8 perfeito.');
@@ -47,17 +46,16 @@ Setor Autorizado: Exclusivo Financeiro
         where: { id: 'kb-rh-esocial-ponto' },
         data: {
             title: 'Fechamento de Ponto Eletrônico e Transmissão eSocial',
-            quickSummary: 'Fechamento mensal de ponto pelo SIGAPON e envio dos eventos S-1200 ao eSocial utilizando o certificado A1 com a senha Cert@RH_2026.',
+            quickSummary: 'Fechamento mensal de ponto pelo SIGAPON e envio dos eventos S-1200 ao eSocial utilizando o certificado A1 armazenado no cofre de RH.',
             content: `Procedimento de Apuração de Ponto e Envio ao eSocial
 Responsável: Departamento Pessoal
 Setor Autorizado: Exclusivo Recursos Humanos / DP
 
-1. Apuração de Batidas: Acessar Protheus SIGAPON > Miscelânea > Fechamento de Ponto.
-2. Tratamento de Inconsistências: Horas extras acima de 2h diárias necessitam de aprovação da gerência fabril.
+1. Apuração de Batidas: Acessar ERP SIGAPON > Miscelânea > Fechamento de Ponto.
+2. Tratamento de Inconsistências: Horas extras acima de 2h diárias necessitam de aprovação da gerência.
 3. Transmissão ao eSocial (Governo Federal):
-   - Módulo Protheus TAF (Totvs Automação Fiscal) rotina TAFXERP.
-   - Certificado Digital ICP-Brasil A1: instalado no servidor de aplicação do TAF.
-   - Senha do Certificado Digital A1 de Transmissão: Cert@RH_2026.
+   - Módulo TAF rotina TAFXERP.
+   - Certificado Digital ICP-Brasil A1: instalado no servidor de aplicação do TAF (senha no cofre do DP).
 4. Prazo limite legal: dia 07 de cada mês subsequente às apurações.`,
         },
     });

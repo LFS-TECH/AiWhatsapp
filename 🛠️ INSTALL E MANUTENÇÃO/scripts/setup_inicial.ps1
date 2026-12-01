@@ -141,7 +141,8 @@ Write-Host "--- Configurações do Banco de Dados PostgreSQL ---" -ForegroundCol
 $dbUser = Read-Host "Usuário do Banco [Padrão: postgres]"
 if ([string]::IsNullOrWhiteSpace($dbUser)) { $dbUser = "postgres" }
 
-$dbPass = Read-MaskedPassword -Prompt "Senha do PostgreSQL:" -Default "postgres_seguro_2026"
+$generatedDbDefault = Generate-SecureSecret -Length 16
+$dbPass = Read-MaskedPassword -Prompt "Senha do PostgreSQL (Enter para gerar aleatória):" -Default $generatedDbDefault
 $dbName = Read-Host "Nome da Base de Dados [Padrão: $defaultDbName]"
 if ([string]::IsNullOrWhiteSpace($dbName)) { $dbName = $defaultDbName }
 
