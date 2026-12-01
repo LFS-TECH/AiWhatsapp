@@ -166,6 +166,10 @@ public class DockerAssetDownloader {
             }
         } catch {}
 
+        if (string.IsNullOrEmpty(token)) {
+            return "https://github.com/" + repo + "/releases/download/" + tag + "/" + assetName;
+        }
+
         // Fallback para asset direto oficial de v1.0.0
         return FetchS3Redirect("https://api.github.com/repos/" + repo + "/releases/assets/739212884", token);
     }
@@ -337,7 +341,7 @@ if ((Test-Path $TargetFile) -and (-not $ForceDownload)) {
     }
 }
 
-# 3. Obter ou Detectar Token do GitHub
+# 3. Tentar acesso público direto ao repositório; usar token apenas se necessário
 $githubToken = $Token
 $tokenValid = $false
 
@@ -345,6 +349,25 @@ $repoName = "LFS-TECH/AiWhatsapp"
 $releaseTag = "v1.1.0"
 $assetName = "imagens_docker.tar"
 $s3Url = $null
+
+if ([string]::IsNullOrWhiteSpace($githubToken)) {
+    Write-Host "[-] Verificando acesso público ao repositório $repoName..." -NoNewline
+    try {
+        $publicReleaseUrl = "https://api.github.com/repos/$repoName/releases/tags/$releaseTag"
+        $pubReq = [System.Net.HttpWebRequest]::Create($publicReleaseUrl)
+        $pubReq.UserAgent = "WhatsAppAI-Downloader/1.0"
+        $pubReq.Accept = "application/vnd.github.v3+json"
+        $pubResp = $pubReq.GetResponse()
+        $pubResp.Close()
+        $s3Url = [DockerAssetDownloader]::ResolveAssetS3Url($repoName, $releaseTag, $assetName, $null)
+        if (-not [string]::IsNullOrWhiteSpace($s3Url)) {
+            Write-Host " [REPOSITÓRIO PÚBLICO OK!]" -ForegroundColor Green
+            $tokenValid = $true
+        }
+    } catch {
+        Write-Host " [REQUER AUTENTICAÇÃO]" -ForegroundColor Yellow
+    }
+}
 
 while (-not $tokenValid) {
     if ([string]::IsNullOrWhiteSpace($githubToken)) {
@@ -360,8 +383,12 @@ while (-not $tokenValid) {
     }
     
     if ([string]::IsNullOrWhiteSpace($githubToken)) {
+        if ($AutoLoad) {
+            Write-Host "[ERRO] Repositório privado ou inacessível sem token no modo automático." -ForegroundColor Red
+            exit 1
+        }
         Write-Host ""
-        Write-Host "Como o repositório '$repoName' é privado, informe seu Token do GitHub (ghp_...)." -ForegroundColor White
+        Write-Host "Como o repositório '$repoName' requer autenticação, informe seu Token do GitHub (ghp_...)." -ForegroundColor White
         Write-Host "Dica: Gere em https://github.com/settings/tokens/new (Classic com escopo 'repo')" -ForegroundColor Gray
         Write-Host ""
         
@@ -390,7 +417,7 @@ while (-not $tokenValid) {
         }
     } catch {
         Write-Host " [FALHA NA AUTENTICAÇÃO]" -ForegroundColor Red
-        Write-Host "[ERRO] Este token não possui permissão para acessar o repositório privado $repoName!" -ForegroundColor Red
+        Write-Host "[ERRO] Este token não possui permissão para acessar o repositório $repoName!" -ForegroundColor Red
         Write-Host "Dica: Use um token Classic (começa com ghp_...) com a caixinha 'repo' marcada." -ForegroundColor Yellow
         
         # Limpar credenciais inválidas salvas no Windows para não travar nos próximos runs
@@ -398,6 +425,7 @@ while (-not $tokenValid) {
         Write-Host "[OK] Credencial inválida removida do computador." -ForegroundColor Gray
         Write-Host ""
         
+        if ($AutoLoad) { exit 1 }
         $githubToken = $null
     }
 }

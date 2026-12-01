@@ -113,26 +113,49 @@ try {
         # 2. API: Diagnóstico do Sistema
         if ($rawUrl -eq "/api/system-info" -and $request.HttpMethod -eq "GET") {
             $cpu = 4
-            try { $cpu = (Get-CimInstance Win32_Processor).NumberOfLogicalProcessors } catch {}
+            $cpuName = "Processador x64"
+            try {
+                $proc = Get-CimInstance Win32_Processor | Select-Object -First 1
+                if ($proc.NumberOfLogicalProcessors) { $cpu = $proc.NumberOfLogicalProcessors }
+                if ($proc.Name) { $cpuName = $proc.Name.Trim() }
+            } catch {}
 
             $ramTotal = 8.0
             $ramFree = 4.0
+            $osName = "Windows"
             try {
                 $ramTotal = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / (1024*1024*1024), 1)
-                $ramFree = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / (1024*1024), 1)
+                $os = Get-CimInstance Win32_OperatingSystem
+                $ramFree = [math]::Round($os.FreePhysicalMemory / (1024*1024), 1)
+                if ($os.Caption) { $osName = $os.Caption.Trim() }
             } catch {}
 
             $drive = "C"
             $diskFree = 50.0
+            $diskTotal = 100.0
             try {
                 $drive = (Get-Location).Drive.Name
-                $diskFree = [math]::Round((Get-PSDrive -Name $drive).Free / (1024*1024*1024), 1)
+                $psDrive = Get-PSDrive -Name $drive
+                $diskFree = [math]::Round($psDrive.Free / (1024*1024*1024), 1)
+                $diskTotal = [math]::Round(($psDrive.Used + $psDrive.Free) / (1024*1024*1024), 1)
+            } catch {}
+
+            $lanIp = "127.0.0.1"
+            try {
+                $ipObj = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+                    $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and $_.InterfaceAlias -notlike "*Loopback*" -and $_.InterfaceAlias -notlike "*vEthernet*"
+                } | Select-Object -First 1
+                if ($ipObj -and $ipObj.IPAddress) { $lanIp = $ipObj.IPAddress }
             } catch {}
 
             $dockerOk = $false
+            $dockerVersion = ""
             try {
                 docker info >$null 2>&1
-                if ($LASTEXITCODE -eq 0) { $dockerOk = $true }
+                if ($LASTEXITCODE -eq 0) {
+                    $dockerOk = $true
+                    $dockerVersion = (docker version --format "{{.Server.Version}}" 2>$null | Out-String).Trim()
+                }
             } catch {}
 
             # Verificar se as imagens essenciais já estão presentes no Docker local
@@ -147,8 +170,9 @@ try {
                 } catch {}
             }
 
-            # Se não estiverem no Docker, verificar se o arquivo imagens_docker.tar existe nos caminhos conhecidos
+            # Verificar se o arquivo imagens_docker.tar existe nos caminhos conhecidos
             $tarFoundVal = $false
+            $tarSizeMb = 0
             $desktopTar = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\imagens_docker.tar")
             $knownTarPaths = @(
                 "imagens_docker.tar",
@@ -163,7 +187,9 @@ try {
             foreach ($tp in $knownTarPaths) {
                 if (Test-Path $tp) {
                     try {
-                        $tarFoundVal = (Resolve-Path $tp).Path
+                        $resolved = (Resolve-Path $tp).Path
+                        $tarFoundVal = $resolved
+                        $tarSizeMb = [math]::Round((Get-Item $resolved).Length / (1024*1024), 1)
                     } catch {
                         $tarFoundVal = $tp
                     }
@@ -171,24 +197,84 @@ try {
                 }
             }
 
+            # Checar uso real das portas padrão no host
+            $portsToCheck = @(80, 443, 3001, 3002, 3700, 3800, 5434, 6379, 11434)
+            $portStatus = @{}
+            try {
+                $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+                $busySet = @{}
+                foreach ($ep in $listeners) { $busySet[$ep.Port] = $true }
+                foreach ($pt in $portsToCheck) { $portStatus["$pt"] = [bool]$busySet.ContainsKey($pt) }
+            } catch {}
+
             $imagesReady = [bool]($imagesInDocker -or ($tarFoundVal -ne $false))
 
             $jsonObj = @{
                 cpu = $cpu
+                cpu_name = $cpuName
+                os_name = $osName
                 ram_total = $ramTotal
                 ram_free = $ramFree
                 drive = $drive
                 disk_free = $diskFree
+                disk_total = $diskTotal
+                lan_ip = $lanIp
                 docker_running = $dockerOk
+                docker_version = $dockerVersion
                 images_in_docker = [bool]$imagesInDocker
                 tar_found = $tarFoundVal
+                tar_size_mb = $tarSizeMb
                 images_ready = $imagesReady
+                repo_public_url = "https://github.com/LFS-TECH/AiWhatsapp"
+                ports_in_use = $portStatus
+                ssl_exists = [bool](Test-Path (Join-Path $PSScriptRoot "prod\ssl\aiwatsapp.crt"))
             }
 
-            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json))
+            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json -Depth 4))
             $response.ContentType = "application/json; charset=utf-8"
             $response.ContentLength64 = $jsonBytes.Length
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
+            $response.Close()
+            continue
+        }
+
+        # 2.1 API: Checar disponibilidade de portas customizadas em tempo real
+        if ($rawUrl -eq "/api/check-ports" -and $request.HttpMethod -eq "POST") {
+            $reader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+            $bodyText = $reader.ReadToEnd()
+            $payload = $bodyText | ConvertFrom-Json
+            $result = @{}
+            try {
+                $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+                $busySet = @{}
+                foreach ($ep in $listeners) { $busySet[$ep.Port] = $true }
+                foreach ($p in $payload.ports) {
+                    $pInt = 0
+                    if ([int]::TryParse("$p", [ref]$pInt)) {
+                        $result["$pInt"] = [bool]$busySet.ContainsKey($pInt)
+                    }
+                }
+            } catch {}
+            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes((@{ ports_in_use = $result } | ConvertTo-Json -Depth 3))
+            $response.ContentType = "application/json; charset=utf-8"
+            $response.ContentLength64 = $jsonBytes.Length
+            $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
+            $response.Close()
+            continue
+        }
+
+        # 2.2 API: Download direto do Certificado Digital SSL (.crt)
+        if ($rawUrl -eq "/api/download-cert" -and $request.HttpMethod -eq "GET") {
+            $certPath = Join-Path $PSScriptRoot "prod\ssl\aiwatsapp.crt"
+            if (Test-Path $certPath) {
+                $certBytes = [System.IO.File]::ReadAllBytes($certPath)
+                $response.ContentType = "application/x-x509-ca-cert"
+                $response.Headers.Add("Content-Disposition", "attachment; filename=aiwhatsapp-certificado.crt")
+                $response.ContentLength64 = $certBytes.Length
+                $response.OutputStream.Write($certBytes, 0, $certBytes.Length)
+            } else {
+                $response.StatusCode = 404
+            }
             $response.Close()
             continue
         }
@@ -202,9 +288,27 @@ try {
             $dockerRunning = $false
             try { docker info >$null 2>&1; if ($LASTEXITCODE -eq 0) { $dockerRunning = $true } } catch {}
 
+            $dbPortBusy = $false
+            $pInt = 5434
+            [void][int]::TryParse("$($payload.db_port)", [ref]$pInt)
+            try {
+                $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+                foreach ($ep in $listeners) { if ($ep.Port -eq $pInt) { $dbPortBusy = $true; break } }
+            } catch {}
+
+            $msg = if (-not $dockerRunning) {
+                "Inicie o Docker Desktop para provisionar o PostgreSQL 16."
+            } elseif ($dbPortBusy) {
+                "Docker ativo. A porta $pInt já está em uso no host — certifique-se de que seja o contêiner whatsapp_banco_dados ou escolha outra porta."
+            } else {
+                "Docker ativo e porta $pInt livre! O PostgreSQL 16 será provisionado com o usuário '$($payload.db_user)'."
+            }
+
             $jsonObj = @{
-                ok = $dockerRunning
-                message = if ($dockerRunning) { "Docker ativo. O banco será provisionado com as credenciais informadas." } else { "Inicie o Docker Desktop para validar o banco." }
+                ok = ($dockerRunning -and (-not $dbPortBusy))
+                docker_running = $dockerRunning
+                port_busy = $dbPortBusy
+                message = $msg
             }
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json))
             $response.ContentType = "application/json; charset=utf-8"
