@@ -80,7 +80,8 @@ function Update-SystemSettingsFile {
             $settingsObj | Add-Member -NotePropertyName "botEnabled" -NotePropertyValue $BotActive -Force
 
             $updatedJson = $settingsObj | ConvertTo-Json -Depth 10
-            [System.IO.File]::WriteAllText($sPath, $updatedJson, [System.Text.Encoding]::UTF8)
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($sPath, $updatedJson, $utf8NoBom)
             Write-Host "[-] system-settings.json atualizado em: $sPath" -ForegroundColor Gray
         } catch {
             Write-Warning "Aviso ao salvar configurações em ${sPath}: $($_.Exception.Message)"
@@ -118,7 +119,8 @@ function Update-Progress {
 
     try {
         $json = $progressObj | ConvertTo-Json -Depth 5
-        [System.IO.File]::WriteAllText($progressFile, $json, [System.Text.Encoding]::UTF8)
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($progressFile, $json, $utf8NoBom)
     } catch {}
 }
 
@@ -149,7 +151,7 @@ try {
             "imagens_docker.tar",
             (Join-Path $projectRoot "dados\imagens_docker.tar"),
             "dados\imagens_docker.tar",
-            (Join-Path $PSScriptRoot "prod\dados\imagens_docker.tar"),
+            (Join-Path $projectRoot "prod\dados\imagens_docker.tar"),
             "prod\dados\imagens_docker.tar",
             $desktopTar
         )
@@ -348,34 +350,54 @@ WHATSAPP_SESSION_PATH=/data/session
 
 # 7. Storage e URLs de Acesso
 STORAGE_PATH=/app/storage
-FRONTEND_URL=http://localhost:$webPort
-BACKEND_URL=http://localhost:$apiPort
+FRONTEND_URL=https://localhost
+BACKEND_URL=https://localhost
 INTERNAL_API_URL=http://api_central:3001
-NEXT_PUBLIC_API_URL=http://localhost:$apiPort
-NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
+NEXT_PUBLIC_API_URL=
+NEXT_PUBLIC_WS_URL=
+CORS_ALLOWED_ORIGINS=http://localhost:$webPort,https://localhost
 "@
 
-    [System.IO.File]::WriteAllText($envPath, $envContent, [System.Text.Encoding]::UTF8)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($envPath, $envContent, $utf8NoBom)
     Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath"
 
     # Atualizar parâmetros de IA no system-settings.json
     Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
 
-    # 3.9 Garantir certificados SSL do Nginx para maquinas novas
+    # 3.9 Garantir certificados SSL do Nginx para maquinas novas (usando imagem local da API ou alpine)
     $sslDir = Join-Path $targetFullPath "ssl"
     $crtFile = Join-Path $sslDir "aiwatsapp.crt"
     $keyFile = Join-Path $sslDir "aiwatsapp.key"
-    if (-not (Test-Path $crtFile)) {
+    if (-not (Test-Path $crtFile) -or -not (Test-Path $keyFile)) {
         Update-Progress -Percent 45 -Task "Configurando certificados SSL do Nginx..." -Log "Gerando certificado digital SSL corporativo para o Nginx..."
         if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
+        $lanIp = "127.0.0.1"
         try {
-            $genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'"
-            $genProc = Start-Process -FilePath "docker" -ArgumentList "run", "--rm", "-v", "`"${sslDir}:/ssl`"", "alpine", "sh", "-c", $genCmd -Wait -PassThru -NoNewWindow
-            if (Test-Path $crtFile) {
-                Update-Progress -Percent 48 -Task "Certificado SSL gerado com sucesso..." -Log "Certificado SSL X.509 gerado com sucesso em: $crtFile"
-            }
-        } catch {
-            Update-Progress -Percent 48 -Task "Aviso na geracao do SSL..." -Log "Aviso ao auto-gerar certificado SSL: $($_.Exception.Message)"
+            $ipObj = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+                $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and $_.InterfaceAlias -notlike "*Loopback*" -and $_.InterfaceAlias -notlike "*vEthernet*"
+            } | Select-Object -First 1
+            if ($ipObj -and $ipObj.IPAddress) { $lanIp = $ipObj.IPAddress }
+        } catch {}
+        $san = "DNS:localhost,IP:127.0.0.1"
+        if ($lanIp -ne "127.0.0.1") { $san += ",IP:$lanIp" }
+        $subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost"
+        $sslOk = $false
+        try {
+            $null = docker run --rm --entrypoint openssl -v "${sslDir}:/ssl" aiwhatsapp-api_central:latest req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj "$subj" -addext "subjectAltName=$san" 2>&1
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $crtFile) -and (Test-Path $keyFile)) { $sslOk = $true }
+        } catch {}
+        if (-not $sslOk) {
+            try {
+                $genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '$subj' -addext 'subjectAltName=$san'"
+                $null = docker run --rm -v "${sslDir}:/ssl" alpine sh -c $genCmd 2>&1
+                if ($LASTEXITCODE -eq 0 -and (Test-Path $crtFile) -and (Test-Path $keyFile)) { $sslOk = $true }
+            } catch {}
+        }
+        if ($sslOk) {
+            Update-Progress -Percent 48 -Task "Certificado SSL gerado com sucesso..." -Log "Certificado SSL X.509 gerado com sucesso em: $crtFile"
+        } else {
+            throw "Não foi possível gerar o certificado SSL obrigatório em '$crtFile'. Sem ele o Nginx (portas 80/443) não inicia."
         }
     }
 
@@ -423,6 +445,11 @@ NEXT_PUBLIC_WS_URL=http://localhost:$apiPort
         } else {
             Update-Progress -Percent 58 -Task "Contêiner '$cName' verificado..." -Log "Contêiner '$cName' está ativo e operando ($statusText)."
         }
+    }
+
+    $nginxSyntaxOut = docker exec $containerNginx nginx -t 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Falha na configuração do proxy Nginx: $($nginxSyntaxOut | Out-String)"
     }
 
     # 5. Aguardar PostgreSQL e garantir permissões
@@ -593,8 +620,8 @@ main()
     }
 
     # 8. Conclusão
-    $redirectUrl = "http://localhost:$webPort/login"
-    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl" -Done $true -RedirectUrl $redirectUrl
+    $redirectUrl = "https://localhost/login"
+    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (ou http://localhost:$webPort/login)" -Done $true -RedirectUrl $redirectUrl
 
 } catch {
     $err = $_.Exception.Message

@@ -52,13 +52,15 @@ $domain = Read-Host "Informe o domínio ou hostname desejado [Padrão: $defaultD
 if ([string]::IsNullOrWhiteSpace($domain)) { $domain = $defaultDomain }
 $domain = $domain.Trim().ToLower()
 
-# 1. Atualizar server_name no prod\nginx.conf
+# 1. Atualizar server_name no prod\nginx.conf (SEM UTF-8 BOM, pois BOM quebra o Nginx!)
 Write-Host ""
 Write-Host "[-] Atualizando server_name em prod\nginx.conf..." -NoNewline
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $confText = [System.IO.File]::ReadAllText($nginxConf, [System.Text.Encoding]::UTF8)
+if ($confText.Length -gt 0 -and $confText[0] -eq [char]0xFEFF) { $confText = $confText.Substring(1) }
 $newServerLine = "server_name $domain localhost 127.0.0.1 $lanIp _;"
 $confUpdated = [regex]::Replace($confText, "server_name\s+[^;]+;", $newServerLine)
-[System.IO.File]::WriteAllText($nginxConf, $confUpdated, [System.Text.Encoding]::UTF8)
+[System.IO.File]::WriteAllText($nginxConf, $confUpdated, $utf8NoBom)
 Write-Host " [OK]" -ForegroundColor Green
 
 # 2. Gerar novo certificado SSL X.509 com SAN incluindo o domínio e IP local
@@ -66,22 +68,52 @@ Write-Host "[-] Gerando certificado SSL X.509 para '$domain' e '$lanIp'..." -For
 if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
 
 $san = "DNS:$domain,DNS:localhost,IP:127.0.0.1,IP:$lanIp"
-$genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=WhatsApp AI/OU=TI/CN=$domain' -addext 'subjectAltName=$san'"
+$subj = "/C=BR/ST=SP/L=SaoPaulo/O=WhatsApp AI/OU=TI/CN=$domain"
+$sslOk = $false
 
-$genProc = Start-Process -FilePath "docker" -ArgumentList "run", "--rm", "-v", "`"${sslDir}:/ssl`"", "alpine", "sh", "-c", $genCmd -Wait -PassThru -NoNewWindow
-if ($genProc.ExitCode -eq 0 -and (Test-Path $crtFile)) {
+$apiImg = (docker images -q aiwhatsapp-api_central:latest 2>$null | Out-String).Trim()
+if ($apiImg) {
+    $null = docker run --rm --entrypoint openssl -v "${sslDir}:/ssl" aiwhatsapp-api_central:latest req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj "$subj" -addext "subjectAltName=$san" 2>&1
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $crtFile) -and (Test-Path $keyFile)) { $sslOk = $true }
+}
+
+if (-not $sslOk) {
+    $genCmd = "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '$subj' -addext 'subjectAltName=$san'"
+    $null = docker run --rm -v "${sslDir}:/ssl" alpine sh -c $genCmd 2>&1
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $crtFile) -and (Test-Path $keyFile)) { $sslOk = $true }
+}
+
+if ($sslOk) {
     Write-Host " [OK] Certificado gerado em: prod\ssl\aiwatsapp.crt" -ForegroundColor Green
 } else {
     Write-Host " [AVISO] Não foi possível gerar o certificado via Docker (verifique se o Docker Desktop está ativo)." -ForegroundColor Yellow
 }
 
-# 3. Reiniciar o contêiner Nginx
-Write-Host "[-] Reiniciando proxy Nginx (whatsapp_nginx_proxy)..." -NoNewline
-docker compose -f (Join-Path $prodDir "docker-compose.yml") restart nginx_proxy >$null 2>&1
+# 2.1 Atualizar FRONTEND_URL / CORS_ALLOWED_ORIGINS no prod\.env para o dominio configurado
+$envPath = Join-Path $prodDir ".env"
+if (Test-Path $envPath) {
+    $envText = [System.IO.File]::ReadAllText($envPath, [System.Text.Encoding]::UTF8)
+    if ($envText.Length -gt 0 -and $envText[0] -eq [char]0xFEFF) { $envText = $envText.Substring(1) }
+    $envText = [regex]::Replace($envText, "(?m)^FRONTEND_URL=.*$", "FRONTEND_URL=https://$domain")
+    $envText = [regex]::Replace($envText, "(?m)^NEXT_PUBLIC_API_URL=.*$", "NEXT_PUBLIC_API_URL=")
+    $envText = [regex]::Replace($envText, "(?m)^NEXT_PUBLIC_WS_URL=.*$", "NEXT_PUBLIC_WS_URL=")
+    if ($envText -match "(?m)^CORS_ALLOWED_ORIGINS=") {
+        $envText = [regex]::Replace($envText, "(?m)^CORS_ALLOWED_ORIGINS=.*$", "CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost")
+    } else {
+        $envText = $envText.TrimEnd() + "`r`nCORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost`r`n"
+    }
+    [System.IO.File]::WriteAllText($envPath, $envText, $utf8NoBom)
+}
+
+# 3. Reiniciar o contêiner Nginx e aplicar .env atualizado
+Write-Host "[-] Aplicando configuracoes e reiniciando proxy Nginx (whatsapp_nginx_proxy)..." -NoNewline
+docker compose -f (Join-Path $prodDir "docker-compose.yml") up -d --force-recreate nginx_proxy api_central painel_web >$null 2>&1
+Start-Sleep -Seconds 2
+$nginxTest = docker exec whatsapp_nginx_proxy nginx -t 2>&1
 if ($LASTEXITCODE -eq 0) {
     Write-Host " [OK]" -ForegroundColor Green
 } else {
-    Write-Host " [AVISO - inicie os contêineres com 2_INICIAR_SISTEMA.bat]" -ForegroundColor Yellow
+    Write-Host " [ERRO ao validar Nginx - verifique prod\ssl\aiwatsapp.crt e prod\nginx.conf]" -ForegroundColor Red
 }
 
 # 4. Exibir passo a passo específico do cenário escolhido
@@ -99,7 +131,7 @@ if ($cenario -eq "1") {
     Write-Host "     - Nome: $($domain.Split('.')[0])" -ForegroundColor Cyan
     Write-Host "     - IP:   $lanIp" -ForegroundColor Cyan
     Write-Host "  4. Para remover o aviso de certificado nos PCs da rede:"
-    Write-Host "     - Baixe http://$lanIp/certificado.crt (ou distribua prod\ssl\aiwatsapp.crt via GPO)"
+    Write-Host "     - Distribua 'prod\ssl\aiwatsapp.crt' via GPO (ou execute 'prod\instalar_certificado_no_windows.bat' como Admin)"
     Write-Host "     - Instale em: Computador Local -> Autoridades de Certificação Raiz Confiáveis."
     Write-Host "  5. Acesse em qualquer PC da rede: https://$domain" -ForegroundColor Green
 } elseif ($cenario -eq "2") {
@@ -112,7 +144,7 @@ if ($cenario -eq "1") {
     Write-Host "       Porta externa 443 -> $lanIp : 443" -ForegroundColor Cyan
     Write-Host "  3. Para usar o nome '$domain' na rede interna sem AD:"
     Write-Host "     - Cadastre '$lanIp  $domain' no DNS local do roteador (ou no arquivo hosts dos PCs)."
-    Write-Host "  4. Instale prod\ssl\aiwatsapp.crt nos PCs clientes (via http://$lanIp/certificado.crt)."
+    Write-Host "  4. Instale 'prod\ssl\aiwatsapp.crt' nos PCs clientes (via 'prod\instalar_certificado_no_windows.bat' como Admin)."
     Write-Host "  5. Acesse: https://$domain ou https://$lanIp" -ForegroundColor Green
 } else {
     Write-Host ""

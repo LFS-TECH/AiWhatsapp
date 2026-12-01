@@ -344,7 +344,8 @@ try {
             # Salvar configuração para o runner
             $configFile = Join-Path $projectRoot "installer\config.json"
             $progressFile = Join-Path $projectRoot "installer\progress.json"
-            [System.IO.File]::WriteAllText($configFile, $bodyText, [System.Text.Encoding]::UTF8)
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($configFile, $bodyText, $utf8NoBom)
 
             # Inicializar arquivo de progresso
             $initialProgress = @{
@@ -355,7 +356,7 @@ try {
                 error = $null
                 redirect_url = $null
             } | ConvertTo-Json -Depth 5
-            [System.IO.File]::WriteAllText($progressFile, $initialProgress, [System.Text.Encoding]::UTF8)
+            [System.IO.File]::WriteAllText($progressFile, $initialProgress, $utf8NoBom)
 
             # Iniciar runner independente via Start-Process (desacoplado, com runspace completo)
             $runnerScript = Join-Path $PSScriptRoot "run_install.ps1"

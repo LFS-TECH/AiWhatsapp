@@ -26,7 +26,10 @@ if not exist "prod\ssl\aiwatsapp.crt" (
     echo [AVISO] Certificado SSL ausente em prod\ssl\ (primeira execucao nesta maquina).
     echo [-] Gerando certificado SSL corporativo automaticamente via Docker...
     if not exist "prod\ssl" mkdir "prod\ssl"
-    docker run --rm -v "%CD%\prod\ssl:/ssl" alpine sh -c "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'" >nul 2>&1
+    docker run --rm --entrypoint openssl -v "%CD%\prod\ssl:/ssl" aiwhatsapp-api_central:latest req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" >nul 2>&1
+    if not exist "prod\ssl\aiwatsapp.crt" (
+        docker run --rm -v "%CD%\prod\ssl:/ssl" alpine sh -c "apk add --no-cache openssl >/dev/null 2>&1 && openssl req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'" >nul 2>&1
+    )
     if exist "prod\ssl\aiwatsapp.crt" (
         echo [OK] Certificado SSL gerado com sucesso em prod\ssl\aiwatsapp.crt!
     ) else (

@@ -1814,10 +1814,10 @@
             document.getElementById('install-current-task').innerHTML = `<span class="text-emerald-400 font-bold">✓ Instalação Concluída</span>`;
 
             document.getElementById('install-success-card').classList.remove('hidden');
-            const url = data.redirect_url || `http://localhost:${webPort}/login`;
+            const url = data.redirect_url || `https://localhost/login`;
             document.getElementById('btn-go-to-app').href = url;
-            document.getElementById('suc-url').innerText = `http://localhost:${webPort}`;
-            document.getElementById('suc-lan-url').innerText = `http://${systemInfo.lan_ip || '127.0.0.1'}:${webPort}`;
+            document.getElementById('suc-url').innerText = `https://localhost (ou http://localhost:${webPort})`;
+            document.getElementById('suc-lan-url').innerText = `https://${systemInfo.lan_ip || '127.0.0.1'}`;
             document.getElementById('suc-email').innerText = adminEmail;
             document.getElementById('suc-pass').innerText = adminPass;
 

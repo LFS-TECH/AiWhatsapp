@@ -55,20 +55,33 @@ foreach ($extraIp in $localIPs) {
 
 Write-Host "[-] Gerando chaves criptograficas RSA 2048-bit e certificado X.509 v3..." -ForegroundColor Cyan
 
-$dockerCmd = "apk add --no-cache openssl >/dev/null 2>&1 && mkdir -p /work/prod/ssl /work/ssl && openssl req -x509 -nodes -days $DaysValid -newkey rsa:2048 -keyout /work/prod/ssl/aiwatsapp.key -out /work/prod/ssl/aiwatsapp.crt -subj '/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$Domain' -addext 'subjectAltName=$sanList' && cp /work/prod/ssl/aiwatsapp.key /work/ssl/server.key && cp /work/prod/ssl/aiwatsapp.crt /work/ssl/server.crt"
+$subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$Domain"
+$crtPath = Join-Path $prodSslDir "aiwatsapp.crt"
+$keyPath = Join-Path $prodSslDir "aiwatsapp.key"
+$sslOk = $false
 
 try {
-    $proc = Start-Process -FilePath "docker" -ArgumentList "run", "--rm", "-v", "`"${rootDir}:/work`"", "alpine", "sh", "-c", $dockerCmd -Wait -PassThru -NoNewWindow
-    if ($proc.ExitCode -ne 0) {
-        throw "Docker retornou codigo de erro: $($proc.ExitCode)"
+    $apiImg = (docker images -q aiwhatsapp-api_central:latest 2>$null | Out-String).Trim()
+    if ($apiImg) {
+        $null = docker run --rm --entrypoint openssl -v "${rootDir}:/work" aiwhatsapp-api_central:latest req -x509 -nodes -days $DaysValid -newkey rsa:2048 -keyout /work/prod/ssl/aiwatsapp.key -out /work/prod/ssl/aiwatsapp.crt -subj "$subj" -addext "subjectAltName=$sanList" 2>&1
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $crtPath) -and (Test-Path $keyPath)) {
+            Copy-Item -Force $keyPath (Join-Path $sslDir "server.key")
+            Copy-Item -Force $crtPath (Join-Path $sslDir "server.crt")
+            $sslOk = $true
+        }
+    }
+
+    if (-not $sslOk) {
+        $dockerCmd = "apk add --no-cache openssl >/dev/null 2>&1 && mkdir -p /work/prod/ssl /work/ssl && openssl req -x509 -nodes -days $DaysValid -newkey rsa:2048 -keyout /work/prod/ssl/aiwatsapp.key -out /work/prod/ssl/aiwatsapp.crt -subj '$subj' -addext 'subjectAltName=$sanList' && cp /work/prod/ssl/aiwatsapp.key /work/ssl/server.key && cp /work/prod/ssl/aiwatsapp.crt /work/ssl/server.crt"
+        $out = docker run --rm -v "${rootDir}:/work" alpine sh -c $dockerCmd 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "Docker retornou codigo de erro ${LASTEXITCODE}: $($out | Out-String)"
+        }
     }
 } catch {
     Write-Host "[ERRO] Falha ao gerar certificado via Docker: $_" -ForegroundColor Red
     exit 1
 }
-
-$crtPath = Join-Path $prodSslDir "aiwatsapp.crt"
-$keyPath = Join-Path $prodSslDir "aiwatsapp.key"
 
 if ((Test-Path $crtPath) -and (Test-Path $keyPath)) {
     Write-Host ""
