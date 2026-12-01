@@ -319,6 +319,11 @@ try {
     $targetFullPath = Join-Path $projectRoot $targetDir
     $envPath = Join-Path $targetFullPath ".env"
 
+    $dbUserEncoded = [uri]::EscapeDataString($dbUser)
+    $dbPassEncoded = [uri]::EscapeDataString($dbPass)
+    $dbNameEncoded = [uri]::EscapeDataString($dbName)
+    $redisPassEncoded = [uri]::EscapeDataString($redisPass)
+
     $envContent = @"
 # =====================================================================
 # WHATSAPP AI - CONFIGURADO PELO INSTALADOR WEB
@@ -331,13 +336,13 @@ DB_USER=$dbUser
 DB_PASSWORD=$dbPass
 DB_NAME=$dbName
 DB_PORT=$dbPort
-DATABASE_URL="postgresql://$($dbUser):$($dbPass)@banco_dados:5432/$($dbName)?schema=public"
+DATABASE_URL="postgresql://$($dbUserEncoded):$($dbPassEncoded)@banco_dados:5432/$($dbNameEncoded)?schema=public"
 
 # 2. Redis Cache
 REDIS_HOST=cache_redis
 REDIS_PORT=6379
 REDIS_PASSWORD=$redisPass
-REDIS_URL="redis://:$($redisPass)@cache_redis:6379"
+REDIS_URL="redis://:$($redisPassEncoded)@cache_redis:6379"
 
 # 3. Autenticacao Criptografica
 JWT_SECRET=$jwtSecret
@@ -458,8 +463,76 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
         }
     }
 
-    # 4. Inicializar contêineres Docker
-    Update-Progress -Percent 50 -Task "Subindo contêineres Docker essenciais..." -Log "Inicializando microsserviços via Docker Compose em '$targetDir'..."
+    $containerBanco = "whatsapp_banco_dados"
+    $containerRedis = "whatsapp_cache_redis"
+    $containerApi = "whatsapp_api_central"
+    $containerPainel = "whatsapp_painel_web"
+    $containerNginx = "whatsapp_nginx_proxy"
+
+    # 4. Inicializar primeiro Banco de Dados & Redis para sincronizar credenciais antes da API subir
+    Update-Progress -Percent 50 -Task "Inicializando banco de dados PostgreSQL e Redis..." -Log "Subindo '$containerBanco' e '$containerRedis' em '$targetDir'..."
+    Push-Location $targetFullPath
+    try {
+        $dbUpOutput = docker compose up -d banco_dados cache_redis 2>&1
+        $dbUpExit = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    if ($dbUpExit -ne 0) {
+        $dbUpErr = ($dbUpOutput | Out-String).Trim()
+        throw "Falha ao inicializar PostgreSQL/Redis com Docker Compose (Código $dbUpExit). Detalhes: $dbUpErr"
+    }
+
+    Update-Progress -Percent 53 -Task "Aguardando PostgreSQL aceitar conexões..." -Log "Aguardando prontidão do PostgreSQL em '$containerBanco'..."
+    $dbReady = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        $null = docker exec $containerBanco pg_isready 2>&1
+        if ($LASTEXITCODE -eq 0) { $dbReady = $true; break }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $dbReady) {
+        $pgLogs = (docker logs --tail 30 $containerBanco 2>&1 | Out-String).Trim()
+        throw "O PostgreSQL no contêiner '$containerBanco' não respondeu ao teste de prontidão (pg_isready) após 60 segundos. Logs do banco: $pgLogs"
+    }
+
+    # Sincronizar usuário, senha e base antes de iniciar api_central (evita crash P1000 em volumes existentes)
+    Update-Progress -Percent 55 -Task "Sincronizando credenciais e base do PostgreSQL..." -Log "Garantindo usuário '$dbUser' e base '$dbName' em '$containerBanco'..."
+    $dbPassSql = $dbPass.Replace("'", "''")
+    $dbUserIdent = $dbUser.Replace('"', '""')
+    $dbUserSqlLit = $dbUser.Replace("'", "''")
+    $dbNameIdent = $dbName.Replace('"', '""')
+    $dbNameSqlLit = $dbName.Replace("'", "''")
+    $sqlSafeInit = @"
+DO `$`$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '$dbUserSqlLit') THEN
+        CREATE ROLE "$dbUserIdent" WITH SUPERUSER LOGIN PASSWORD '$dbPassSql';
+    ELSE
+        ALTER ROLE "$dbUserIdent" WITH SUPERUSER LOGIN PASSWORD '$dbPassSql';
+    END IF;
+END
+`$`$;
+"@
+    $pgEnvUser = (docker exec $containerBanco printenv POSTGRES_USER 2>$null | Out-String).Trim()
+    $pgCandidates = @("postgres", $dbUser, $pgEnvUser) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+    $sqlEnsureDb = "SELECT 'CREATE DATABASE `"$dbNameIdent`" OWNER `"$dbUserIdent`"' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$dbNameSqlLit')\gexec"
+    $sqlSynced = $false
+    foreach ($pgAdminUser in $pgCandidates) {
+        $null = $sqlSafeInit | docker exec -i $containerBanco psql -U $pgAdminUser -d postgres 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            $sqlSynced = $true
+            $null = $sqlEnsureDb | docker exec -i $containerBanco psql -U $pgAdminUser -d postgres 2>&1
+            break
+        }
+    }
+    if (-not $sqlSynced) {
+        Update-Progress -Percent 55 -Task "Aviso na sincronização SQL..." -Log "Aviso: não foi possível sincronizar automaticamente a role '$dbUser' via socket local (prosseguindo)."
+    } else {
+        Update-Progress -Percent 56 -Task "PostgreSQL pronto e sincronizado..." -Log "Usuário '$dbUser' e base '$dbName' validados com sucesso."
+    }
+
+    # 5. Subir toda a stack Docker
+    Update-Progress -Percent 58 -Task "Subindo contêineres Docker da aplicação..." -Log "Inicializando todos os microsserviços via Docker Compose em '$targetDir'..."
     Push-Location $targetFullPath
     try {
         $composeOutput = docker compose up -d 2>&1
@@ -473,90 +546,60 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
         throw "Falha ao inicializar contêineres com 'docker compose up -d' no ambiente $targetDir (Código $composeExitCode). Detalhes do Docker: $composeErrText"
     }
 
-    Update-Progress -Percent 55 -Task "Contêineres criados. Verificando execução..." -Log "Docker compose concluído. Validando contêineres essenciais..."
+    Update-Progress -Percent 60 -Task "Validando estabilidade dos contêineres essenciais..." -Log "Docker compose concluído. Verificando estabilidade de execução..."
 
-    # Nomes dos contêineres essenciais (Stack Central de Produção)
-    $containerBanco = "whatsapp_banco_dados"
-    $containerRedis = "whatsapp_cache_redis"
-    $containerApi = "whatsapp_api_central"
-    $containerPainel = "whatsapp_painel_web"
-    $containerNginx = "whatsapp_nginx_proxy"
-
-    # Checagem ativa com docker ps: verificar se estão de fato em execução (Status: Up)
+    # Checagem ativa de estabilidade (evita falso positivo quando o contêiner reinicia logo após subir)
     $essentialContainers = @($containerBanco, $containerRedis, $containerApi, $containerPainel, $containerNginx)
     foreach ($cName in $essentialContainers) {
-        $isRunning = $false
+        $isStable = $false
         $statusText = ""
-        for ($retry = 0; $retry -lt 8; $retry++) {
+        for ($retry = 0; $retry -lt 15; $retry++) {
+            $inspectLine = (docker inspect --format "{{.State.Running}}|{{.State.Restarting}}|{{.State.ExitCode}}|{{.RestartCount}}" $cName 2>$null | Out-String).Trim()
             $statusText = Get-ContainerRunningStatus -ContainerName $cName
-            if ($statusText -and $statusText -match "^Up") {
-                $isRunning = $true
-                break
+            if ($inspectLine -match "^true\|false\|") {
+                Start-Sleep -Seconds 2
+                $inspectConfirm = (docker inspect --format "{{.State.Running}}|{{.State.Restarting}}" $cName 2>$null | Out-String).Trim()
+                if ($inspectConfirm -eq "true|false") {
+                    $isStable = $true
+                    break
+                }
+            } else {
+                Start-Sleep -Seconds 2
             }
-            Start-Sleep -Seconds 2
         }
 
-        if (-not $isRunning) {
-            $containerLogs = (docker logs --tail 30 $cName 2>&1 | Out-String).Trim()
-            throw "O contêiner essencial '$cName' não está em execução (Status: '$statusText'). Logs recentes do contêiner: $containerLogs"
+        if (-not $isStable) {
+            $containerLogs = (docker logs --tail 35 $cName 2>&1 | Out-String).Trim()
+            throw "O contêiner essencial '$cName' não estabilizou em execução (Status: '$statusText'). Logs recentes do contêiner: $containerLogs"
         } else {
-            Update-Progress -Percent 58 -Task "Contêiner '$cName' verificado..." -Log "Contêiner '$cName' está ativo e operando ($statusText)."
+            Update-Progress -Percent 63 -Task "Contêiner '$cName' verificado..." -Log "Contêiner '$cName' está ativo e estável ($statusText)."
         }
+    }
+
+    # Aguardar a API concluir inicialização (/api/health) antes de testar Nginx e Prisma
+    Update-Progress -Percent 66 -Task "Aguardando API Central responder..." -Log "Verificando prontidão HTTP interna de '$containerApi'..."
+    $apiReady = $false
+    for ($retryApi = 0; $retryApi -lt 20; $retryApi++) {
+        $null = docker exec $containerApi node -e "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            $apiReady = $true
+            break
+        }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $apiReady) {
+        $apiLogs = (docker logs --tail 35 $containerApi 2>&1 | Out-String).Trim()
+        throw "A API Central ('$containerApi') não respondeu no endpoint /api/health após 40 segundos. Logs recentes: $apiLogs"
     }
 
     $nginxSyntaxOut = docker exec $containerNginx nginx -t 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Falha na configuração do proxy Nginx: $($nginxSyntaxOut | Out-String)"
     }
-
-    # 5. Aguardar PostgreSQL e garantir permissões
-    Update-Progress -Percent 65 -Task "Configurando banco de dados PostgreSQL..." -Log "Aguardando PostgreSQL aceitar conexões no contêiner '$containerBanco'..."
-
-    $dbReady = $false
-    for ($i = 0; $i -lt 30; $i++) {
-        $readyOut = docker exec $containerBanco pg_isready 2>&1
-        if ($LASTEXITCODE -eq 0) { $dbReady = $true; break }
-        Start-Sleep -Seconds 2
-    }
-
-    if (-not $dbReady) {
-        $pgLogs = (docker logs --tail 30 $containerBanco 2>&1 | Out-String).Trim()
-        throw "O PostgreSQL no contêiner '$containerBanco' não respondeu ao teste de prontidão (pg_isready) após 60 segundos. Logs do banco: $pgLogs"
-    } else {
-        Update-Progress -Percent 70 -Task "PostgreSQL pronto..." -Log "PostgreSQL está pronto para receber conexões."
-    }
-
-    # Garantir role e base de forma idempotente (sem erros se ja existirem)
-    Update-Progress -Percent 75 -Task "Garantindo role e permissões do banco..." -Log "Provisionando permissões para '$dbUser'..."
-    $sqlSafeInit = @"
-DO `$`$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '$dbUser') THEN
-        CREATE ROLE "$dbUser" WITH SUPERUSER LOGIN PASSWORD '$dbPass';
-    ELSE
-        ALTER ROLE "$dbUser" WITH SUPERUSER PASSWORD '$dbPass';
-    END IF;
-END
-`$`$;
-"@
-    # Tenta com o usuário configurado ou com postgres
-    $sqlOut1 = $sqlSafeInit | docker exec -i $containerBanco psql -U postgres 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $sqlOut2 = $sqlSafeInit | docker exec -i $containerBanco psql -U $dbUser -d postgres 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            $sqlErr = ($sqlOut2 | Out-String).Trim()
-            Update-Progress -Percent 75 -Task "Aviso na configuração SQL..." -Log "Aviso ao configurar role SQL no banco (não fatal se banco já existente): $sqlErr"
-        }
-    }
+    $null = docker exec $containerNginx nginx -s reload 2>&1
 
     # 6. Sincronizar Prisma
-    Update-Progress -Percent 80 -Task "Sincronizando tabelas com Prisma ORM..." -Log "Reiniciando API ($containerApi) para aplicar variáveis de ambiente..."
-    $restartOut = docker restart $containerApi 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $restartErr = ($restartOut | Out-String).Trim()
-        Update-Progress -Percent 80 -Task "Aviso ao reiniciar API..." -Log "Aviso ao reiniciar $($containerApi): $restartErr"
-    }
-    Start-Sleep -Seconds 5
+    Update-Progress -Percent 72 -Task "Sincronizando tabelas com Prisma ORM..." -Log "API '$containerApi' pronta. Confirmando sincronização Prisma..."
 
     Update-Progress -Percent 83 -Task "Aplicando schema do Prisma no banco de dados..." -Log "Executando 'npx prisma db push' no contêiner $containerApi..."
     $prismaOut = docker exec $containerApi npx prisma db push --skip-generate 2>&1
