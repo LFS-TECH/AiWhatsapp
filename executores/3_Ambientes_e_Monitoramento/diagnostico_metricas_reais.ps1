@@ -399,7 +399,7 @@ Write-Host "====================================================================
 Write-Host ""
 Write-Host "DICA PARA MAQUINAS RECEM-CLONADAS DO GIT:" -ForegroundColor White
 Write-Host "1. Se o Nginx estiver com certificado ausente ou erro nas portas 80/443, execute:" -ForegroundColor Gray
-Write-Host "   -> executores\\5_Rede_e_Seguranca_SSL\\CONFIGURAR_HTTPS_NGINX.bat" -ForegroundColor Yellow
+Write-Host "   -> 🛠️ INSTALL E MANUTENÇÃO\\6_CONFIGURAR_NGINX_HTTPS.bat" -ForegroundColor Yellow
 Write-Host "2. Para instalar o certificado no Windows e remover avisos do navegador:" -ForegroundColor Gray
 Write-Host "   -> prod\\instalar_certificado_no_windows.bat (como Administrador)" -ForegroundColor Yellow
 Write-Host "3. Para liberar portas 80 e 443 no Firewall do Windows para acesso na rede:" -ForegroundColor Gray

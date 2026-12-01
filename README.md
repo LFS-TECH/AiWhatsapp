@@ -100,9 +100,8 @@ flowchart TD
 O WhatsApp AI conta com um **Assistente de Instalação Web Interativo** (estilo instalador guiado moderno), executável diretamente no Windows através de um único comando:
 
 ```cmd
-1_INSTALAR_OU_ATUALIZAR.bat
+🛠️ INSTALL E MANUTENÇÃO\1_INSTALAR_OU_ATUALIZAR.bat
 ```
-*(Ou execute `executores\1_Instaladores_e_Imagens\Instalar_Servidor_WhatsApp_AI.bat`)*
 
 O script inicializa um servidor HTTP local leve e abre automaticamente o navegador em:  
 👉 **`http://localhost:5000`**
@@ -273,15 +272,15 @@ Caso a organização opte por utilizar modelos hospedados em nuvem para lidar co
 
 ## 🗂️ Catálogo da Central de Executores (`executores/`)
 
-Todos os scripts operacionais foram organizados por categoria dentro do diretório `executores/`:
+Os utilitários complementares e avançados foram organizados por categoria dentro do diretório `executores/` (sem duplicar os atalhos principais de `🛠️ INSTALL E MANUTENÇÃO/`):
 
 | Categoria | Pasta | Principais Scripts | Descrição Técnica |
 | :--- | :--- | :--- | :--- |
-| **1. Instalação & Imagens** | `executores\1_Instaladores_e_Imagens\` | `Instalar_Servidor_WhatsApp_AI.bat`<br>`BAIXAR_IMAGENS_DIRETO.bat`<br>`EXPORTAR_PACOTE_NOVO_PC.bat`<br>`REMOVER_TUDO_AIWHATSAPP.bat` | Assistente Web na porta 5000, download direto via terminal, empacotamento em `imagens_docker.tar` (778 MB) para servidores offline e limpeza da infraestrutura. |
-| **2. Banco de Dados** | `executores\2_Banco_de_Dados\` | `ABRIR_BANCO.bat`<br>`RESETAR_SENHA_ADMIN.bat`<br>`CRIAR_ADMIN_EMERGENCIAL.bat`<br>`INSERIR_FLUXOS_DE_TESTE.bat` | Terminal CLI `psql` direto no contêiner PostgreSQL 16 (porta 5434), gerenciador de senhas com bcrypt, usuário emergencial e seeder de fluxos interativos. |
-| **3. Ambientes & Monitoramento** | `executores\3_Ambientes_e_Monitoramento\` | `INICIAR_SISTEMA.bat`<br>`PARAR_SISTEMA.bat`<br>`STATUS_SISTEMA.bat`<br>`VER_LOGS.bat` | Inicialização dos microsserviços via Docker Compose, parada segura, visualização de uso de recursos e monitoramento de logs em tempo real (`--tail 100 -f`). |
-| **4. Deploy & Manutenção** | `executores\4_Deploy_e_Manutencao\` | `FAZER_BACKUP.bat`<br>`RESTAURAR_BACKUP.bat`<br>`RESTAURAR_BACKUP_PRODUCAO.bat` | Geração de backup `.sql` consistente via `pg_dump` com timestamp em `backups_seguranca/` e rotinas guiadas de restauração de desastres. |
-| **5. Rede & Segurança SSL** | `executores\5_Rede_e_Seguranca_SSL\` | `GERAR_CERTIFICADO_SSL.bat`<br>`gerar_certificado_ssl.ps1`<br>`CONFIGURAR_HTTPS_NGINX.bat` | Geração automatizada de certificados X.509 v3 com extensões SAN para IP e DNS local e configuração do proxy Nginx com terminação TLS/SSL nas portas 80/443. |
+| **1. Pacotes Docker** | `executores\1_Instaladores_e_Imagens\` | `BAIXAR_IMAGENS_DIRETO.bat`<br>`EXPORTAR_PACOTE_NOVO_PC.bat` | Download antecipado das imagens via terminal e empacotamento em `imagens_docker.tar` para servidores offline. |
+| **2. Banco de Dados** | `executores\2_Banco_de_Dados\` | `ABRIR_BANCO.bat`<br>`RESETAR_SENHA_ADMIN.bat`<br>`CRIAR_ADMIN_EMERGENCIAL.bat`<br>`INSERIR_FLUXOS_DE_TESTE.bat` | Terminal CLI `psql` direto no contêiner PostgreSQL 16 (porta 5434), gestão segura de credenciais e seeder de fluxos. |
+| **3. Monitoramento** | `executores\3_Ambientes_e_Monitoramento\` | `VER_LOGS.bat`<br>`diagnostico_metricas_reais.ps1` | Monitoramento de logs em tempo real (`--tail 100 -f`) e diagnóstico de saúde da stack. |
+| **4. Deploy & Manutenção** | `executores\4_Deploy_e_Manutencao\` | `FAZER_BACKUP.bat`<br>`RESTAURAR_BACKUP.bat` | Geração de backup `.sql` consistente via `pg_dump` em `backups_seguranca/` e restauração orientada. |
+| **5. Rede & Segurança SSL** | `executores\5_Rede_e_Seguranca_SSL\` | `GERAR_CERTIFICADO_SSL.bat`<br>`gerar_certificado_ssl.ps1` | Geração isolada de certificados X.509 v3 com extensões SAN para IP e DNS em `prod/ssl/`. |
 
 *Para documentação exaustiva de cada script, consulte o arquivo [executores/README.md](file:///c:/Users/SRV-APP-IA/Documents/Whatsapp%20AI/executores/README.md).*
 
@@ -289,14 +288,16 @@ Todos os scripts operacionais foram organizados por categoria dentro do diretór
 
 ## ⚡ Guia de Início Rápido e Comandos Úteis
 
-### Atalhos Rápidos na Raiz do Repositório (Windows):
+### Atalhos Principais em `🛠️ INSTALL E MANUTENÇÃO\` (Windows):
 
-| Arquivo `.bat` na Raiz | Ação Executada | URL / Destino |
+| Arquivo `.bat` | Ação Executada | URL / Destino |
 | :--- | :--- | :--- |
 | **`1_INSTALAR_OU_ATUALIZAR.bat`** | Abre o assistente web guiado com diagnóstico de hardware | 👉 `http://localhost:5000` |
-| **`2_INICIAR_SISTEMA.bat`** | Sobe todos os microsserviços de produção em segundo plano | 👉 `http://localhost:3700` |
+| **`2_INICIAR_SISTEMA.bat`** | Sobe todos os microsserviços de produção em segundo plano | 👉 `https://localhost` |
 | **`3_PARAR_SISTEMA.bat`** | Encerra os contêineres com segurança preservando os dados | Console |
-| **`4_STATUS_E_LOGS.bat`** | Exibe o status da stack e abre o monitor de logs em tempo real | Console |
+| **`4_STATUS_E_LOGS.bat`** | Exibe diagnóstico detalhado da stack e saúde dos serviços | Console |
+| **`5_REMOVER_TUDO.bat`** | Remove contêineres, volumes, redes e imagens do projeto | Console |
+| **`6_CONFIGURAR_NGINX_HTTPS.bat`** | Configura domínio, certificado SSL e reinicia o Nginx | Console |
 
 ---
 

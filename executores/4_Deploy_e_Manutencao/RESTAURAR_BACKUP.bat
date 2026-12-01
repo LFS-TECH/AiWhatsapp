@@ -47,6 +47,6 @@ echo =====================================================================
 echo              BANCO DE DADOS RESTAURADO COM SUCESSO!
 echo =====================================================================
 echo O sistema já está atualizado e operacional com os dados restaurados.
-echo Painel Web: http://localhost:3700
+echo Painel Web: https://localhost
 echo =====================================================================
 pause

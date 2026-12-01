@@ -10,7 +10,7 @@ echo    WHATSAPP AI - DOWNLOAD DIRETO DE IMAGENS DOCKER VIA TERMINAL
 echo =====================================================================
 echo.
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\baixar_imagens.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\🛠️ INSTALL E MANUTENÇÃO\scripts\baixar_imagens.ps1"
 
 if %ERRORLEVEL% neq 0 (
     echo.

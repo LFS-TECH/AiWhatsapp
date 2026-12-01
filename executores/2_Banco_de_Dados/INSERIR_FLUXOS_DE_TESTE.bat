@@ -34,6 +34,6 @@ echo ===========================================================================
 echo    FLUXOS DE DEMONSTRACAO INSERIDOS COM SUCESSO NO BANCO DE DADOS!
 echo ===============================================================================
 echo Acesse o Motor de Fluxos no painel web para visualiza-los ou ativa-los:
-echo http://localhost:3700/fluxos
+echo https://localhost/fluxos
 echo.
 pause
