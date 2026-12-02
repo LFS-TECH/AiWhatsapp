@@ -115,6 +115,8 @@ $installStarted = $false
 $doneObservedAt = $null
 $pendingContext = $null
 $progressFilePath = Join-Path $projectRoot "installer\progress.json"
+$downloadProgressFilePath = Join-Path $projectRoot "installer\download_progress.json"
+$downloadProc = $null
 
 # Loop de atendimento de requisições HTTP
 try {
@@ -460,6 +462,54 @@ try {
                 $response.Close()
                 continue
             }
+        }
+
+        # 7. API: Iniciar download público de imagens_docker.tar via GitHub
+        if ($rawUrl -eq "/api/download-images" -and $request.HttpMethod -eq "POST") {
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            $downloaderScript = Join-Path $PSScriptRoot "baixar_imagens.ps1"
+            $targetDadosDir = Join-Path $projectRoot "dados"
+            if (-not (Test-Path $targetDadosDir)) {
+                New-Item -ItemType Directory -Path $targetDadosDir -Force | Out-Null
+            }
+            $targetTarFile = Join-Path $targetDadosDir "imagens_docker.tar"
+
+            if ($null -eq $downloadProc -or $downloadProc.HasExited) {
+                $initDl = @{
+                    percent = 2
+                    stage = "Iniciando download do repositório público GitHub..."
+                    mb_read = 0
+                    total_mb = 0
+                    speed_mb = 0
+                    done = $false
+                    error = $null
+                } | ConvertTo-Json -Compress
+                [System.IO.File]::WriteAllText($downloadProgressFilePath, $initDl, $utf8NoBom)
+                $downloadProc = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$downloaderScript`" -TargetFile `"$targetTarFile`" -ProgressFile `"$downloadProgressFilePath`" -AutoLoad" -WindowStyle Hidden -PassThru
+            }
+
+            $okBytes = [System.Text.Encoding]::UTF8.GetBytes('{"started":true}')
+            $response.ContentType = "application/json; charset=utf-8"
+            $response.ContentLength64 = $okBytes.Length
+            $response.OutputStream.Write($okBytes, 0, $okBytes.Length)
+            $response.Close()
+            continue
+        }
+
+        # 8. API: Status do download de imagens
+        if ($rawUrl -eq "/api/download-status" -and $request.HttpMethod -eq "GET") {
+            $dlJson = '{"percent":0,"stage":"Aguardando início...","mb_read":0,"total_mb":0,"speed_mb":0,"done":false,"error":null}'
+            if (Test-Path $downloadProgressFilePath) {
+                try {
+                    $dlJson = [System.IO.File]::ReadAllText($downloadProgressFilePath, [System.Text.Encoding]::UTF8)
+                } catch {}
+            }
+            $dlBytes = [System.Text.Encoding]::UTF8.GetBytes($dlJson)
+            $response.ContentType = "application/json; charset=utf-8"
+            $response.ContentLength64 = $dlBytes.Length
+            $response.OutputStream.Write($dlBytes, 0, $dlBytes.Length)
+            $response.Close()
+            continue
         }
 
         # 404 para outras rotas

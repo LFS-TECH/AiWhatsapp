@@ -192,14 +192,8 @@ try {
             $targetTarFile = Join-Path $targetDadosDir "imagens_docker.tar"
 
             if (Test-Path $downloaderScript) {
-                Update-Progress -Percent 20 -Task "Baixando imagens Docker via baixar_imagens.ps1..." -Log "Iniciando download automático para '$targetTarFile'..."
-                
-                $tokenArg = ""
-                if (-not [string]::IsNullOrWhiteSpace($data.github_token)) {
-                    $tokenArg = " -Token `"$($data.github_token.ToString().Trim())`""
-                }
-                
-                $downloadProcess = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$downloaderScript`" -TargetFile `"$targetTarFile`"$tokenArg -AutoLoad" -Wait -PassThru -NoNewWindow
+                Update-Progress -Percent 20 -Task "Baixando imagens Docker via baixar_imagens.ps1..." -Log "Iniciando download automático do repositório público para '$targetTarFile'..."
+                $downloadProcess = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$downloaderScript`" -TargetFile `"$targetTarFile`" -AutoLoad" -Wait -PassThru -NoNewWindow
                 
                 if ($downloadProcess.ExitCode -eq 0) {
                     Update-Progress -Percent 28 -Task "Download de imagens concluído com sucesso..." -Log "baixar_imagens.ps1 executado com sucesso (ExitCode 0)."
