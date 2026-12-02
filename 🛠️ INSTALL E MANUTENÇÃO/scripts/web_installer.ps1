@@ -1,9 +1,22 @@
 ﻿# ==============================================================================
 # WHATSAPP AI - SERVIDOR DO INSTALADOR WEB (WIZARD ESTILO GLPI)
 # ==============================================================================
+param(
+    [switch]$WaitPort
+)
+
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Host.UI.RawUI.WindowTitle = "Instalador Web - WhatsApp AI"
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+
+$isAdmin = $false
+try {
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+} catch {}
+
+if ($WaitPort) {
+    Start-Sleep -Milliseconds 700
+}
 
 # 1. Encontrar Porta Livre para o Servidor Web do Instalador
 $portsToTry = @(5000, 5050, 5055, 8090, 8095)
@@ -11,16 +24,21 @@ $installerPort = 5000
 $listener = $null
 
 foreach ($p in $portsToTry) {
-    try {
-        $tempListener = New-Object System.Net.HttpListener
-        $tempListener.Prefixes.Add("http://localhost:$p/")
-        $tempListener.Start()
-        $listener = $tempListener
-        $installerPort = $p
-        break
-    } catch {
-        try { $tempListener.Close() } catch {}
+    $maxAttempts = if ($WaitPort -and $p -eq 5000) { 10 } else { 1 }
+    for ($att = 0; $att -lt $maxAttempts; $att++) {
+        try {
+            $tempListener = New-Object System.Net.HttpListener
+            $tempListener.Prefixes.Add("http://localhost:$p/")
+            $tempListener.Start()
+            $listener = $tempListener
+            $installerPort = $p
+            break
+        } catch {
+            try { $tempListener.Close() } catch {}
+            if ($att -lt ($maxAttempts - 1)) { Start-Sleep -Milliseconds 300 }
+        }
     }
+    if ($listener) { break }
 }
 
 if (-not $listener) {
@@ -37,6 +55,11 @@ Write-Host "  WHATSAPP AI - ASSISTENTE WEB DE INSTALAÇÃO INICIADO" -Foreground
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host "  Painel de Instalação Web: " -NoNewline
 Write-Host $urlInstalador -ForegroundColor Green
+if ($isAdmin) {
+    Write-Host "  Privilégios: Administrador (Completo)" -ForegroundColor Green
+} else {
+    Write-Host "  Privilégios: Usuário padrão (recomendado Executar como Administrador)" -ForegroundColor Yellow
+}
 Write-Host "  Abrindo navegador automaticamente..." -ForegroundColor Gray
 Write-Host "  Para encerrar o instalador a qualquer momento, feche esta janela." -ForegroundColor DarkGray
 Write-Host "=====================================================================" -ForegroundColor Cyan
@@ -265,6 +288,8 @@ try {
                 repo_public_url = "https://github.com/LFS-TECH/AiWhatsapp"
                 ports_in_use = $portStatus
                 ssl_exists = [bool](Test-Path (Join-Path $projectRoot "prod\ssl\aiwatsapp.crt"))
+                is_admin = [bool]$isAdmin
+                launcher_file = "1_INSTALAR_OU_ATUALIZAR.bat"
             }
 
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes(($jsonObj | ConvertTo-Json -Depth 4))
@@ -409,6 +434,32 @@ try {
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
             $response.Close()
             continue
+        }
+
+        # 6. API: Reabrir instalador como Administrador via UAC
+        if ($rawUrl -eq "/api/relaunch-admin" -and $request.HttpMethod -eq "POST") {
+            $scriptPath = $PSCommandPath
+            if (-not $scriptPath) { $scriptPath = Join-Path $PSScriptRoot "web_installer.ps1" }
+            try {
+                Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`" -WaitPort" -Verb RunAs
+                $okBytes = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true,"status":"relaunching"}')
+                $response.ContentType = "application/json; charset=utf-8"
+                $response.ContentLength64 = $okBytes.Length
+                $response.OutputStream.Write($okBytes, 0, $okBytes.Length)
+                $response.Close()
+                Write-Host "  [OK] Instalador reaberto como Administrador. Encerrando sessão anterior..." -ForegroundColor Green
+                Start-Sleep -Milliseconds 300
+                break
+            } catch {
+                $errPayload = (@{ ok = $false; cancelled = $true; error = $_.Exception.Message } | ConvertTo-Json -Compress)
+                $errBytes = [System.Text.Encoding]::UTF8.GetBytes($errPayload)
+                $response.StatusCode = 400
+                $response.ContentType = "application/json; charset=utf-8"
+                $response.ContentLength64 = $errBytes.Length
+                $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+                $response.Close()
+                continue
+            }
         }
 
         # 404 para outras rotas
