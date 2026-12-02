@@ -72,10 +72,6 @@ O sistema disponibiliza um **Assistente de Instalação Web Interativo** na port
 
 ### Etapas do Assistente Visual no Navegador:
 
-<div align="center">
-  <img src="screenshots/00_instalador_web_facilitado.png" alt="Assistente Web de Instalação com IA Autônoma" width="90%" />
-</div>
-
 #### 🩺 Passo 1: Diagnóstico de Hardware e Docker
 * O assistente verifica automaticamente os núcleos de CPU, quantidade de memória RAM física disponível e o status de conexão com o daemon do Docker.
 * Checa a presença do pacote de imagens pré-compiladas (`imagens_docker.tar` - 778 MB). Caso não esteja presente, o assistente oferece o download automático do pacote diretamente pelo repositório público oficial no GitHub.
