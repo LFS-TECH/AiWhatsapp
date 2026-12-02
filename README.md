@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/screenshots/helpzapai-logo.jpg" alt="HelpZapAi" width="200" />
+  <img src="docs/screenshots/helpzapai-logo.png" alt="HelpZapAi" width="160" />
 </div>
 
 # 🤖 HelpZapAi - Central Corporativa de Atendimento Inteligente & IA Omnichannel
