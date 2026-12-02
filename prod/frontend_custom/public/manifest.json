@@ -1,7 +1,7 @@
 {
-  "name": "WhatsApp AI - Central TI",
-  "short_name": "WhatsApp AI",
-  "description": "Central de Atendimento WhatsApp com Inteligência Artificial Local",
+  "name": "HelpZapAi - Central de Atendimento",
+  "short_name": "HelpZapAi",
+  "description": "HelpZapAi - Central de Atendimento Inteligente com IA Local",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0B111E",

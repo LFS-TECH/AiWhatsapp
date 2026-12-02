@@ -6,7 +6,7 @@ color 0B
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo         WHATSAPP AI - CONEXAO DIRETA COM O BANCO DE DADOS
+echo         HELPZAPAI - CONEXAO DIRETA COM O BANCO DE DADOS
 echo =====================================================================
 echo  Host: 127.0.0.1 | Porta: 5434 | Banco: whatsapp_ai | User: postgres
 echo.

@@ -7,7 +7,7 @@ namespace WhatsAppAI.Desktop
 {
     static class Program
     {
-        private const string AppTitle = "WhatsApp AI - Painel de Atendimento";
+        private const string AppTitle = "HelpZapAi - Painel de Atendimento";
         private const string TargetUrl = "http://localhost:3700";
 
         [STAThread]
@@ -58,7 +58,7 @@ namespace WhatsAppAI.Desktop
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Não foi possível iniciar o WhatsApp AI:\n" + ex.Message,
+                    "Não foi possível iniciar o HelpZapAi:\n" + ex.Message,
                     AppTitle,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

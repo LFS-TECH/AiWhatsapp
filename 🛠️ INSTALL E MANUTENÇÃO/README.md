@@ -1,4 +1,4 @@
-# 🛠️ INSTALL E MANUTENÇÃO - WhatsApp AI
+# 🛠️ INSTALL E MANUTENÇÃO - HelpZapAi
 
 Este diretório centraliza **todos os scripts de instalação, operação, banco de dados, backup, logs e SSL/HTTPS** do ambiente unificado de produção (**`prod\`**), sem arquivos duplicados.
 

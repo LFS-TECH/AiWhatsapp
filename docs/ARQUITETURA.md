@@ -1,12 +1,12 @@
-# 🏛️ Arquitetura Técnica do Sistema - WhatsApp AI
+# 🏛️ Arquitetura Técnica do Sistema - HelpZapAi
 
-Este documento detalha as decisões arquiteturais, a topologia de microsserviços, o mapeamento de redes e volumes, o fluxo de mensageria em tempo real e o funcionamento interno do **Motor de Diretrizes e Prompts em Camadas** da plataforma **WhatsApp AI**.
+Este documento detalha as decisões arquiteturais, a topologia de microsserviços, o mapeamento de redes e volumes, o fluxo de mensageria em tempo real e o funcionamento interno do **Motor de Diretrizes e Prompts em Camadas** da plataforma **HelpZapAi**.
 
 ---
 
 ## 🧭 1. Visão Geral da Arquitetura Centralizada (`prod/`)
 
-O WhatsApp AI adota uma arquitetura baseada em **Microsserviços Conteinerizados (Docker)** operando em um ambiente único, centralizado e unificado de produção (`prod/`). 
+O HelpZapAi adota uma arquitetura baseada em **Microsserviços Conteinerizados (Docker)** operando em um ambiente único, centralizado e unificado de produção (`prod/`). 
 
 Cada componente foi projetado segundo o princípio de responsabilidade única (*Single Responsibility Principle*), garantindo alta disponibilidade, facilidade de manutenção e isolamento de falhas.
 
@@ -92,7 +92,7 @@ Para assegurar que nenhuma informação seja perdida entre reinicializações de
 ```
 prod/
 ├── storage/                    # Bind mount: PDFs, fotos, mídias enviadas e documentos da base RAG
-├── ssl/                        # Bind mount: Certificados digitais (server.crt, server.key) para Nginx
+├── ssl/                        # Bind mount: Certificados digitais (aiwatsapp.crt, aiwatsapp.key) para Nginx
 ├── backend_dist/               # Bind mount: Build de produção compilado da API em Node.js
 ├── frontend_custom/            # Bind mount: Assets, layouts e customizações estáticas do Next.js
 └── Volumes Nomeados do Docker:
@@ -167,7 +167,7 @@ sequenceDiagram
 
 ## 🎯 4. Sistema de Diretrizes e Prompts em Camadas (Layered Prompt Architecture)
 
-Diferente de sistemas legados que enviam prompts monolíticos e desestruturados para o modelo de linguagem, o WhatsApp AI adota uma **Arquitetura de Prompts em Camadas Hierarquizadas**.
+Diferente de sistemas legados que enviam prompts monolíticos e desestruturados para o modelo de linguagem, o HelpZapAi adota uma **Arquitetura de Prompts em Camadas Hierarquizadas**.
 
 Esse mecanismo monta dinamicamente o contexto do sistema a partir de regras ativas armazenadas no banco de dados com **níveis de prioridade de 100 a 50**:
 

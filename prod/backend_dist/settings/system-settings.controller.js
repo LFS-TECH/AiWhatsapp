@@ -12,7 +12,7 @@ const router = (0, express_1.Router)();
 router.get('/public', (req, res) => {
     const s = system_settings_service_1.systemSettingsService.getSettings();
     return res.json({
-        systemName: s.systemName || s.primarySystemName || 'Central WhatsApp IA',
+        systemName: s.systemName || s.primarySystemName || 'HelpZapAi',
         companyName: '',
         systemLogoUrl: s.systemLogoUrl || null,
         systemSubtitle: s.systemSubtitle || '',
@@ -530,7 +530,7 @@ router.post('/ai/test', (0, auth_middleware_1.roleMiddleware)(['ADMIN']), async 
                 : (settings.aiExternalModel || (provider === 'CLAUDE' ? 'claude-3-5-haiku-20241022' : provider === 'GEMINI' ? 'gemini-1.5-flash' : 'gpt-4o-mini'));
         }
         model = typeof model === 'string' ? model.trim() : '';
-        const testPrompt = 'Teste de conexao do WhatsApp AI. Responda apenas: Conexao OK!';
+        const testPrompt = 'Teste de conexao do HelpZapAi. Responda apenas: Conexao OK!';
         const start = Date.now();
         const axios = require('axios');
         let reply = '';

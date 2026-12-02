@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - DIAGNOSTICO PROFUNDO & METRICAS REAIS DO SISTEMA
+# HELPZAPAI - DIAGNOSTICO PROFUNDO & METRICAS REAIS DO SISTEMA
 # ==============================================================================
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -9,7 +9,7 @@ $prodDir = Join-Path $rootDir "prod"
 
 Clear-Host
 Write-Host "=====================================================================" -ForegroundColor Cyan
-Write-Host "       WHATSAPP AI - PAINEL DE DIAGNOSTICO COM METRICAS REAIS" -ForegroundColor Cyan
+Write-Host "       HELPZAPAI - PAINEL DE DIAGNOSTICO COM METRICAS REAIS" -ForegroundColor Cyan
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host "Data/Hora: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') | Host: $env:COMPUTERNAME" -ForegroundColor Gray
 Write-Host ""
@@ -204,7 +204,7 @@ foreach ($ep in $httpEndpoints) {
         $req = [System.Net.HttpWebRequest]::Create($ep.Url)
         $req.Timeout = 3000
         $req.AllowAutoRedirect = $false
-        $req.UserAgent = "WhatsAppAI-Healthcheck/1.1"
+        $req.UserAgent = "HelpZapAi-Healthcheck/1.1"
         $resp = $req.GetResponse()
         $code = [int]$resp.StatusCode
         $resp.Close()
@@ -303,7 +303,7 @@ try {
     $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "LocalMachine")
     $store.Open("ReadOnly")
     foreach ($c in $store.Certificates) {
-        if ($c.Subject -match "WhatsApp|Central|aiwhatsapp|localhost") {
+        if ($c.Subject -match "HelpZapAi|WhatsApp|Central|aiwhatsapp|localhost") {
             $certInstalled = $true
             break
         }

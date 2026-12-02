@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Inserir Fluxos de Teste e Demonstração - WhatsApp AI
+title Inserir Fluxos de Teste e Demonstração - HelpZapAi
 color 0b
 
 echo.

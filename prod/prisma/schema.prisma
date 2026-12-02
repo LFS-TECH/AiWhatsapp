@@ -145,7 +145,7 @@ model Message {
   externalId     String?
   direction      Direction    @default(INCOMING)
   senderType     SenderType   @default(USER)
-  senderName     String?      // Nome legível de quem enviou (ex: "Carlos Silva", "IA Central TI", "Sistema")
+  senderName     String?      // Nome legível de quem enviou (ex: "Carlos Silva", "IA HelpZapAi", "Sistema")
   userId         String?      // Vínculo com o atendente que enviou a mensagem manual
   user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   type           MessageType  @default(TEXT)

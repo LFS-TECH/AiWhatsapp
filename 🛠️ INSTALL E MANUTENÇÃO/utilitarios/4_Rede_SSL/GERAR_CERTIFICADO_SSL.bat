@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title GERAR CERTIFICADO DIGITAL SSL / TLS - WHATSAPP AI
+title GERAR CERTIFICADO DIGITAL SSL / TLS - HELPZAPAI
 color 0B
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo    WHATSAPP AI - GERADOR AUTOMATIZADO DE CERTIFICADO DIGITAL SSL
+echo    HELPZAPAI - GERADOR AUTOMATIZADO DE CERTIFICADO DIGITAL SSL
 echo =====================================================================
 echo.
 

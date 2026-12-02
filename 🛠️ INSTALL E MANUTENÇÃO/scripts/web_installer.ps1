@@ -1,12 +1,12 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - SERVIDOR DO INSTALADOR WEB (WIZARD ESTILO GLPI)
+# HELPZAPAI - SERVIDOR DO INSTALADOR WEB (WIZARD ESTILO GLPI)
 # ==============================================================================
 param(
     [switch]$WaitPort
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "Instalador Web - WhatsApp AI"
+$Host.UI.RawUI.WindowTitle = "Instalador Web - HelpZapAi"
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 $isAdmin = $false
@@ -51,7 +51,7 @@ $urlInstalador = "http://localhost:$installerPort"
 
 Write-Host ""
 Write-Host "=====================================================================" -ForegroundColor Cyan
-Write-Host "  WHATSAPP AI - ASSISTENTE WEB DE INSTALAÇÃO INICIADO" -ForegroundColor Yellow
+Write-Host "  HELPZAPAI - ASSISTENTE WEB DE INSTALAÇÃO INICIADO" -ForegroundColor Yellow
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host "  Painel de Instalação Web: " -NoNewline
 Write-Host $urlInstalador -ForegroundColor Green
@@ -163,6 +163,36 @@ try {
             if (Test-Path $htmlPath) {
                 $bytes = [System.IO.File]::ReadAllBytes($htmlPath)
                 $response.ContentType = "text/html; charset=utf-8"
+                $response.ContentLength64 = $bytes.Length
+                $response.OutputStream.Write($bytes, 0, $bytes.Length)
+            } else {
+                $response.StatusCode = 404
+            }
+            $response.Close()
+            continue
+        }
+
+        # 1.1 Servir Favicon
+        if ($rawUrl -eq "/favicon.ico" -and $request.HttpMethod -eq "GET") {
+            $icoPath = Join-Path $projectRoot "installer\favicon.ico"
+            if (Test-Path $icoPath) {
+                $bytes = [System.IO.File]::ReadAllBytes($icoPath)
+                $response.ContentType = "image/x-icon"
+                $response.ContentLength64 = $bytes.Length
+                $response.OutputStream.Write($bytes, 0, $bytes.Length)
+            } else {
+                $response.StatusCode = 404
+            }
+            $response.Close()
+            continue
+        }
+
+        # 1.2 Servir Logo Mascote
+        if ($rawUrl -eq "/logo.png" -and $request.HttpMethod -eq "GET") {
+            $logoPath = Join-Path $projectRoot "installer\logo-mascote.png"
+            if (Test-Path $logoPath) {
+                $bytes = [System.IO.File]::ReadAllBytes($logoPath)
+                $response.ContentType = "image/png"
                 $response.ContentLength64 = $bytes.Length
                 $response.OutputStream.Write($bytes, 0, $bytes.Length)
             } else {
@@ -333,7 +363,7 @@ try {
             if (Test-Path $certPath) {
                 $certBytes = [System.IO.File]::ReadAllBytes($certPath)
                 $response.ContentType = "application/x-x509-ca-cert"
-                $response.Headers.Add("Content-Disposition", "attachment; filename=aiwhatsapp-certificado.crt")
+                $response.Headers.Add("Content-Disposition", "attachment; filename=helpzapai-certificado.crt")
                 $response.ContentLength64 = $certBytes.Length
                 $response.OutputStream.Write($certBytes, 0, $certBytes.Length)
             } else {

@@ -1,8 +1,8 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - CONFIGURADOR AUTOMÁTICO DE NGINX, HTTPS E GUIA DE DNS
+# HELPZAPAI - CONFIGURADOR AUTOMÁTICO DE NGINX, HTTPS E GUIA DE DNS
 # ==============================================================================
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "Configurador Nginx & HTTPS - WhatsApp AI"
+$Host.UI.RawUI.WindowTitle = "Configurador Nginx & HTTPS - HelpZapAi"
 
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $prodDir = Join-Path $projectRoot "prod"
@@ -27,7 +27,7 @@ try {
 
 Clear-Host
 Write-Host "=====================================================================" -ForegroundColor Cyan
-Write-Host "  WHATSAPP AI - CONFIGURADOR AUTOMÁTICO DE NGINX, HTTPS & DNS" -ForegroundColor Yellow
+Write-Host "  HELPZAPAI - CONFIGURADOR AUTOMÁTICO DE NGINX, HTTPS & DNS" -ForegroundColor Yellow
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host "  IP Local detectado nesta máquina: $lanIp" -ForegroundColor Green
 Write-Host ""
@@ -41,14 +41,14 @@ $cenario = Read-Host "Digite a opção (1, 2 ou 3) [Padrão: 1]"
 if ([string]::IsNullOrWhiteSpace($cenario)) { $cenario = "1" }
 
 $defaultDomain = switch ($cenario) {
-    "1" { "whatsapp.empresa.local" }
-    "2" { "whatsapp.local" }
+    "1" { "helpzapai.empresa.local" }
+    "2" { "helpzapai.local" }
     "3" { "atendimento.suaempresa.com.br" }
-    default { "whatsapp.empresa.local" }
+    default { "helpzapai.empresa.local" }
 }
 
 Write-Host ""
-$domain = Read-Host "Informe o domínio ou hostname desejado (ex: testeai.empresa.com.br) [Padrão: $defaultDomain]"
+$domain = Read-Host "Informe o domínio ou hostname desejado (ex: helpzapai.empresa.local) [Padrão: $defaultDomain]"
 if ([string]::IsNullOrWhiteSpace($domain)) { $domain = $defaultDomain }
 $domain = $domain.Trim().ToLower()
 $domain = $domain -replace '^https?://', ''
@@ -77,7 +77,7 @@ Write-Host "[-] Gerando certificado SSL X.509 para '$domain' e '$lanIp'..." -For
 if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
 
 $san = "DNS:$domain,DNS:localhost,IP:127.0.0.1,IP:$lanIp"
-$subj = "/C=BR/ST=SP/L=SaoPaulo/O=WhatsApp AI/OU=TI/CN=$domain"
+$subj = "/C=BR/ST=SP/L=SaoPaulo/O=HelpZapAi/OU=TI/CN=$domain"
 $sslOk = $false
 
 $apiImg = (docker images -q aiwhatsapp-api_central:latest 2>$null | Out-String).Trim()
@@ -159,7 +159,7 @@ if (-not $dnsResolved -and $domain -ne "localhost" -and $domain -ne "127.0.0.1")
                 $hostsLines = $hostsContent -split "`r?`n" | Where-Object {
                     $_ -notmatch "^\s*[^\s#]+\s+.*\b$escapedDomain\b"
                 }
-                $newEntry = "127.0.0.1`t$domain`t# WhatsApp AI"
+                $newEntry = "127.0.0.1`t$domain`t# HelpZapAi"
                 $updatedHosts = (($hostsLines | Where-Object { $_ -ne $null }) -join "`r`n").TrimEnd() + "`r`n" + $newEntry + "`r`n"
                 [System.IO.File]::WriteAllText($hostsPath, $updatedHosts, $utf8NoBom)
                 $null = ipconfig /flushdns 2>&1

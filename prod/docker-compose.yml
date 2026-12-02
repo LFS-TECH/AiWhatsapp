@@ -193,6 +193,28 @@ services:
       - ./frontend_custom/server/prompts-page.js:/app/.next/server/app/(dashboard)/prompts/page.js:ro
       - ./frontend_custom/chunks/284-4670293a33a97106.js:/app/.next/static/chunks/284-4670293a33a97106.js:ro
       - ./frontend_custom/chunks/kanban-page.js:/app/.next/static/chunks/app/(dashboard)/kanban/page-11c2f74d16ad0e6d.js:ro
+      - ./frontend_custom/server/login.rsc:/app/.next/server/app/login.rsc:ro
+      - ./frontend_custom/server/index.html:/app/.next/server/app/index.html:ro
+      - ./frontend_custom/server/index.rsc:/app/.next/server/app/index.rsc:ro
+      - ./frontend_custom/server/atendentes.rsc:/app/.next/server/app/atendentes.rsc:ro
+      - ./frontend_custom/server/auditoria.html:/app/.next/server/app/auditoria.html:ro
+      - ./frontend_custom/server/auditoria.rsc:/app/.next/server/app/auditoria.rsc:ro
+      - ./frontend_custom/server/configuracoes.html:/app/.next/server/app/configuracoes.html:ro
+      - ./frontend_custom/server/configuracoes.rsc:/app/.next/server/app/configuracoes.rsc:ro
+      - ./frontend_custom/server/conhecimento.html:/app/.next/server/app/conhecimento.html:ro
+      - ./frontend_custom/server/conhecimento.rsc:/app/.next/server/app/conhecimento.rsc:ro
+      - ./frontend_custom/server/contatos.html:/app/.next/server/app/contatos.html:ro
+      - ./frontend_custom/server/contatos.rsc:/app/.next/server/app/contatos.rsc:ro
+      - ./frontend_custom/server/conversas.html:/app/.next/server/app/conversas.html:ro
+      - ./frontend_custom/server/conversas.rsc:/app/.next/server/app/conversas.rsc:ro
+      - ./frontend_custom/server/fluxos.html:/app/.next/server/app/fluxos.html:ro
+      - ./frontend_custom/server/fluxos.rsc:/app/.next/server/app/fluxos.rsc:ro
+      - ./frontend_custom/server/kanban.html:/app/.next/server/app/kanban.html:ro
+      - ./frontend_custom/server/kanban.rsc:/app/.next/server/app/kanban.rsc:ro
+      - ./frontend_custom/server/prompts.html:/app/.next/server/app/prompts.html:ro
+      - ./frontend_custom/server/prompts.rsc:/app/.next/server/app/prompts.rsc:ro
+      - ./frontend_custom/server/protocolos.html:/app/.next/server/app/protocolos.html:ro
+      - ./frontend_custom/server/protocolos.rsc:/app/.next/server/app/protocolos.rsc:ro
     networks:
       default:
         aliases:

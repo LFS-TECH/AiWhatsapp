@@ -168,7 +168,7 @@ class InactivityService {
                                 content: autoCloseText,
                                 direction: 'OUTGOING',
                                 senderType: 'AI',
-                                senderName: 'IA Central TI',
+                                senderName: 'IA HelpZapAi',
                                 type: 'TEXT',
                                 aiGenerated: true,
                                 aiModel: 'Encerramento Automático (Inatividade)',

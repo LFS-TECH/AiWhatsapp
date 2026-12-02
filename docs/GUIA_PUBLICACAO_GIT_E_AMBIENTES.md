@@ -1,6 +1,6 @@
 # Guia de Publicação no Git e Operação dos Ambientes
 
-Este documento detalha o processo de versionamento Git do projeto **WhatsApp AI** e as boas práticas para publicação segura no GitHub/GitLab sem exceder limites de tamanho de arquivo nem expor dados sensíveis.
+Este documento detalha o processo de versionamento Git do projeto **HelpZapAi** e as boas práticas para publicação segura no GitHub/GitLab sem exceder limites de tamanho de arquivo nem expor dados sensíveis.
 
 ---
 
@@ -44,7 +44,7 @@ git status
 
 ### Passo 3: Criar o Commit
 ```bash
-git commit -m "feat: initial commit - WhatsApp AI Central Corporativa de Produção"
+git commit -m "feat: initial commit - HelpZapAi Central Corporativa de Produção"
 ```
 
 ### Passo 4: Conectar e Publicar no Repositório Remoto (ex: GitHub)
@@ -53,7 +53,7 @@ Ou via terminal:
 
 ```bash
 git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/whatsapp-ai.git
+git remote add origin https://github.com/SEU_USUARIO/helpzapai.git
 git push -u origin main
 ```
 
@@ -63,8 +63,8 @@ git push -u origin main
 
 Quando você clonar este repositório em outro servidor:
 ```bash
-git clone https://github.com/SEU_USUARIO/whatsapp-ai.git
-cd whatsapp-ai
+git clone https://github.com/SEU_USUARIO/helpzapai.git
+cd helpzapai
 ```
 
 Basta dar **dois cliques** no assistente web dentro de `🛠️ INSTALL E MANUTENÇÃO\`:

@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title GERENCIADOR DE USUARIOS E SENHAS - WHATSAPP AI
+title GERENCIADOR DE USUARIOS E SENHAS - HELPZAPAI
 color 0B
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo       WHATSAPP AI - GERENCIADOR DE USUARIOS ADMINISTRATIVOS
+echo       HELPZAPAI - GERENCIADOR DE USUARIOS ADMINISTRATIVOS
 echo =====================================================================
 echo.
 

@@ -41,8 +41,8 @@ const DEFAULT_SETTINGS = {
     aiSynthesisEnabled: true,
     syncOldMessages: true,
     syncPeriodDays: 7,
-    primarySystemName: 'Central WhatsApp IA',
-    systemName: 'Central WhatsApp IA',
+    primarySystemName: 'HelpZapAi',
+    systemName: 'HelpZapAi',
     companyName: '',
     systemLogoUrl: null,
     systemSubtitle: '',
@@ -416,7 +416,7 @@ class SystemSettingsService {
             contextMemoryMessages: newSettings.contextMemoryMessages !== undefined ? Math.max(1, Math.min(10, Number(newSettings.contextMemoryMessages))) : (this.settings.contextMemoryMessages ?? 3),
             primarySystemName: newSettings.primarySystemName !== undefined
                 ? String(newSettings.primarySystemName).trim()
-                : (this.settings.primarySystemName ?? 'Sistema Central'),
+                : (this.settings.primarySystemName ?? 'HelpZapAi'),
             companyName: newSettings.companyName !== undefined
                 ? String(newSettings.companyName).trim()
                 : (this.settings.companyName ?? 'Empresa'),

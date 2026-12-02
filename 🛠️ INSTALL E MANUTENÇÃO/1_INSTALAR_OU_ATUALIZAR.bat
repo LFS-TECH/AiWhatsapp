@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title INSTALADOR WEB - WHATSAPP AI
+title INSTALADOR WEB - HELPZAPAI
 color 0B
 
 cd /d "%~dp0.."
 
 echo =====================================================================
-echo    WHATSAPP AI - ASSISTENTE WEB DE INSTALACAO (ESTILO GLPI)
+echo    HELPZAPAI - ASSISTENTE WEB DE INSTALACAO (ESTILO GLPI)
 echo =====================================================================
 echo.
 echo [-] Iniciando o servidor web do instalador...

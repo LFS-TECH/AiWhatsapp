@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WhatsApp AI — Assistente de Instalação</title>
+  <title>HelpZapAi — Assistente de Instalação</title>
+  <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -337,7 +338,7 @@
           <div id="admin-modal-icon" class="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-xl shrink-0">🛡️</div>
           <div>
             <h2 id="admin-modal-title" class="text-base sm:text-lg font-extrabold text-white">Execução Recomendada como Administrador</h2>
-            <p class="text-[11px] text-slate-400">Importante ao abrir <code class="font-mono text-slate-200">1_INSTALAR_OU_ATUALIZAR.bat</code> para instalar ou atualizar o WhatsApp AI.</p>
+            <p class="text-[11px] text-slate-400">Importante ao abrir <code class="font-mono text-slate-200">1_INSTALAR_OU_ATUALIZAR.bat</code> para instalar ou atualizar o HelpZapAi.</p>
           </div>
         </div>
         <span id="admin-modal-badge" class="text-[11px] px-2.5 py-1 rounded-full font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">Verificando...</span>
@@ -358,7 +359,7 @@
                 <span class="text-emerald-400 font-bold mt-0.5">1.</span>
                 <div>
                   <strong class="text-white block">Links locais no arquivo <code class="font-mono text-[11px]">hosts</code></strong>
-                  Permite gravar <code class="font-mono text-[11px] text-cyan-300">C:\Windows\System32\drivers\etc\hosts</code> para acessar o sistema via link personalizado (ex.: <code class="font-mono text-[11px] text-emerald-300">https://testaai/</code>).
+                  Permite gravar <code class="font-mono text-[11px] text-cyan-300">C:\Windows\System32\drivers\etc\hosts</code> para acessar o sistema via link personalizado (ex.: <code class="font-mono text-[11px] text-emerald-300">https://helpzapai.local/</code>).
                 </div>
               </div>
               <div class="p-3 rounded-xl bg-slate-950/75 border border-white/[0.06] flex items-start gap-2.5">
@@ -519,16 +520,10 @@
   <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-slate-950/80 backdrop-blur-xl">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 8V4H8"/>
-            <rect width="16" height="12" x="4" y="8" rx="2"/>
-            <path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
-          </svg>
-        </div>
+        <img src="/logo.png" alt="HelpZapAi" class="h-10 w-10 rounded-xl object-contain bg-slate-900 border border-emerald-500/30 p-0.5 shrink-0">
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-bold text-sm sm:text-base text-white">WhatsApp AI</span>
+            <span class="font-bold text-sm sm:text-base text-white">HelpZapAi</span>
             <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Instalador</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Provisionamento automatizado em ambiente Docker unificado</p>
@@ -1563,7 +1558,7 @@
                   <p class="text-[11px] text-slate-400">Instalado em <code class="font-mono text-slate-300">prod\ssl\aiwatsapp.crt</code> para acesso criptografado na porta 443.</p>
                 </div>
               </div>
-              <a href="/api/download-cert" download="aiwhatsapp-certificado.crt" class="btn-press px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
+              <a href="/api/download-cert" download="helpzapai-certificado.crt" class="btn-press px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
                 <span>⬇️</span> Baixar Certificado (.crt)
               </a>
             </div>
@@ -1590,7 +1585,7 @@
   </main>
 
   <footer class="border-t border-white/[0.06] bg-slate-950/80 py-4 text-center text-[11px] text-slate-500">
-    WhatsApp AI &copy; 2026 &bull; Stack Unificada de Produção
+    HelpZapAi &copy; 2026 &bull; Stack Unificada de Produção
   </footer>
 
   <script>
@@ -1790,8 +1785,8 @@
       const current = cleanDomainValue(domainInput.value);
       const defaults = {
         local: 'localhost',
-        ad: 'whatsapp.empresa.local',
-        lan: 'whatsapp.local',
+        ad: 'helpzapai.empresa.local',
+        lan: 'helpzapai.local',
         public: 'atendimento.suaempresa.com.br'
       };
       if (Object.values(defaults).includes(current) || !current) {
@@ -2061,7 +2056,7 @@
         }
         if (box) {
           box.className = 'p-4 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-slate-200 leading-relaxed space-y-2';
-          box.innerHTML = '<strong>⚠️ Arquivo <code class="font-mono text-sky-300">imagens_docker.tar</code> não encontrado na pasta.</strong><p class="text-slate-300">As imagens do WhatsApp AI ainda não estão neste computador. É necessário baixar o pacote oficial (~778 MB) do repositório público no GitHub (<code class="font-mono text-sky-300">LFS-TECH/AiWhatsapp</code>).</p><p class="font-semibold text-white pt-1">Deseja realizar o download automático do GitHub agora?</p>';
+          box.innerHTML = '<strong>⚠️ Arquivo <code class="font-mono text-sky-300">imagens_docker.tar</code> não encontrado na pasta.</strong><p class="text-slate-300">As imagens do HelpZapAi ainda não estão neste computador. É necessário baixar o pacote oficial (~778 MB) do repositório público no GitHub (<code class="font-mono text-sky-300">LFS-TECH/AiWhatsapp</code>).</p><p class="font-semibold text-white pt-1">Deseja realizar o download automático do GitHub agora?</p>';
         }
         btnSkip?.classList.remove('hidden');
         btnDl?.classList.remove('hidden');

@@ -58,16 +58,16 @@ Para evitar que senhas e mensagens trafeguem em texto puro na rede Wi-Fi/cabo da
 ```nginx
 server {
     listen 80;
-    server_name atendimento.fabrica.local;
+    server_name helpzapai.fabrica.local;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl http2;
-    server_name atendimento.fabrica.local;
+    server_name helpzapai.fabrica.local;
 
-    ssl_certificate /etc/ssl/certs/atendimento_fabrica.crt;
-    ssl_certificate_key /etc/ssl/private/atendimento_fabrica.key;
+    ssl_certificate /etc/nginx/ssl/aiwatsapp.crt;
+    ssl_certificate_key /etc/nginx/ssl/aiwatsapp.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers HIGH:!aNULL:!MD5;
 
@@ -117,7 +117,7 @@ O acesso ao sistema a partir de fora da fábrica (ex: diretores em viagem, atend
 2. **Autenticação de Dois Fatores (2FA/MFA):**
    - A conta do usuário na VPN deve exigir confirmação via aplicativo autenticador (Google Authenticator, Microsoft Authenticator) ou certificado digital instalado na máquina do operador.
 3. **Isolamento de Rota (Split-Tunneling):**
-   - O túnel VPN deve rotear **apenas a faixa de IP do servidor do WhatsApp AI** (ex: `192.168.10.50/32`), impedindo que o tráfego de navegação comum do atendente passe pela rede da fábrica.
+   - O túnel VPN deve rotear **apenas a faixa de IP do servidor do HelpZapAi** (ex: `192.168.10.50/32`), impedindo que o tráfego de navegação comum do atendente passe pela rede da fábrica.
 4. **Sem Redirecionamento de Portas na WAN:**
    - O firewall do roteador de internet da fábrica (Mikrotik/Fortigate/pfSense) não deve ter regras de NAT abrindo portas para a internet.
 
@@ -135,7 +135,7 @@ Execute `crontab -e` e adicione a linha:
 
 ### No Windows (Agendador de Tarefas):
 1. Abra o **Agendador de Tarefas do Windows** (`taskschd.msc`).
-2. Crie uma Tarefa Básica: *"Backup Diário WhatsApp AI"*.
+2. Crie uma Tarefa Básica: *"Backup Diário HelpZapAi"*.
 3. Gatilho: *Diariamente às 23:00*.
 4. Ação: *Iniciar um programa* -> Selecione `migracao\gerar_backup_atual.bat`.
 5. Em *"Iniciar em"*, informe o caminho completo da pasta `migracao`.

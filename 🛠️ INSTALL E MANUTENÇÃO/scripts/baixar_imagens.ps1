@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - DOWNLOADER AUTOMATIZADO DE IMAGENS DOCKER VIA GITHUB PÚBLICO
+# HELPZAPAI - DOWNLOADER AUTOMATIZADO DE IMAGENS DOCKER VIA GITHUB PÚBLICO
 # ==============================================================================
 # Baixa imagens_docker.tar diretamente do GitHub Releases público oficial
 # com barra de progresso em tempo real, JSON de status opcional e docker load.
@@ -12,7 +12,7 @@ param(
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "Download de Imagens Docker - WhatsApp AI"
+$Host.UI.RawUI.WindowTitle = "Download de Imagens Docker - HelpZapAi"
 
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12 -bor [System.Net.SecurityProtocolType]::Tls13
 
@@ -85,7 +85,7 @@ public class DockerAssetDownloader {
         foreach (string releaseUrl in endpoints) {
             try {
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(releaseUrl);
-                req.UserAgent = "WhatsAppAI-Downloader/1.0";
+                req.UserAgent = "HelpZapAi-Downloader/1.0";
                 req.Accept = "application/vnd.github.v3+json";
                 req.Timeout = 15000;
 
@@ -122,7 +122,7 @@ public class DockerAssetDownloader {
 
     public static bool DownloadStream(string downloadUrl, string destinationPath, string progressPath, long minExpectedBytes = 100000000) {
         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(downloadUrl);
-        req.UserAgent = "WhatsAppAI-Downloader/1.0";
+        req.UserAgent = "HelpZapAi-Downloader/1.0";
         req.AllowAutoRedirect = true;
         req.Timeout = 3600000;
         req.ReadWriteTimeout = 3600000;
@@ -226,7 +226,7 @@ if (-not ([System.Management.Automation.PSTypeName]'DockerAssetDownloader').Type
 
 Write-Host ""
 Write-Host "=====================================================================" -ForegroundColor Cyan
-Write-Host "  WHATSAPP AI - DOWNLOAD DIRETO DE IMAGENS DOCKER (GITHUB PÚBLICO)" -ForegroundColor Yellow
+Write-Host "  HELPZAPAI - DOWNLOAD DIRETO DE IMAGENS DOCKER (GITHUB PÚBLICO)" -ForegroundColor Yellow
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host ""
 

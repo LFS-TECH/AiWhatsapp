@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title STATUS E DIAGNOSTICO - WHATSAPP AI
+title STATUS E DIAGNOSTICO - HELPZAPAI
 color 0B
 
 cd /d "%~dp0.."

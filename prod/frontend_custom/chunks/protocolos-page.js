@@ -82,7 +82,7 @@ function downloadProtocolPackage(p, format) {
   var txt = '';
   txt += '================================================================================\n';
   txt += '      PACOTE DE AUDITORIA E HISTÓRICO DE ATENDIMENTO - PROTOCOLO                \n';
-  txt += '                       CENTRAL WHATSAPP AI TI                                   \n';
+  txt += '                       HELPZAPAI - CENTRAL DE ATENDIMENTO                       \n';
   txt += '================================================================================\n';
   txt += 'Arquivo Gerado Em:      ' + formatDate(new Date()) + '\n';
   txt += 'Identificador Único ID: ' + (p.id || 'N/A') + '\n\n';
@@ -95,7 +95,7 @@ function downloadProtocolPackage(p, format) {
   txt += 'Data de Abertura:       ' + formatDate(p.createdAt) + '\n';
   txt += 'Data de Encerramento:   ' + formatDate(p.closedAt) + '\n';
   txt += 'Duração do Atendimento: ' + formatDuration(p.durationSeconds) + '\n';
-  txt += 'Encerrado Por:          ' + (p.closedBy || 'IA Central') + '\n';
+  txt += 'Encerrado Por:          ' + (p.closedBy || 'IA HelpZapAi') + '\n';
   txt += 'Chamado TOTVS Protheus: ' + (p.ticketNumber ? ('#' + p.ticketNumber) : 'Nenhum chamado aberto') + '\n';
   txt += 'Demanda Declarada:      ' + (p.problemSummary || 'Atendimento via WhatsApp') + '\n\n';
 
@@ -896,7 +896,7 @@ function w() {
                                     className: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 shadow-xs',
                                     children: [
                                       (0, s.jsx)('span', { children: '🤖' }),
-                                      (0, s.jsx)('span', { children: 'IA Central' })
+                                      (0, s.jsx)('span', { children: 'IA HelpZapAi' })
                                     ]
                                   })
                                 )
@@ -1695,7 +1695,7 @@ function w() {
                               className: 'inline-flex items-center gap-1 font-semibold text-purple-700 dark:text-purple-300',
                               children: [
                                 (0, s.jsx)('span', { children: '🤖' }),
-                                'IA Central'
+                                'IA HelpZapAi'
                               ]
                             })
                           )

@@ -1,6 +1,6 @@
-# 📖 Guia de Instalação e Implantação - WhatsApp AI
+# 📖 Guia de Instalação e Implantação - HelpZapAi
 
-Este guia fornece o passo a passo completo para a instalação, configuração e implantação corporativa do **WhatsApp AI**, seja em ambiente **Windows** (com instalador web interativo em 1 clique) ou em servidores **Linux** (via Docker Engine e Docker Compose).
+Este guia fornece o passo a passo completo para a instalação, configuração e implantação corporativa do **HelpZapAi**, seja em ambiente **Windows** (com instalador web interativo em 1 clique) ou em servidores **Linux** (via Docker Engine e Docker Compose).
 
 ---
 
@@ -128,8 +128,8 @@ Para servidores dedicados Linux ou instâncias em nuvem (Ubuntu/Debian/RHEL), a 
 
 ### 1. Clonar o Repositório
 ```bash
-git clone https://github.com/SEU_USUARIO/whatsapp-ai.git
-cd whatsapp-ai
+git clone https://github.com/SEU_USUARIO/helpzapai.git
+cd helpzapai
 ```
 
 ### 2. Configurar o Arquivo de Ambiente (`prod/.env`)

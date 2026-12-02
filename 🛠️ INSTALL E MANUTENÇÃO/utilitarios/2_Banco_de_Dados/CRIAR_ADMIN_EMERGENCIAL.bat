@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title CRIAR ADMIN EMERGENCIAL - WHATSAPP AI
+title CRIAR ADMIN EMERGENCIAL - HELPZAPAI
 color 0A
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo    WHATSAPP AI - CRIACAO RAPIDA DE ADMINISTRADOR EMERGENCIAL
+echo    HELPZAPAI - CRIACAO RAPIDA DE ADMINISTRADOR EMERGENCIAL
 echo =====================================================================
 echo.
 

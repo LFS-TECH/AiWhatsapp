@@ -197,7 +197,7 @@ class MetaCloudService {
                     },
                 ],
                 org: {
-                    company: c.organization || 'Central WhatsApp AI',
+                    company: c.organization || 'HelpZapAi',
                     title: c.role || 'Suporte Técnico',
                 },
             }));

@@ -597,7 +597,7 @@ class MessagesService {
                         content: flowResult.prefixMessage,
                         direction: 'OUTGOING',
                         senderType: 'AI',
-                        senderName: 'IA Central TI',
+                        senderName: 'IA HelpZapAi',
                         type: 'TEXT',
                         aiGenerated: true,
                         aiModel: modelName,
@@ -617,7 +617,7 @@ class MessagesService {
                     content: flowResult.replyMessage,
                     direction: 'OUTGOING',
                     senderType: 'AI',
-                    senderName: 'IA Central TI',
+                    senderName: 'IA HelpZapAi',
                     type: msgType,
                     mediaUrl: flowResult.mediaUrl || null,
                     mediaName: flowResult.mediaName || null,
@@ -738,13 +738,13 @@ class MessagesService {
         }
         const noticeContent = isAutoRejected
             ? (settings.missedCallAutoRejectMessage ||
-                '📞 *Ligação Recusada - Atendimento Central*\n\n' +
+                '📞 *Ligação Recusada - HelpZapAi*\n\n' +
                     'Olá! Notamos que você tentou nos ligar por voz/vídeo pelo WhatsApp.\n\n' +
                     'ℹ️ *Aviso importante:*\n' +
                     'Este canal atende exclusivamente através de *mensagens de texto e áudio*.\n\n' +
                     'Por favor, digite aqui a sua dúvida, problema ou solicitação (ou envie mensagem de áudio). Nossa equipe e a IA irão te atender por aqui!')
             : (settings.missedCallMessage ||
-                '📞 *Chamada Não Atendida - Atendimento Central*\n\n' +
+                '📞 *Chamada Não Atendida - HelpZapAi*\n\n' +
                     'Olá! Identificamos que você nos ligou e no momento não pudemos atender sua chamada de voz/vídeo.\n\n' +
                     'ℹ️ *Orientações:*\n' +
                     'Para agilizar seu atendimento, por favor descreva aqui por mensagem de texto ou áudio a sua necessidade ou solicitação. Nossa equipe dará retorno assim que possível!');
@@ -764,7 +764,7 @@ class MessagesService {
                 content: noticeContent,
                 direction: 'OUTGOING',
                 senderType: 'AI',
-                senderName: 'Central de Suporte TI',
+                senderName: 'HelpZapAi',
                 type: missedCallButtons ? 'BUTTON' : 'TEXT',
                 aiGenerated: true,
                 aiModel: isAutoRejected ? 'Recusa Automática de Chamada' : 'Aviso de Chamada Não Atendida',
@@ -793,7 +793,7 @@ class MessagesService {
                             content: flowResult.replyMessage,
                             direction: 'OUTGOING',
                             senderType: 'AI',
-                            senderName: 'IA Central TI',
+                            senderName: 'IA HelpZapAi',
                             type: flowResult.buttons && flowResult.buttons.length > 0 ? 'BUTTON' : 'TEXT',
                             aiGenerated: true,
                             aiModel: 'Motor de Fluxos (Chamada Perdida)',

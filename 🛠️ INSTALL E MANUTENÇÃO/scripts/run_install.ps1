@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - MOTOR DE INSTALACAO DESACOPLADO (RUNNER INDEPENDENTE)
+# HELPZAPAI - MOTOR DE INSTALACAO DESACOPLADO (RUNNER INDEPENDENTE)
 # ==============================================================================
 param(
     [string]$ConfigFile = "installer\config.json"
@@ -67,7 +67,7 @@ function Update-SystemSettingsFile {
             }
             if (-not $settingsObj) {
                 $settingsObj = [PSCustomObject]@{
-                    systemName = "WhatsApp AI"
+                    systemName = "HelpZapAi"
                     companyName = "Empresa"
                 }
             }
@@ -320,9 +320,9 @@ try {
 
     $envContent = @"
 # =====================================================================
-# WHATSAPP AI - CONFIGURADO PELO INSTALADOR WEB
+# HELPZAPAI - CONFIGURADO PELO INSTALADOR WEB
 # =====================================================================
-APP_NAME=WhatsAppAI
+APP_NAME=HelpZapAi
 NODE_ENV=$nodeEnv
 
 # 1. Banco de Dados PostgreSQL
@@ -405,7 +405,7 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
         if (-not (Test-Path $sslDir)) { New-Item -ItemType Directory -Path $sslDir -Force | Out-Null }
         $san = "DNS:$domain,DNS:localhost,IP:127.0.0.1"
         if ($lanIp -ne "127.0.0.1") { $san += ",IP:$lanIp" }
-        $subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$domain"
+        $subj = "/C=BR/ST=SP/L=SaoPaulo/O=HelpZapAi/OU=TI/CN=$domain"
         $sslOk = $false
         try {
             $null = docker run --rm --entrypoint openssl -v "${sslDir}:/ssl" aiwhatsapp-api_central:latest req -x509 -nodes -days 1825 -newkey rsa:2048 -keyout /ssl/aiwatsapp.key -out /ssl/aiwatsapp.crt -subj "$subj" -addext "subjectAltName=$san" 2>&1
@@ -444,7 +444,7 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
                 $hostsContent = [System.IO.File]::ReadAllText($hostsPath, [System.Text.Encoding]::UTF8)
                 $escapedDomain = [regex]::Escape($domain)
                 $hostsLines = $hostsContent -split "`r?`n" | Where-Object { $_ -notmatch "^\s*[^\s#]+\s+.*\b$escapedDomain\b" }
-                $newEntry = "127.0.0.1`t$domain`t# WhatsApp AI"
+                $newEntry = "127.0.0.1`t$domain`t# HelpZapAi"
                 $updatedHosts = (($hostsLines | Where-Object { $_ -ne $null }) -join "`r`n").TrimEnd() + "`r`n" + $newEntry + "`r`n"
                 [System.IO.File]::WriteAllText($hostsPath, $updatedHosts, $utf8NoBom)
                 $null = ipconfig /flushdns 2>&1
@@ -715,7 +715,7 @@ main()
 
     # 8. Conclusão
     $redirectUrl = if ($domain -ne "localhost") { "https://$domain/login" } else { "http://localhost:$webPort/login" }
-    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor WhatsApp AI 100% operacional em: $redirectUrl (Local HTTP: http://localhost:$webPort/login | HTTPS: https://$domain/login)" -Done $true -RedirectUrl $redirectUrl
+    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor HelpZapAi 100% operacional em: $redirectUrl (Local HTTP: http://localhost:$webPort/login | HTTPS: https://$domain/login)" -Done $true -RedirectUrl $redirectUrl
 
 } catch {
     $err = $_.Exception.Message

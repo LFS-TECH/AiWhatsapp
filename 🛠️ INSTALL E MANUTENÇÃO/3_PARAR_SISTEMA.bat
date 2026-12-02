@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title PARAR SISTEMA - WHATSAPP AI
+title PARAR SISTEMA - HELPZAPAI
 color 0E
 
 cd /d "%~dp0.."
 
 echo =====================================================================
-echo                WHATSAPP AI - PARANDO O SISTEMA
+echo                HELPZAPAI - PARANDO O SISTEMA
 echo =====================================================================
 echo.
 
@@ -15,7 +15,7 @@ docker compose -f prod\docker-compose.yml stop
 
 echo.
 echo =====================================================================
-echo             SISTEMA WHATSAPP AI PAUSADO COM SUCESSO!
+echo             SISTEMA HELPZAPAI PAUSADO COM SUCESSO!
 echo    (Seus dados e configuracoes continuam salvos com seguranca nos volumes)
 echo =====================================================================
 echo.

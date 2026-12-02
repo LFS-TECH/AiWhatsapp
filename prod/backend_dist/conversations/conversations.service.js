@@ -550,7 +550,7 @@ class ConversationsService {
                         content: transferNoticeText,
                         direction: 'OUTGOING',
                         senderType: 'SYSTEM',
-                        senderName: 'Central de Atendimento',
+                        senderName: 'HelpZapAi',
                         type: 'TEXT',
                     },
                 });

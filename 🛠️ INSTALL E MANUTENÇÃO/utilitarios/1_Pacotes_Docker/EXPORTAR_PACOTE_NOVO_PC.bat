@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title Exportar Pacote WhatsApp AI para Novo Computador
+title Exportar Pacote HelpZapAi para Novo Computador
 color 0B
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo    WHATSAPP AI - EXPORTADOR DE IMAGENS PARA NOVO COMPUTADOR
+echo    HELPZAPAI - EXPORTADOR DE IMAGENS PARA NOVO COMPUTADOR
 echo =====================================================================
 echo.
 echo Este script prepara o pacote de imagens pré-compiladas (imagens_docker.tar)

@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Instalador - WhatsApp AI Desktop
+title Instalador - HelpZapAi Desktop
 
 echo ========================================================
-echo        INSTALAÇÃO DO WHATSAPP AI DESKTOP
+echo          INSTALAÇÃO DO HELPZAPAI DESKTOP
 echo ========================================================
 echo.
 
@@ -27,17 +27,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ws = New-Object -ComObject WScript.Shell; " ^
   "$desktop = [Environment]::GetFolderPath('Desktop'); " ^
   "$startMenu = [Environment]::GetFolderPath('Programs'); " ^
+  "$oldDesktop = Join-Path $desktop 'WhatsApp AI.lnk'; if (Test-Path $oldDesktop) { Remove-Item -Force $oldDesktop -ErrorAction SilentlyContinue }; " ^
+  "$oldStart = Join-Path $startMenu 'WhatsApp AI.lnk'; if (Test-Path $oldStart) { Remove-Item -Force $oldStart -ErrorAction SilentlyContinue }; " ^
   "$exePath = Join-Path $env:LOCALAPPDATA 'Programs\WhatsAppAI\WhatsAppAI.exe'; " ^
   "$icoPath = Join-Path $env:LOCALAPPDATA 'Programs\WhatsAppAI\app.ico'; " ^
-  "$s1 = $ws.CreateShortcut((Join-Path $desktop 'WhatsApp AI.lnk')); " ^
-  "$s1.TargetPath = $exePath; $s1.IconLocation = $icoPath; $s1.Description = 'WhatsApp AI - Painel de Atendimento'; $s1.Save(); " ^
-  "$s2 = $ws.CreateShortcut((Join-Path $startMenu 'WhatsApp AI.lnk')); " ^
-  "$s2.TargetPath = $exePath; $s2.IconLocation = $icoPath; $s2.Description = 'WhatsApp AI - Painel de Atendimento'; $s2.Save(); "
+  "$s1 = $ws.CreateShortcut((Join-Path $desktop 'HelpZapAi.lnk')); " ^
+  "$s1.TargetPath = $exePath; $s1.IconLocation = $icoPath; $s1.Description = 'HelpZapAi - Painel de Atendimento'; $s1.Save(); " ^
+  "$s2 = $ws.CreateShortcut((Join-Path $startMenu 'HelpZapAi.lnk')); " ^
+  "$s2.TargetPath = $exePath; $s2.IconLocation = $icoPath; $s2.Description = 'HelpZapAi - Painel de Atendimento'; $s2.Save(); "
 
 echo.
 echo ========================================================
 echo    Instalação concluída com sucesso!
-echo    O atalho "WhatsApp AI" já está na sua Área de Trabalho.
+echo    O atalho "HelpZapAi" já está na sua Área de Trabalho.
 echo ========================================================
 echo.
 pause

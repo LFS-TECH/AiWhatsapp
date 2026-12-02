@@ -1,4 +1,8 @@
-# 🤖 WhatsApp AI - Central Corporativa de Atendimento Inteligente & IA Omnichannel
+<div align="center">
+  <img src="docs/screenshots/helpzapai-logo.jpg" alt="HelpZapAi" width="200" />
+</div>
+
+# 🤖 HelpZapAi - Central Corporativa de Atendimento Inteligente & IA Omnichannel
 
 <div align="center">
 
@@ -22,9 +26,9 @@
 
 ---
 
-## 🏛️ Apresentação Executiva do WhatsApp AI
+## 🏛️ Apresentação Executiva do HelpZapAi
 
-O **WhatsApp AI** é uma solução corporativa completa de atendimento e automação para organizações que exigem alta disponibilidade, segurança de dados e controle operacional absoluto.
+O **HelpZapAi** é uma solução corporativa completa de atendimento e automação para organizações que exigem alta disponibilidade, segurança de dados e controle operacional absoluto.
 
 Desenvolvido sobre uma arquitetura moderna de microsserviços conteinerizados, o sistema unifica em uma única stack de produção (**`prod\`**):
 1. **Atendimento Humano em Tempo Real:** Dashboard moderno com WebSockets, fila de espera inteligente, transbordo dinâmico e chat multiatendente.
@@ -97,7 +101,7 @@ flowchart TD
 
 ## 🚀 Instalação Facilitada em 1 Clique (Assistente Web com IA Local Autônoma)
 
-O WhatsApp AI conta com um **Assistente de Instalação Web Interativo** (estilo instalador guiado moderno), executável diretamente no Windows através de um único comando:
+O HelpZapAi conta com um **Assistente de Instalação Web Interativo** (estilo instalador guiado moderno), executável diretamente no Windows através de um único comando:
 
 ```cmd
 🛠️ INSTALL E MANUTENÇÃO\1_INSTALAR_OU_ATUALIZAR.bat
@@ -257,7 +261,7 @@ A plataforma conta com uma camada agnóstica de IA desenhada para atender desde 
 ---
 
 ### 2. ☁️ Provedores Cloud Opcionais
-Caso a organização opte por utilizar modelos hospedados em nuvem para lidar com picos de tráfego, o WhatsApp AI suporta alternância transparente com inserção de chave de API no painel:
+Caso a organização opte por utilizar modelos hospedados em nuvem para lidar com picos de tráfego, o HelpZapAi suporta alternância transparente com inserção de chave de API no painel:
 * **Google Gemini:** `gemini-1.5-flash` (ultra rápido) e `gemini-1.5-pro` (alta capacidade de contexto).
 * **OpenAI:** `gpt-4o-mini` (alta eficiência de custo) e `gpt-4o` (máxima capacidade analítica).
 * **Anthropic Claude:** `claude-3-5-haiku` e `claude-3-5-sonnet`.

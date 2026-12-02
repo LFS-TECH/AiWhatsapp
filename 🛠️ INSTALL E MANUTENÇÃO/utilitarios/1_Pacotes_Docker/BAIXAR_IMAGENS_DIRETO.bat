@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title BAIXAR IMAGENS DOCKER - WHATSAPP AI
+title BAIXAR IMAGENS DOCKER - HELPZAPAI
 color 0B
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo    WHATSAPP AI - DOWNLOAD DIRETO DE IMAGENS DOCKER VIA TERMINAL
+echo    HELPZAPAI - DOWNLOAD DIRETO DE IMAGENS DOCKER VIA TERMINAL
 echo =====================================================================
 echo.
 

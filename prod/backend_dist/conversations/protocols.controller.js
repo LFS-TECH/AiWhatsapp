@@ -511,7 +511,7 @@ router.get('/:id/export', async (req, res) => {
         let report = '';
         report += '================================================================================\n';
         report += '      PACOTE DE AUDITORIA E HISTÓRICO DE ATENDIMENTO - PROTOCOLO                \n';
-        report += '                       CENTRAL WHATSAPP AI TI                                   \n';
+        report += '                       HELPZAPAI - CENTRAL DE ATENDIMENTO                       \n';
         report += '================================================================================\n';
         report += `Arquivo Gerado Em:      ${formatDate(new Date())}\n`;
         report += `Identificador Único ID: ${protocol.id}\n\n`;
@@ -524,7 +524,7 @@ router.get('/:id/export', async (req, res) => {
         report += `Data de Abertura:       ${formatDate(protocol.createdAt)}\n`;
         report += `Data de Encerramento:   ${formatDate(protocol.closedAt)}\n`;
         report += `Duração do Atendimento: ${formatDuration(protocol.durationSeconds)}\n`;
-        report += `Encerrado Por:          ${protocol.closedBy || 'IA Central'}\n`;
+        report += `Encerrado Por:          ${protocol.closedBy || 'IA HelpZapAi'}\n`;
         report += `Chamado TOTVS Protheus: ${protocol.ticketNumber ? '#' + protocol.ticketNumber : 'Nenhum chamado aberto'}\n`;
         report += `Demanda Declarada:      ${protocol.problemSummary || 'Atendimento via WhatsApp'}\n\n`;
 

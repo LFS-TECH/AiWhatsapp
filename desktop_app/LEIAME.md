@@ -1,6 +1,6 @@
-# WhatsApp AI - Aplicativo Desktop para Operadores (.EXE)
+# HelpZapAi - Aplicativo Desktop para Operadores (.EXE)
 
-Este pacote contém o executável Windows nativo e instalador para os operadores utilizarem o sistema WhatsApp AI como um aplicativo de desktop tradicional.
+Este pacote contém o executável Windows nativo e instalador para os operadores utilizarem o sistema HelpZapAi como um aplicativo de desktop tradicional.
 
 ---
 
@@ -17,7 +17,7 @@ Este pacote contém o executável Windows nativo e instalador para os operadores
 Você pode compactar a pasta `desktop_app` em um arquivo `.zip` ou enviar a pasta para a máquina do atendente:
 
 1. O atendente dá dois cliques em **`Instalar_WhatsApp_AI.bat`**.
-2. O atalho com o ícone do **WhatsApp AI** será criado automaticamente:
+2. O atalho com o ícone do **HelpZapAi** será criado automaticamente:
    - Na **Área de Trabalho**
    - No **Menu Iniciar**
 3. Pronto! Ao clicar no atalho ou direto no `WhatsAppAI.exe`, a tela de atendimento abrirá instantaneamente em modo de aplicativo.
@@ -29,5 +29,5 @@ Você pode compactar a pasta `desktop_app` em um arquivo `.zip` ou enviar a past
 Caso no futuro altere o domínio do sistema ou o ícone, basta executar no PowerShell:
 
 ```powershell
-& "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /win32icon:"app.ico" /out:"WhatsAppAI.exe" /reference:System.Windows.Forms.dll,System.dll "Program.cs"
+& "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /win32icon:"app.ico" /out:"WhatsAppAI.exe" /reference:System.Windows.Forms.dll,System.dll /codepage:65001 "Program.cs"
 ```

@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title FAZER BACKUP DO BANCO - WHATSAPP AI
+title FAZER BACKUP DO BANCO - HELPZAPAI
 color 0B
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo           WHATSAPP AI - BACKUP DO BANCO DE DADOS (POSTGRESQL)
+echo           HELPZAPAI - BACKUP DO BANCO DE DADOS (POSTGRESQL)
 echo =====================================================================
 echo.
 

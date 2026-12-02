@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# WHATSAPP AI - GERADOR AUTOMATIZADO DE CERTIFICADO DIGITAL SSL / TLS (SAN)
+# HELPZAPAI - GERADOR AUTOMATIZADO DE CERTIFICADO DIGITAL SSL / TLS (SAN)
 # ==============================================================================
 param(
     [string]$Domain = "",
@@ -21,13 +21,13 @@ if (-not (Test-Path $prodSslDir)) {
 }
 
 Write-Host "=====================================================================" -ForegroundColor Cyan
-Write-Host "    WHATSAPP AI - GERADOR DE CERTIFICADO DIGITAL SSL / TLS" -ForegroundColor Cyan
+Write-Host "    HELPZAPAI - GERADOR DE CERTIFICADO DIGITAL SSL / TLS" -ForegroundColor Cyan
 Write-Host "=====================================================================" -ForegroundColor Cyan
 Write-Host ""
 
 if ([string]::IsNullOrWhiteSpace($Domain)) {
-    $Domain = Read-Host "Digite o Nome DNS Corporativo ou Host (Ex: whatsapp.empresa.local ou localhost) [Padrao: whatsapp.local]"
-    if ([string]::IsNullOrWhiteSpace($Domain)) { $Domain = "whatsapp.local" }
+    $Domain = Read-Host "Digite o Nome DNS Corporativo ou Host (Ex: helpzapai.empresa.local ou localhost) [Padrao: helpzapai.local]"
+    if ([string]::IsNullOrWhiteSpace($Domain)) { $Domain = "helpzapai.local" }
 }
 
 $localIPs = @()
@@ -55,7 +55,7 @@ foreach ($extraIp in $localIPs) {
 
 Write-Host "[-] Gerando chaves criptograficas RSA 2048-bit e certificado X.509 v3..." -ForegroundColor Cyan
 
-$subj = "/C=BR/ST=SP/L=SaoPaulo/O=Central WhatsApp IA/OU=TI/CN=$Domain"
+$subj = "/C=BR/ST=SP/L=SaoPaulo/O=HelpZapAi/OU=TI/CN=$Domain"
 $crtPath = Join-Path $prodSslDir "aiwatsapp.crt"
 $keyPath = Join-Path $prodSslDir "aiwatsapp.key"
 $sslOk = $false

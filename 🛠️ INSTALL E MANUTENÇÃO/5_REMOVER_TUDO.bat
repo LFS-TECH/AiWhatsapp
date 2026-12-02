@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title REMOVER TUDO - WHATSAPP AI
+title REMOVER TUDO - HELPZAPAI
 cd /d "%~dp0.."
 
 echo ============================================================================
-echo   REMOVER TUDO DO PROJETO WHATSAPP AI (CONTAINERS, VOLUMES, REDES E IMAGENS)
+echo   REMOVER TUDO DO PROJETO HELPZAPAI (CONTAINERS, VOLUMES, REDES E IMAGENS)
 echo ============================================================================
 echo.
 echo ATENCAO: Isso ira parar e excluir apenas os recursos deste projeto

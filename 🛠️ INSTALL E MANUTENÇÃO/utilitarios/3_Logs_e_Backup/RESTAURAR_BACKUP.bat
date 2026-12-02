@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title RESTAURAR BACKUP DO BANCO - WHATSAPP AI
+title RESTAURAR BACKUP DO BANCO - HELPZAPAI
 color 0C
 
 cd /d "%~dp0..\..\.."
 
 echo =====================================================================
-echo         WHATSAPP AI - RESTAURACAO DE BACKUP DO BANCO DE DADOS
+echo         HELPZAPAI - RESTAURACAO DE BACKUP DO BANCO DE DADOS
 echo =====================================================================
 echo.
 echo Backups disponíveis na pasta 'backups_seguranca':
