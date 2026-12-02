@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-namespace WhatsAppAI.Desktop
+namespace HelpZapAi.Desktop
 {
     static class Program
     {
@@ -31,7 +31,7 @@ namespace WhatsAppAI.Desktop
 
                 // Diretorio de dados dedicado para o perfil isolado da aplicacao
                 string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string userDataDir = Path.Combine(localAppData, "WhatsAppAI", "Profile");
+                string userDataDir = Path.Combine(localAppData, "HelpZapAi", "Profile");
 
                 if (!Directory.Exists(userDataDir))
                 {

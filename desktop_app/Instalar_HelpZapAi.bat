@@ -7,10 +7,13 @@ echo          INSTALAÇÃO DO HELPZAPAI DESKTOP
 echo ========================================================
 echo.
 
-set "TARGET_DIR=%LOCALAPPDATA%\Programs\WhatsAppAI"
-set "EXE_NAME=WhatsAppAI.exe"
+set "TARGET_DIR=%LOCALAPPDATA%\Programs\HelpZapAi"
+set "LEGACY_DIR=%LOCALAPPDATA%\Programs\WhatsAppAI"
+set "EXE_NAME=HelpZapAi.exe"
 set "ICON_NAME=app.ico"
 set "SOURCE_DIR=%~dp0"
+
+if exist "%LEGACY_DIR%" rmdir /S /Q "%LEGACY_DIR%" >nul 2>&1
 
 echo [1/3] Criando pasta de instalação em:
 echo       "%TARGET_DIR%"
@@ -29,8 +32,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$startMenu = [Environment]::GetFolderPath('Programs'); " ^
   "$oldDesktop = Join-Path $desktop 'WhatsApp AI.lnk'; if (Test-Path $oldDesktop) { Remove-Item -Force $oldDesktop -ErrorAction SilentlyContinue }; " ^
   "$oldStart = Join-Path $startMenu 'WhatsApp AI.lnk'; if (Test-Path $oldStart) { Remove-Item -Force $oldStart -ErrorAction SilentlyContinue }; " ^
-  "$exePath = Join-Path $env:LOCALAPPDATA 'Programs\WhatsAppAI\WhatsAppAI.exe'; " ^
-  "$icoPath = Join-Path $env:LOCALAPPDATA 'Programs\WhatsAppAI\app.ico'; " ^
+  "$exePath = Join-Path $env:LOCALAPPDATA 'Programs\HelpZapAi\HelpZapAi.exe'; " ^
+  "$icoPath = Join-Path $env:LOCALAPPDATA 'Programs\HelpZapAi\app.ico'; " ^
   "$s1 = $ws.CreateShortcut((Join-Path $desktop 'HelpZapAi.lnk')); " ^
   "$s1.TargetPath = $exePath; $s1.IconLocation = $icoPath; $s1.Description = 'HelpZapAi - Painel de Atendimento'; $s1.Save(); " ^
   "$s2 = $ws.CreateShortcut((Join-Path $startMenu 'HelpZapAi.lnk')); " ^

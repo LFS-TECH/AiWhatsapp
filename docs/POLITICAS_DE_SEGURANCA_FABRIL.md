@@ -130,14 +130,14 @@ Para proteger o histórico de atendimentos e protocolos contra falhas de hardwar
 ### No Linux (Cron Diário às 23:00):
 Execute `crontab -e` e adicione a linha:
 ```cron
-0 23 * * * /bin/bash /caminho/do/projeto/migracao/gerar_backup_atual.sh > /dev/null 2>&1
+0 23 * * * /bin/bash /opt/helpzapai/prod/gerar_backup_atual.sh > /dev/null 2>&1
 ```
 
 ### No Windows (Agendador de Tarefas):
 1. Abra o **Agendador de Tarefas do Windows** (`taskschd.msc`).
 2. Crie uma Tarefa Básica: *"Backup Diário HelpZapAi"*.
 3. Gatilho: *Diariamente às 23:00*.
-4. Ação: *Iniciar um programa* -> Selecione `migracao\gerar_backup_atual.bat`.
-5. Em *"Iniciar em"*, informe o caminho completo da pasta `migracao`.
+4. Ação: *Iniciar um programa* -> Selecione `🛠️ INSTALL E MANUTENÇÃO\utilitarios\3_Logs_e_Backup\FAZER_BACKUP.bat`.
+5. Em *"Iniciar em"*, informe a pasta raiz do projeto (ex.: `C:\HelpZapAi`).
 
-Os backups diários serão gravados na pasta `migracao/dados/`, contendo o dump SQL, as credenciais de sessão do WhatsApp e as mídias.
+Os backups diários serão gravados na pasta `backups/` gerada pelo utilitário, contendo o dump SQL, as credenciais de sessão do WhatsApp e as mídias.

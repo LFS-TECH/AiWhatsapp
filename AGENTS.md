@@ -1,4 +1,4 @@
-# DIRETRIZES DE DESENVOLVIMENTO - WHATSAPP AI (AMBIENTE CENTRALIZADO)
+# DIRETRIZES DE DESENVOLVIMENTO - HELPZAPAI (AMBIENTE CENTRALIZADO)
 
 ## 1. Regra de Arquitetura: Ambiente Único e Centralizado (Produção)
 - Todo o sistema opera de forma unificada e centralizada diretamente na base oficial (**`.\prod\`**).
