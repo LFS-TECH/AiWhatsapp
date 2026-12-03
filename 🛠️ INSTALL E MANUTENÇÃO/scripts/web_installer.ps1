@@ -14,6 +14,69 @@ try {
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 } catch {}
 
+function Get-PortOccupancyMap {
+    param([int[]]$Ports)
+
+    $portStatus = @{}
+    $portOwners = @{}
+    $dockerProcNames = @("com.docker.backend", "vpnkit", "docker-proxy", "wslrelay", "vmmem", "vmmemwsl", "dockerd")
+    $listenerByPort = @{}
+
+    try {
+        $tcpListeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue
+        foreach ($conn in $tcpListeners) {
+            $pt = [int]$conn.LocalPort
+            if (-not $listenerByPort.ContainsKey($pt)) {
+                $procId = [int]$conn.OwningProcess
+                $procName = ""
+                try {
+                    if ($procId -eq 4) { $procName = "System (IIS/HTTP.sys)" }
+                    elseif ($procId -gt 0) { $procName = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName }
+                } catch {}
+                $isDocker = $dockerProcNames -contains $procName.ToLower()
+                $listenerByPort[$pt] = @{
+                    busy = $true
+                    pid = $procId
+                    process = if ($procName) { $procName } else { "Desconhecido" }
+                    is_docker = [bool]$isDocker
+                }
+            }
+        }
+    } catch {}
+
+    # Fallback complementar via IPGlobalProperties (caso Get-NetTCPConnection falhe)
+    try {
+        $ipListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+        foreach ($ep in $ipListeners) {
+            $pt = [int]$ep.Port
+            if (-not $listenerByPort.ContainsKey($pt)) {
+                $listenerByPort[$pt] = @{
+                    busy = $true
+                    pid = 0
+                    process = "Em uso no host"
+                    is_docker = $false
+                }
+            }
+        }
+    } catch {}
+
+    foreach ($pt in $Ports) {
+        if ($listenerByPort.ContainsKey($pt)) {
+            $info = $listenerByPort[$pt]
+            $portStatus["$pt"] = $true
+            $portOwners["$pt"] = $info
+        } else {
+            $portStatus["$pt"] = $false
+            $portOwners["$pt"] = @{ busy = $false; pid = 0; process = ""; is_docker = $false }
+        }
+    }
+
+    return @{
+        ports_in_use = $portStatus
+        port_owners = $portOwners
+    }
+}
+
 if ($WaitPort) {
     Start-Sleep -Milliseconds 700
 }
@@ -289,15 +352,11 @@ try {
                 }
             }
 
-            # Checar uso real das portas padrão no host
+            # Checar uso real das portas padrão no host (com processo dono)
             $portsToCheck = @(80, 443, 3001, 3002, 3700, 3800, 5434, 6379, 11434)
-            $portStatus = @{}
-            try {
-                $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-                $busySet = @{}
-                foreach ($ep in $listeners) { $busySet[$ep.Port] = $true }
-                foreach ($pt in $portsToCheck) { $portStatus["$pt"] = [bool]$busySet.ContainsKey($pt) }
-            } catch {}
+            $portMap = Get-PortOccupancyMap -Ports $portsToCheck
+            $portStatus = $portMap.ports_in_use
+            $portOwners = $portMap.port_owners
 
             $imagesReady = [bool]($imagesInDocker -or ($tarFoundVal -ne $false))
 
@@ -319,6 +378,7 @@ try {
                 images_ready = $imagesReady
                 repo_public_url = "https://github.com/LFS-TECH/AiWhatsapp"
                 ports_in_use = $portStatus
+                port_owners = $portOwners
                 ssl_exists = [bool](Test-Path (Join-Path $projectRoot "prod\ssl\aiwatsapp.crt"))
                 is_admin = [bool]$isAdmin
                 launcher_file = "1_INSTALAR_OU_ATUALIZAR.bat"
@@ -337,19 +397,18 @@ try {
             $reader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
             $bodyText = $reader.ReadToEnd()
             $payload = $bodyText | ConvertFrom-Json
-            $result = @{}
-            try {
-                $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-                $busySet = @{}
-                foreach ($ep in $listeners) { $busySet[$ep.Port] = $true }
-                foreach ($p in $payload.ports) {
-                    $pInt = 0
-                    if ([int]::TryParse("$p", [ref]$pInt)) {
-                        $result["$pInt"] = [bool]$busySet.ContainsKey($pInt)
-                    }
+            $parsedPorts = @()
+            foreach ($p in $payload.ports) {
+                $pInt = 0
+                if ([int]::TryParse("$p", [ref]$pInt) -and $pInt -gt 0) {
+                    $parsedPorts += $pInt
                 }
-            } catch {}
-            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes((@{ ports_in_use = $result } | ConvertTo-Json -Depth 3))
+            }
+            $portMap = Get-PortOccupancyMap -Ports $parsedPorts
+            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes((@{
+                ports_in_use = $portMap.ports_in_use
+                port_owners = $portMap.port_owners
+            } | ConvertTo-Json -Depth 4))
             $response.ContentType = "application/json; charset=utf-8"
             $response.ContentLength64 = $jsonBytes.Length
             $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)

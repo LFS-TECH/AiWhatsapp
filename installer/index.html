@@ -787,6 +787,18 @@
         </div>
       </div>
 
+      <!-- Alerta de Conflito de Portas (Apache, IIS, etc.) -->
+      <div id="port-conflict-alert" class="hidden mb-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-100">
+        <div class="flex items-start gap-3">
+          <span class="text-base leading-none mt-0.5">⚠️</span>
+          <div class="space-y-1 flex-1">
+            <p class="font-bold text-rose-300">Conflito de porta detectado neste computador</p>
+            <p id="port-conflict-details" class="text-rose-100/90 leading-relaxed"></p>
+            <p class="text-[11px] text-rose-200/80">Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS) ou ajuste as portas antes de prosseguir, caso contrário o Nginx/Docker falhará ao subir.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- Mapa Completo de Portas & Serviços -->
       <div class="sub-card p-4 sm:p-5 rounded-xl mb-5">
         <div class="flex items-center justify-between mb-3">
@@ -794,12 +806,15 @@
           <span class="text-[11px] text-slate-400">Pasta oficial: <code class="font-mono text-emerald-400">prod\</code></span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
+          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between gap-2">
             <div>
               <span class="font-semibold text-white block">Proxy Nginx (HTTP/HTTPS)</span>
               <span class="text-[10px] text-slate-400">Redireciona 80 → 443 com SSL</span>
             </div>
-            <span class="font-mono text-emerald-400 font-bold tabular-nums">80 / 443</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="port-badge-nginx" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+              <span class="font-mono text-emerald-400 font-bold tabular-nums">80 / 443</span>
+            </div>
           </div>
           <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
             <div>
@@ -1829,29 +1844,93 @@
       updateSummary();
     }
 
-    function applyPortBadges(portsMap) {
+    function applyPortBadges(portsMap, ownersMap) {
       if (!portsMap) return;
+      const isNonDockerBusy = (port) => {
+        const key = String(port);
+        if (!portsMap[key]) return false;
+        const owner = ownersMap && ownersMap[key];
+        return !(owner && owner.is_docker);
+      };
       const setBadge = (elId, port) => {
         const el = document.getElementById(elId);
         if (!el || !port) return;
         const busy = portsMap[String(port)];
         if (busy === undefined) return;
-        if (busy) {
-          el.innerText = 'Em uso ⚠️';
-          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-300 tabular-nums';
+        const owner = ownersMap && ownersMap[String(port)];
+        if (busy && owner && owner.is_docker) {
+          el.innerText = 'Docker ativo ✓';
+          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
+        } else if (busy) {
+          const procLabel = owner && owner.process ? ` (${owner.process})` : '';
+          el.innerText = `Em uso ⚠️${procLabel}`;
+          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
         } else {
           el.innerText = 'Livre ✓';
           el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
         }
       };
-      setBadge('port-badge-web', document.getElementById('inp-web-port').value);
-      setBadge('port-badge-api', document.getElementById('inp-api-port').value);
-      setBadge('port-badge-wa', document.getElementById('inp-wa-port').value);
+      const webPort = document.getElementById('inp-web-port').value;
+      const apiPort = document.getElementById('inp-api-port').value;
+      const waPort = document.getElementById('inp-wa-port').value;
+      const dbPort = document.getElementById('inp-db-port').value;
+      setBadge('port-badge-web', webPort);
+      setBadge('port-badge-api', apiPort);
+      setBadge('port-badge-wa', waPort);
+
+      const nginxBadge = document.getElementById('port-badge-nginx');
+      if (nginxBadge) {
+        const b80 = isNonDockerBusy(80);
+        const b443 = isNonDockerBusy(443);
+        if (b80 || b443) {
+          nginxBadge.innerText = 'Conflito ⚠️';
+          nginxBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
+        } else {
+          nginxBadge.innerText = 'Livre ✓';
+          nginxBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
+        }
+      }
+
+      const alertBox = document.getElementById('port-conflict-alert');
+      const alertDetails = document.getElementById('port-conflict-details');
+      if (alertBox && alertDetails) {
+        const portsToCheck = [
+          { port: 80, label: 'HTTP (Nginx)' },
+          { port: 443, label: 'HTTPS (Nginx)' },
+          { port: Number(webPort), label: 'Painel Web' },
+          { port: Number(apiPort), label: 'API Central' },
+          { port: Number(waPort), label: 'Gateway WhatsApp' },
+          { port: 3800, label: 'App Mobile' },
+          { port: Number(dbPort), label: 'PostgreSQL' },
+          { port: 6379, label: 'Redis' },
+          { port: 11434, label: 'Ollama IA' }
+        ];
+        const conflicts = [];
+        portsToCheck.forEach(item => {
+          if (item.port && isNonDockerBusy(item.port)) {
+            const owner = ownersMap && ownersMap[String(item.port)];
+            const proc = owner && owner.process ? owner.process : 'outro serviço';
+            const pidTxt = owner && owner.pid ? ` (PID ${owner.pid})` : '';
+            conflicts.push(`Porta ${item.port} [${item.label}] ocupada por ${proc}${pidTxt}`);
+          }
+        });
+        if (conflicts.length > 0) {
+          alertDetails.innerText = conflicts.join(' • ');
+          alertBox.classList.remove('hidden');
+        } else {
+          alertBox.classList.add('hidden');
+        }
+      }
     }
 
     async function checkCustomPorts(playSound = false) {
       if (playSound) playClick();
       const ports = [
+        80,
+        443,
+        3800,
+        6379,
+        11434,
         document.getElementById('inp-web-port').value,
         document.getElementById('inp-api-port').value,
         document.getElementById('inp-wa-port').value,
@@ -1865,7 +1944,7 @@
         });
         if (res.ok) {
           const data = await res.json();
-          applyPortBadges(data.ports_in_use);
+          applyPortBadges(data.ports_in_use, data.port_owners);
           if (playSound) playChime();
         }
       } catch (e) {}
@@ -2318,7 +2397,7 @@
         scoreText.innerText = 'Ambiente 100% Pronto';
       }
 
-      applyPortBadges(info.ports_in_use);
+      applyPortBadges(info.ports_in_use, info.port_owners);
       onPortsInput();
       onAiModelChange();
     }

@@ -39,6 +39,122 @@ function Get-ContainerRunningStatus {
     }
 }
 
+function Assert-RequiredPortsAvailable {
+    param(
+        [hashtable]$PortSpecs
+    )
+
+    $dockerProcNames = @("com.docker.backend", "vpnkit", "docker-proxy", "wslrelay", "vmmem", "vmmemwsl", "dockerd")
+    $listenerByPort = @{}
+
+    try {
+        $tcpListeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue
+        foreach ($conn in $tcpListeners) {
+            $pt = [int]$conn.LocalPort
+            if (-not $listenerByPort.ContainsKey($pt)) {
+                $procId = [int]$conn.OwningProcess
+                $procName = ""
+                try {
+                    if ($procId -eq 4) { $procName = "System (IIS/HTTP.sys)" }
+                    elseif ($procId -gt 0) { $procName = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName }
+                } catch {}
+                $listenerByPort[$pt] = @{
+                    pid = $procId
+                    process = if ($procName) { $procName } else { "Desconhecido" }
+                    is_docker = ($dockerProcNames -contains $procName.ToLower())
+                }
+            }
+        }
+    } catch {}
+
+    # Fallback caso Get-NetTCPConnection não esteja disponível
+    if ($listenerByPort.Count -eq 0) {
+        try {
+            $ipListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+            foreach ($ep in $ipListeners) {
+                $pt = [int]$ep.Port
+                if (-not $listenerByPort.ContainsKey($pt)) {
+                    $listenerByPort[$pt] = @{ pid = 0; process = "Outro serviço no host"; is_docker = $false }
+                }
+            }
+        } catch {}
+    }
+
+    # Mapear portas publicadas por contêineres Docker ativos para diferenciar HelpZapAi de outros projetos
+    $helpzapPorts = @{}
+    $otherDockerByPort = @{}
+    try {
+        $psLines = docker ps --format "{{.Names}}|{{.Ports}}" 2>$null
+        foreach ($line in $psLines) {
+            if ($line -match "^([^|]+)\|(.*)$") {
+                $cName = $Matches[1].Trim()
+                $cPorts = $Matches[2]
+                $matchesPorts = [regex]::Matches($cPorts, ":(\d+)->")
+                foreach ($m in $matchesPorts) {
+                    $pubPort = [int]$m.Groups[1].Value
+                    if ($cName -like "whatsapp_*") {
+                        $helpzapPorts[$pubPort] = $cName
+                    } elseif (-not $otherDockerByPort.ContainsKey($pubPort)) {
+                        $otherDockerByPort[$pubPort] = $cName
+                    }
+                }
+            }
+        }
+    } catch {}
+
+    $conflicts = @()
+    foreach ($portKey in ($PortSpecs.Keys | Sort-Object)) {
+        $pt = [int]$portKey
+        $label = $PortSpecs[$portKey]
+        if ($listenerByPort.ContainsKey($pt)) {
+            $owner = $listenerByPort[$pt]
+            if ($helpzapPorts.ContainsKey($pt)) {
+                continue
+            }
+            if ($owner.is_docker -and $otherDockerByPort.ContainsKey($pt)) {
+                $conflicts += "Porta $pt ($label) já está em uso pelo contêiner Docker '$($otherDockerByPort[$pt])'"
+                continue
+            }
+            if (-not $owner.is_docker) {
+                $pidInfo = if ($owner.pid -gt 0) { " (PID $($owner.pid))" } else { "" }
+                $conflicts += "Porta $pt ($label) ocupada pelo processo '$($owner.process)'$pidInfo"
+            }
+        }
+    }
+
+    if ($conflicts.Count -gt 0) {
+        $joined = $conflicts -join "; "
+        throw "Conflito de portas detectado antes de iniciar o Docker: $joined. Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS ou outro servidor) ou altere a porta e execute a instalação novamente."
+    }
+}
+
+function Invoke-DockerComposeSafe {
+    param(
+        [string]$Arguments
+    )
+
+    # Executa via cmd /c para evitar que o PowerShell transforme stderr de progresso (Pulling/Creating) em NativeCommandError
+    $rawLines = cmd /c "docker compose $Arguments 2>&1"
+    $exitCode = $LASTEXITCODE
+    $allText = ($rawLines | ForEach-Object { "$_" }) -join "`n"
+    $trimmedLines = @($rawLines | ForEach-Object { "$_".Trim() } | Where-Object { $_ -ne "" })
+
+    $errLines = @($trimmedLines | Where-Object {
+        $_ -match "(?i)(error response from daemon|failed|ports are not available|address already in use|bind:|denied|conflict|no such|invalid|cannot)"
+    })
+    if ($errLines.Count -gt 0) {
+        $summary = ($errLines | Select-Object -Last 6) -join " | "
+    } else {
+        $summary = ($trimmedLines | Select-Object -Last 6) -join " | "
+    }
+
+    return @{
+        ExitCode = $exitCode
+        Output = $allText.Trim()
+        ErrorSummary = $summary
+    }
+}
+
 function Update-SystemSettingsFile {
     param(
         [string]$BasePath,
@@ -463,18 +579,31 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
     $containerPainel = "whatsapp_painel_web"
     $containerNginx = "whatsapp_nginx_proxy"
 
+    # 3.11 Validar se as portas necessárias estão livres no host (evita falha silenciosa por Apache/IIS/XAMPP)
+    Update-Progress -Percent 49 -Task "Verificando disponibilidade das portas no servidor..." -Log "Checando portas 80, 443, $webPort, $apiPort, $dbPort, 3800, 6379 e 11434..."
+    Assert-RequiredPortsAvailable -PortSpecs @{
+        80    = "Proxy Nginx HTTP"
+        443   = "Proxy Nginx HTTPS"
+        ([int]$webPort) = "Painel Web"
+        ([int]$apiPort) = "API Central"
+        ([int]$dbPort)  = "PostgreSQL 16"
+        3800  = "App Mobile"
+        6379  = "Redis Cache"
+        11434 = "Ollama IA"
+    }
+    Update-Progress -Percent 50 -Task "Portas validadas com sucesso..." -Log "Todas as portas necessárias estão livres ou pertencem ao próprio HelpZapAi."
+
     # 4. Inicializar primeiro Banco de Dados & Redis para sincronizar credenciais antes da API subir
     Update-Progress -Percent 50 -Task "Inicializando banco de dados PostgreSQL e Redis..." -Log "Subindo '$containerBanco' e '$containerRedis' em '$targetDir'..."
     Push-Location $targetFullPath
     try {
-        $dbUpOutput = docker compose up -d banco_dados cache_redis 2>&1
-        $dbUpExit = $LASTEXITCODE
+        $dbUpRes = Invoke-DockerComposeSafe -Arguments "up -d banco_dados cache_redis"
+        $dbUpExit = $dbUpRes.ExitCode
     } finally {
         Pop-Location
     }
     if ($dbUpExit -ne 0) {
-        $dbUpErr = ($dbUpOutput | Out-String).Trim()
-        throw "Falha ao inicializar PostgreSQL/Redis com Docker Compose (Código $dbUpExit). Detalhes: $dbUpErr"
+        throw "Falha ao inicializar PostgreSQL/Redis com Docker Compose (Código $dbUpExit). Detalhes: $($dbUpRes.ErrorSummary)"
     }
 
     Update-Progress -Percent 53 -Task "Aguardando PostgreSQL aceitar conexões..." -Log "Aguardando prontidão do PostgreSQL em '$containerBanco'..."
@@ -529,15 +658,14 @@ END
     Update-Progress -Percent 58 -Task "Subindo contêineres Docker da aplicação..." -Log "Inicializando todos os microsserviços via Docker Compose em '$targetDir'..."
     Push-Location $targetFullPath
     try {
-        $composeOutput = docker compose up -d 2>&1
-        $composeExitCode = $LASTEXITCODE
+        $composeRes = Invoke-DockerComposeSafe -Arguments "up -d"
+        $composeExitCode = $composeRes.ExitCode
     } finally {
         Pop-Location
     }
 
     if ($composeExitCode -ne 0) {
-        $composeErrText = ($composeOutput | Out-String).Trim()
-        throw "Falha ao inicializar contêineres com 'docker compose up -d' no ambiente $targetDir (Código $composeExitCode). Detalhes do Docker: $composeErrText"
+        throw "Falha ao inicializar contêineres com 'docker compose up -d' no ambiente $targetDir (Código $composeExitCode). Motivo: $($composeRes.ErrorSummary)"
     }
 
     Update-Progress -Percent 60 -Task "Validando estabilidade dos contêineres essenciais..." -Log "Docker compose concluído. Verificando estabilidade de execução..."
