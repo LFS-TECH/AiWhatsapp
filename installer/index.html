@@ -757,115 +757,128 @@
     </section>
 
     <!-- ========================================================================= -->
-    <!-- STEP 2: PORTAS & CONFIGURAÇÕES (INFORMATIVA + CHECAGEM EM TEMPO REAL) -->
+    <!-- STEP 2: PORTAS & CONFIGURAÇÕES (TODAS AS PORTAS + VARREDURA + AUTO-AJUSTE) -->
     <!-- ========================================================================= -->
     <section id="step-content-2" class="surface-card p-6 sm:p-8 rounded-2xl hidden step-panel-enter">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 mb-6 border-b border-white/[0.07]">
         <div>
           <h2 class="text-xl font-bold text-white">Portas de Rede & Arquitetura</h2>
-          <p class="text-xs text-slate-400 mt-1 prose-copy">Personalize as portas principais e visualize todas as portas utilizadas pelos microsserviços do sistema.</p>
+          <p class="text-xs text-slate-400 mt-1 prose-copy">Todas as portas publicadas no Windows podem ser testadas e personalizadas (inclusive <code class="font-mono text-slate-200">80</code> e <code class="font-mono text-slate-200">443</code> caso use Apache, IIS ou XAMPP).</p>
         </div>
-        <button onclick="checkCustomPorts(true)" type="button" class="btn-press px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer w-fit shrink-0">
-          <span>🔍</span> Varredura Geral de Portas
-        </button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="suggestFreePorts(true)" id="btn-suggest-ports" type="button" class="btn-press px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 cursor-pointer">
+            <span>✨</span> Sugerir Portas Livres
+          </button>
+          <button onclick="checkCustomPorts(true)" type="button" class="btn-press px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer">
+            <span>🔍</span> Varredura Geral de Portas
+          </button>
+        </div>
       </div>
 
       <input type="hidden" id="inp-target-env" value="prod">
+      <input type="hidden" id="inp-wa-port" value="3002">
 
-      <!-- Portas Customizáveis -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div class="sub-card p-4 rounded-xl">
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="inp-web-port" class="text-xs font-bold text-white">Painel Web (Next.js)</label>
+      <!-- Todas as 8 Portas Publicadas no Host -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-http-port" class="text-xs font-bold text-white">Nginx HTTP</label>
+            <span id="port-badge-http" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+          </div>
+          <input type="number" min="1" max="65535" id="inp-http-port" value="80" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Entrada HTTP (padrão 80, redireciona SSL).</p>
+        </div>
+
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-https-port" class="text-xs font-bold text-white">Nginx HTTPS</label>
+            <span id="port-badge-https" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+          </div>
+          <input type="number" min="1" max="65535" id="inp-https-port" value="443" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Acesso criptografado SSL (padrão 443).</p>
+        </div>
+
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-web-port" class="text-xs font-bold text-white">Painel Web</label>
             <span id="port-badge-web" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
           </div>
-          <input type="number" id="inp-web-port" value="3700" oninput="onPortsInput()" class="w-full px-3.5 py-2 field-input rounded-lg text-sm text-white font-mono tabular-nums">
-          <p class="text-[11px] text-slate-400 mt-2">Interface principal de atendimento e dashboard operacional.</p>
+          <input type="number" min="1" max="65535" id="inp-web-port" value="3700" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Frontend Next.js (padrão 3700).</p>
         </div>
 
-        <div class="sub-card p-4 rounded-xl">
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="inp-api-port" class="text-xs font-bold text-white">API Central (Node.js)</label>
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-api-port" class="text-xs font-bold text-white">API Central</label>
             <span id="port-badge-api" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
           </div>
-          <input type="number" id="inp-api-port" value="3001" oninput="onPortsInput()" class="w-full px-3.5 py-2 field-input rounded-lg text-sm text-white font-mono tabular-nums">
-          <p class="text-[11px] text-slate-400 mt-2">Orquestrador de IA, WebSockets, filas e autenticação.</p>
+          <input type="number" min="1" max="65535" id="inp-api-port" value="3001" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Backend Node.js & Socket (padrão 3001).</p>
         </div>
 
-        <div class="sub-card p-4 rounded-xl">
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="inp-wa-port" class="text-xs font-bold text-white">WhatsApp Gateway</label>
-            <span id="port-badge-wa" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-mobile-port" class="text-xs font-bold text-white">App Mobile</label>
+            <span id="port-badge-mobile" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
           </div>
-          <input type="number" id="inp-wa-port" value="3002" oninput="onPortsInput()" class="w-full px-3.5 py-2 field-input rounded-lg text-sm text-white font-mono tabular-nums">
-          <p class="text-[11px] text-slate-400 mt-2">Conexão multi-device Baileys para envio/recebimento.</p>
+          <input type="number" min="1" max="65535" id="inp-mobile-port" value="3800" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Painel móvel Capacitor (padrão 3800).</p>
+        </div>
+
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-db-port-step2" class="text-xs font-bold text-white">PostgreSQL 16</label>
+            <span id="port-badge-db" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+          </div>
+          <input type="number" min="1" max="65535" id="inp-db-port-step2" value="5434" oninput="syncDbPort(this.value)" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Porta externa do banco (padrão 5434).</p>
+        </div>
+
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-redis-port" class="text-xs font-bold text-white">Redis Cache</label>
+            <span id="port-badge-redis" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+          </div>
+          <input type="number" min="1" max="65535" id="inp-redis-port" value="6379" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Filas & sessões (padrão 6379).</p>
+        </div>
+
+        <div class="sub-card p-3.5 rounded-xl">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <label for="inp-ollama-port" class="text-xs font-bold text-white">IA Local (Ollama)</label>
+            <span id="port-badge-ollama" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
+          </div>
+          <input type="number" min="1" max="65535" id="inp-ollama-port" value="11434" oninput="onPortsInput(); schedulePortCheck()" class="w-full px-3 py-1.5 field-input rounded-lg text-sm text-white font-mono tabular-nums">
+          <p class="text-[10px] text-slate-400 mt-1.5">Motor LLM local (padrão 11434).</p>
         </div>
       </div>
 
-      <!-- Alerta de Conflito de Portas (Apache, IIS, etc.) -->
+      <!-- Alerta de Conflito de Portas (Apache, IIS, Duplicadas, etc.) -->
       <div id="port-conflict-alert" class="hidden mb-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-100">
-        <div class="flex items-start gap-3">
-          <span class="text-base leading-none mt-0.5">⚠️</span>
-          <div class="space-y-1 flex-1">
-            <p class="font-bold text-rose-300">Conflito de porta detectado neste computador</p>
-            <p id="port-conflict-details" class="text-rose-100/90 leading-relaxed"></p>
-            <p class="text-[11px] text-rose-200/80">Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS) ou ajuste as portas antes de prosseguir, caso contrário o Nginx/Docker falhará ao subir.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="text-base leading-none mt-0.5">⚠️</span>
+            <div class="space-y-1 flex-1">
+              <p class="font-bold text-rose-300">Conflito de porta detectado neste computador</p>
+              <p id="port-conflict-details" class="text-rose-100/90 leading-relaxed"></p>
+              <p class="text-[11px] text-rose-200/80">Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS) ou clique ao lado para ajustar automaticamente para portas livres.</p>
+            </div>
           </div>
+          <button onclick="suggestFreePorts(true)" type="button" class="btn-press px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-bold text-rose-100 shrink-0 cursor-pointer">
+            ✨ Resolver com Portas Livres
+          </button>
         </div>
       </div>
 
-      <!-- Mapa Completo de Portas & Serviços -->
-      <div class="sub-card p-4 sm:p-5 rounded-xl mb-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Mapa Completo de Portas da Stack Unificada</h3>
-          <span class="text-[11px] text-slate-400">Pasta oficial: <code class="font-mono text-emerald-400">prod\</code></span>
+      <!-- Serviços em Rede Interna Isolada Docker (Sem conflito no Windows) -->
+      <div class="sub-card p-3.5 rounded-xl mb-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <span class="font-bold text-slate-200">Serviços em Rede Interna Docker</span>
+          <span class="text-[11px] text-slate-400 block sm:inline sm:ml-2">Comunicam-se apenas entre contêineres — nunca colidem com programas do Windows:</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between gap-2">
-            <div>
-              <span class="font-semibold text-white block">Proxy Nginx (HTTP/HTTPS)</span>
-              <span class="text-[10px] text-slate-400">Redireciona 80 → 443 com SSL</span>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="port-badge-80" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">80: --</span>
-              <span id="port-badge-443" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">443: --</span>
-            </div>
-          </div>
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
-            <div>
-              <span class="font-semibold text-white block">App Mobile (Capacitor)</span>
-              <span class="text-[10px] text-slate-400">Painel móvel para atendentes</span>
-            </div>
-            <span class="font-mono text-cyan-400 font-bold tabular-nums">3800</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
-            <div>
-              <span class="font-semibold text-white block">PostgreSQL 16</span>
-              <span class="text-[10px] text-slate-400">Configurável na próxima etapa</span>
-            </div>
-            <span id="map-db-port" class="font-mono text-violet-400 font-bold tabular-nums">5434</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
-            <div>
-              <span class="font-semibold text-white block">Redis Cache & Filas</span>
-              <span class="text-[10px] text-slate-400">Sessões e filas rápidas</span>
-            </div>
-            <span class="font-mono text-slate-300 font-bold tabular-nums">6379</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
-            <div>
-              <span class="font-semibold text-white block">IA Local (Ollama)</span>
-              <span class="text-[10px] text-slate-400">Motor de modelos locais</span>
-            </div>
-            <span class="font-mono text-slate-300 font-bold tabular-nums">11434</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
-            <div>
-              <span class="font-semibold text-white block">IA Multimodal</span>
-              <span class="text-[10px] text-slate-400">Whisper (áudio) e OCR (imagem)</span>
-            </div>
-            <span class="font-mono text-slate-300 font-bold tabular-nums">9005</span>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950/70 border border-white/[0.06] font-mono text-[11px] text-emerald-300">WhatsApp Gateway :3002 ✓</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950/70 border border-white/[0.06] font-mono text-[11px] text-emerald-300">IA Multimodal :9005 ✓</span>
         </div>
       </div>
 
@@ -874,7 +887,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Varredura Geral de Portas & Sistemas em Uso</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">Identifica em tempo real qual processo ou sistema (Apache, IIS, XAMPP, Docker, etc.) está escutando em cada porta.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Inspeciona todas as 8 portas publicadas no Windows e identifica qual sistema (Apache, IIS, XAMPP, Docker, etc.) está escutando.</p>
           </div>
           <span id="port-scan-summary-pill" class="text-[10px] px-2.5 py-1 rounded-full font-semibold bg-slate-800 text-slate-300 w-fit shrink-0">Aguardando varredura...</span>
         </div>
@@ -1011,7 +1024,7 @@
         </div>
         <div>
           <label for="inp-db-port" class="block text-xs font-semibold text-slate-300 mb-1.5">Porta Externa (Host)</label>
-          <input type="number" id="inp-db-port" value="5434" oninput="onPortsInput()" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm text-white font-mono tabular-nums">
+          <input type="number" min="1" max="65535" id="inp-db-port" value="5434" oninput="syncDbPort(this.value)" class="w-full px-3.5 py-2.5 field-input rounded-xl text-sm text-white font-mono tabular-nums">
         </div>
       </div>
 
@@ -1592,14 +1605,14 @@
                   <span class="h-5 w-5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
                   <div>
                     <strong class="text-white block">Acesso Seguro HTTPS (Nginx)</strong>
-                    <span class="text-[11px] text-slate-400">Disponível em <code id="suc-https-url" class="font-mono text-cyan-300">https://localhost</code> (porta <code class="font-mono">443</code>).</span>
+                    <span class="text-[11px] text-slate-400">Disponível em <code id="suc-https-url" class="font-mono text-cyan-300">https://localhost</code> (porta <code id="suc-https-port" class="font-mono">443</code>).</span>
                   </div>
                 </li>
                 <li class="flex items-start gap-2.5">
                   <span class="h-5 w-5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
                   <div>
                     <strong class="text-white block">Conectar WhatsApp & Mobile</strong>
-                    <span class="text-[11px] text-slate-400">No painel, abra <em>Configurações &gt; WhatsApp</em> para ler o QR Code. App Mobile: <code class="font-mono text-slate-200">http://localhost:3800</code>.</span>
+                    <span class="text-[11px] text-slate-400">No painel, abra <em>Configurações &gt; WhatsApp</em> para ler o QR Code. App Mobile: <code id="suc-mobile-url" class="font-mono text-slate-200">http://localhost:3800</code>.</span>
                   </div>
                 </li>
               </ol>
@@ -1873,77 +1886,120 @@
       onPortsInput();
     }
 
+    let portCheckTimer = null;
+    function schedulePortCheck() {
+      clearTimeout(portCheckTimer);
+      portCheckTimer = setTimeout(() => checkCustomPorts(false), 260);
+    }
+
+    function syncDbPort(val) {
+      const s2 = document.getElementById('inp-db-port-step2');
+      const s3 = document.getElementById('inp-db-port');
+      if (s2 && s2.value !== val) s2.value = val;
+      if (s3 && s3.value !== val) s3.value = val;
+      onPortsInput();
+      schedulePortCheck();
+    }
+
+    function getConfiguredPorts() {
+      return {
+        http: Number(document.getElementById('inp-http-port')?.value) || 80,
+        https: Number(document.getElementById('inp-https-port')?.value) || 443,
+        web: Number(document.getElementById('inp-web-port')?.value) || 3700,
+        api: Number(document.getElementById('inp-api-port')?.value) || 3001,
+        mobile: Number(document.getElementById('inp-mobile-port')?.value) || 3800,
+        db: Number(document.getElementById('inp-db-port')?.value) || 5434,
+        redis: Number(document.getElementById('inp-redis-port')?.value) || 6379,
+        ollama: Number(document.getElementById('inp-ollama-port')?.value) || 11434,
+        wa: Number(document.getElementById('inp-wa-port')?.value) || 3002
+      };
+    }
+
     function onPortsInput() {
-      const web = document.getElementById('inp-web-port').value || '3700';
-      const db = document.getElementById('inp-db-port').value || '5434';
+      const p = getConfiguredPorts();
       const lan = systemInfo.lan_ip || '127.0.0.1';
       const domain = cleanDomainValue(document.getElementById('inp-domain')?.value);
-      document.getElementById('preview-url').innerText = `http://localhost:${web}`;
+      const httpsSuffix = p.https === 443 ? '' : `:${p.https}`;
+      document.getElementById('preview-url').innerText = `http://localhost:${p.web}`;
       document.getElementById('preview-https-url').innerText = domain === 'localhost'
-        ? `https://localhost (ou https://${lan})`
-        : `https://${domain} (e https://${lan})`;
-      const mapDb = document.getElementById('map-db-port');
-      if (mapDb) mapDb.innerText = db;
+        ? `https://localhost${httpsSuffix} (ou https://${lan}${httpsSuffix})`
+        : `https://${domain}${httpsSuffix} (e https://${lan}${httpsSuffix})`;
       updateSummary();
     }
 
     function applyPortBadges(portsMap, ownersMap) {
       if (!portsMap) return;
       const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const p = getConfiguredPorts();
+      const portsToScan = [
+        { key: 'http',   badgeId: 'port-badge-http',   port: p.http,   label: 'Proxy Nginx (HTTP)' },
+        { key: 'https',  badgeId: 'port-badge-https',  port: p.https,  label: 'Proxy Nginx (HTTPS)' },
+        { key: 'web',    badgeId: 'port-badge-web',    port: p.web,    label: 'Painel Web (Next.js)' },
+        { key: 'api',    badgeId: 'port-badge-api',    port: p.api,    label: 'API Central (Node.js)' },
+        { key: 'mobile', badgeId: 'port-badge-mobile', port: p.mobile, label: 'App Mobile (Capacitor)' },
+        { key: 'db',     badgeId: 'port-badge-db',     port: p.db,     label: 'PostgreSQL 16' },
+        { key: 'redis',  badgeId: 'port-badge-redis',  port: p.redis,  label: 'Redis Cache & Filas' },
+        { key: 'ollama', badgeId: 'port-badge-ollama', port: p.ollama, label: 'IA Local (Ollama)' }
+      ];
+
+      // Detectar portas duplicadas entre si e faixa invalida
+      const portCounts = {};
+      portsToScan.forEach(item => {
+        portCounts[item.port] = (portCounts[item.port] || 0) + 1;
+      });
+
       const isNonDockerBusy = (port) => {
         const key = String(port);
         if (!portsMap[key]) return false;
         const owner = ownersMap && ownersMap[key];
         return !(owner && owner.is_docker);
       };
-      const setBadge = (elId, port, prefix = '') => {
-        const el = document.getElementById(elId);
-        if (!el || !port) return;
-        const busy = portsMap[String(port)];
-        if (busy === undefined) return;
-        const owner = ownersMap && ownersMap[String(port)];
-        const pPrefix = prefix ? `${prefix}: ` : '';
-        if (busy && owner && owner.is_docker) {
-          el.innerText = `${pPrefix}HelpZapAi/Docker ✓`;
-          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
-        } else if (busy) {
-          const procLabel = owner && (owner.system_name || owner.process) ? ` (${owner.process || owner.system_name})` : '';
-          el.innerText = `${pPrefix}Em uso ⚠️${procLabel}`;
-          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
-        } else {
-          el.innerText = `${pPrefix}Livre ✓`;
-          el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
-        }
-      };
-      const webPort = document.getElementById('inp-web-port').value;
-      const apiPort = document.getElementById('inp-api-port').value;
-      const waPort = document.getElementById('inp-wa-port').value;
-      const dbPort = document.getElementById('inp-db-port').value;
-      setBadge('port-badge-web', webPort);
-      setBadge('port-badge-api', apiPort);
-      setBadge('port-badge-wa', waPort);
-      setBadge('port-badge-80', 80, '80');
-      setBadge('port-badge-443', 443, '443');
-
-      const portsToScan = [
-        { port: 80, label: 'Proxy Nginx (HTTP)' },
-        { port: 443, label: 'Proxy Nginx (HTTPS)' },
-        { port: Number(webPort) || 3700, label: 'Painel Web (Next.js)' },
-        { port: Number(apiPort) || 3001, label: 'API Central (Node.js)' },
-        { port: Number(waPort) || 3002, label: 'WhatsApp Gateway' },
-        { port: 3800, label: 'App Mobile (Capacitor)' },
-        { port: Number(dbPort) || 5434, label: 'PostgreSQL 16' },
-        { port: 6379, label: 'Redis Cache & Filas' },
-        { port: 11434, label: 'IA Local (Ollama)' }
-      ];
 
       const conflicts = [];
       portsToScan.forEach(item => {
-        if (item.port && isNonDockerBusy(item.port)) {
-          const owner = ownersMap && ownersMap[String(item.port)];
+        const el = document.getElementById(item.badgeId);
+        const invalid = !item.port || item.port < 1 || item.port > 65535;
+        const duplicate = portCounts[item.port] > 1;
+        const key = String(item.port);
+        const busy = portsMap[key];
+        const owner = ownersMap && ownersMap[key];
+
+        if (invalid) {
+          if (el) {
+            el.innerText = 'Inválida ⚠️';
+            el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
+          }
+          conflicts.push(`Porta inválida em [${item.label}]`);
+          return;
+        }
+        if (duplicate) {
+          if (el) {
+            el.innerText = 'Duplicada ⚠️';
+            el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
+          }
+          conflicts.push(`Porta ${item.port} repetida em [${item.label}]`);
+          return;
+        }
+        if (busy === undefined) return;
+        if (busy && owner && owner.is_docker) {
+          if (el) {
+            el.innerText = 'HelpZapAi ✓';
+            el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
+          }
+        } else if (busy) {
+          const procLabel = owner && (owner.process || owner.system_name) ? ` (${owner.process || owner.system_name})` : '';
+          if (el) {
+            el.innerText = `Em uso ⚠️${procLabel}`;
+            el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
+          }
           const sysName = owner && (owner.system_name || owner.process) ? (owner.system_name || owner.process) : 'outro serviço';
           const pidTxt = owner && owner.pid ? ` (PID ${owner.pid})` : '';
           conflicts.push(`Porta ${item.port} [${item.label}] ocupada por ${sysName}${pidTxt}`);
+        } else {
+          if (el) {
+            el.innerText = 'Livre ✓';
+            el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
+          }
         }
       });
 
@@ -1956,11 +2012,11 @@
           diagPortsBadge.innerText = `${conflicts.length} Conflito(s) ⚠️`;
           diagPortsBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-500/20 text-rose-300 shrink-0';
           diagPortsDesc.innerText = conflicts[0];
-          diagPortsSub.innerText = 'Verifique a varredura completa na Etapa 2 antes de instalar.';
+          diagPortsSub.innerText = 'Na Etapa 2, clique em "Sugerir Portas Livres" ou encerre o processo.';
         } else {
-          diagPortsBadge.innerText = 'Livres ✓';
+          diagPortsBadge.innerText = '8/8 Livres ✓';
           diagPortsBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 shrink-0';
-          diagPortsDesc.innerText = '80, 443 e portas da stack disponíveis';
+          diagPortsDesc.innerText = '80, 443 e todas as portas da stack disponíveis';
           diagPortsSub.innerText = 'Nenhum serviço externo (Apache, IIS, XAMPP) bloqueando.';
         }
       }
@@ -1985,10 +2041,18 @@
           const key = String(item.port);
           const busy = portsMap[key];
           const owner = (ownersMap && ownersMap[key]) || {};
+          const duplicate = portCounts[item.port] > 1;
+          const invalid = !item.port || item.port < 1 || item.port > 65535;
           let statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400">--</span>';
           let sysHtml = '<span class="text-slate-400">Não verificado</span>';
 
-          if (busy === false) {
+          if (invalid) {
+            statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300">Inválida ⚠️</span>';
+            sysHtml = '<span class="text-rose-200 font-semibold">Informe uma porta entre 1 e 65535</span>';
+          } else if (duplicate) {
+            statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300">Duplicada ⚠️</span>';
+            sysHtml = '<span class="text-rose-200 font-semibold">Mesma porta atribuída a mais de um serviço</span>';
+          } else if (busy === false) {
             statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300">Livre ✓</span>';
             sysHtml = '<span class="text-slate-400">Disponível para uso</span>';
           } else if (busy === true && owner.is_docker) {
@@ -2014,7 +2078,7 @@
       }
       if (summaryPill) {
         if (conflicts.length > 0) {
-          summaryPill.innerText = `${conflicts.length} porta(s) com conflito ⚠️`;
+          summaryPill.innerText = `${conflicts.length} conflito(s) detectado(s) ⚠️`;
           summaryPill.className = 'text-[10px] px-2.5 py-1 rounded-full font-semibold bg-rose-500/20 text-rose-300 w-fit shrink-0';
         } else {
           summaryPill.innerText = `${portsToScan.length}/${portsToScan.length} portas OK ✓`;
@@ -2025,17 +2089,8 @@
 
     async function checkCustomPorts(playSound = false) {
       if (playSound) playClick();
-      const ports = [
-        80,
-        443,
-        3800,
-        6379,
-        11434,
-        document.getElementById('inp-web-port').value,
-        document.getElementById('inp-api-port').value,
-        document.getElementById('inp-wa-port').value,
-        document.getElementById('inp-db-port').value
-      ];
+      const p = getConfiguredPorts();
+      const ports = [p.http, p.https, p.web, p.api, p.mobile, p.db, p.redis, p.ollama];
       try {
         const res = await fetch('/api/check-ports', {
           method: 'POST',
@@ -2048,6 +2103,48 @@
           if (playSound) playChime();
         }
       } catch (e) {}
+    }
+
+    async function suggestFreePorts(playSound = false) {
+      if (playSound) playClick();
+      const p = getConfiguredPorts();
+      const btn = document.getElementById('btn-suggest-ports');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/suggest-ports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            http_port: p.http,
+            https_port: p.https,
+            web_port: p.web,
+            api_port: p.api,
+            mobile_port: p.mobile,
+            db_port: p.db,
+            redis_port: p.redis,
+            ollama_port: p.ollama
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ports) {
+            document.getElementById('inp-http-port').value = data.ports.http_port;
+            document.getElementById('inp-https-port').value = data.ports.https_port;
+            document.getElementById('inp-web-port').value = data.ports.web_port;
+            document.getElementById('inp-api-port').value = data.ports.api_port;
+            document.getElementById('inp-mobile-port').value = data.ports.mobile_port;
+            syncDbPort(String(data.ports.db_port));
+            document.getElementById('inp-redis-port').value = data.ports.redis_port;
+            document.getElementById('inp-ollama-port').value = data.ports.ollama_port;
+            onPortsInput();
+            applyPortBadges(data.ports_in_use, data.port_owners);
+          }
+          if (playSound) playChime();
+        }
+      } catch (e) {}
+      finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function onAiModelChange() {
@@ -2106,16 +2203,15 @@
     }
 
     function updateSummary() {
-      const web = document.getElementById('inp-web-port').value || '3700';
-      const api = document.getElementById('inp-api-port').value || '3001';
-      const wa = document.getElementById('inp-wa-port').value || '3002';
-      document.getElementById('sum-web-port').innerText = `Web ${web} • API ${api} • WA ${wa}`;
+      const p = getConfiguredPorts();
+      const httpsSuffix = p.https === 443 ? '' : `:${p.https}`;
+      document.getElementById('sum-web-port').innerText = `HTTP ${p.http} • HTTPS ${p.https} • Web ${p.web} • API ${p.api} • Mob ${p.mobile} • Redis ${p.redis} • IA ${p.ollama}`;
       const netMode = document.querySelector('input[name="network_mode"]:checked')?.value || 'local';
       const netDomain = cleanDomainValue(document.getElementById('inp-domain')?.value);
       const modeNames = { local: 'Local', ad: 'AD / DNS', lan: 'Rede Local', public: 'Público + HSTS' };
       const sumHttps = document.getElementById('sum-https');
-      if (sumHttps) sumHttps.innerText = `https://${netDomain} (${modeNames[netMode] || 'Local'})`;
-      document.getElementById('sum-db').innerText = `${document.getElementById('inp-db-name').value} :${document.getElementById('inp-db-port').value}`;
+      if (sumHttps) sumHttps.innerText = `https://${netDomain}${httpsSuffix} (${modeNames[netMode] || 'Local'})`;
+      document.getElementById('sum-db').innerText = `${document.getElementById('inp-db-name').value} :${p.db}`;
       document.getElementById('sum-admin').innerText = document.getElementById('inp-admin-email').value;
       document.getElementById('sum-pass').innerText = document.getElementById('inp-admin-pass').value;
 
@@ -2571,15 +2667,21 @@
         preinstallAi = false;
       }
 
+      const p = getConfiguredPorts();
       const payload = {
         target_env: 'prod',
-        web_port: document.getElementById('inp-web-port').value,
-        api_port: document.getElementById('inp-api-port').value,
-        wa_port: document.getElementById('inp-wa-port').value,
+        http_port: String(p.http),
+        https_port: String(p.https),
+        web_port: String(p.web),
+        api_port: String(p.api),
+        mobile_port: String(p.mobile),
+        redis_port: String(p.redis),
+        ollama_port: String(p.ollama),
+        wa_port: String(p.wa),
         db_user: document.getElementById('inp-db-user').value,
         db_pass: document.getElementById('inp-db-pass').value,
         db_name: document.getElementById('inp-db-name').value,
-        db_port: document.getElementById('inp-db-port').value,
+        db_port: String(p.db),
         ai_provider: provider,
         ai_model: aiModel,
         ai_key: aiKey,
@@ -2605,7 +2707,7 @@
         });
       } catch (e) {}
 
-      pollInstallationStatus(payload.web_port, payload.admin_email, payload.admin_pass);
+      pollInstallationStatus(p, payload.admin_email, payload.admin_pass);
     }
 
     function updateStageCards(pct) {
@@ -2644,7 +2746,11 @@
       setTimeout(() => { document.getElementById('lbl-copy-pass').innerText = 'Copiar'; }, 2500);
     }
 
-    function pollInstallationStatus(webPort, adminEmail, adminPass) {
+    function pollInstallationStatus(portsCfg, adminEmail, adminPass) {
+      const webPort = portsCfg?.web || 3700;
+      const httpsPort = portsCfg?.https || 443;
+      const mobilePort = portsCfg?.mobile || 3800;
+      const httpsSuffix = Number(httpsPort) === 443 ? '' : `:${httpsPort}`;
       const interval = setInterval(async () => {
         try {
           const res = await fetch('/api/install-status');
@@ -2697,12 +2803,17 @@
             document.getElementById('install-current-task').innerHTML = `<span class="text-emerald-400 font-bold">✓ Instalação Concluída</span>`;
 
             document.getElementById('install-success-card').classList.remove('hidden');
+            const domainClean = cleanDomainValue(document.getElementById('inp-domain')?.value);
             const url = data.redirect_url || `http://localhost:${webPort}/login`;
             document.getElementById('btn-go-to-app').href = url;
-            document.getElementById('suc-url').innerText = `https://localhost (ou http://localhost:${webPort})`;
-            document.getElementById('suc-lan-url').innerText = `https://${systemInfo.lan_ip || '127.0.0.1'}`;
+            document.getElementById('suc-url').innerText = `https://localhost${httpsSuffix} (ou http://localhost:${webPort})`;
+            document.getElementById('suc-lan-url').innerText = `https://${systemInfo.lan_ip || '127.0.0.1'}${httpsSuffix}`;
             const sucHttpsEl = document.getElementById('suc-https-url');
-            if (sucHttpsEl) sucHttpsEl.innerText = `https://${cleanDomainValue(document.getElementById('inp-domain')?.value)}`;
+            if (sucHttpsEl) sucHttpsEl.innerText = `https://${domainClean}${httpsSuffix}`;
+            const sucHttpsPortEl = document.getElementById('suc-https-port');
+            if (sucHttpsPortEl) sucHttpsPortEl.innerText = String(httpsPort);
+            const sucMobileEl = document.getElementById('suc-mobile-url');
+            if (sucMobileEl) sucMobileEl.innerText = `http://localhost:${mobilePort}`;
             document.getElementById('suc-email').innerText = adminEmail;
             document.getElementById('suc-pass').innerText = adminPass;
 

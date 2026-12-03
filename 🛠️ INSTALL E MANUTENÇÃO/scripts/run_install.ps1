@@ -41,44 +41,31 @@ function Get-ContainerRunningStatus {
 
 function Assert-RequiredPortsAvailable {
     param(
-        [hashtable]$PortSpecs
+        [array]$PortSpecs
     )
+
+    # 1. Validar faixa numérica (1-65535) e duplicidades entre serviços configurados
+    $seenPorts = @{}
+    $dupErrors = @()
+    foreach ($spec in $PortSpecs) {
+        $pt = [int]$spec.Port
+        $label = $spec.Label
+        if ($pt -lt 1 -or $pt -gt 65535) {
+            $dupErrors += "Porta inválida '$pt' para '$label' (use entre 1 e 65535)"
+            continue
+        }
+        if ($seenPorts.ContainsKey($pt)) {
+            $dupErrors += "Porta $pt configurada em duplicidade ('$($seenPorts[$pt])' e '$label')"
+        } else {
+            $seenPorts[$pt] = $label
+        }
+    }
+    if ($dupErrors.Count -gt 0) {
+        throw "Configuração de portas inválida: $($dupErrors -join '; '). Escolha portas distintas para cada serviço."
+    }
 
     $dockerProcNames = @("com.docker.backend", "vpnkit", "docker-proxy", "wslrelay", "vmmem", "vmmemwsl", "dockerd")
     $listenerByPort = @{}
-
-    try {
-        $tcpListeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue
-        foreach ($conn in $tcpListeners) {
-            $pt = [int]$conn.LocalPort
-            if (-not $listenerByPort.ContainsKey($pt)) {
-                $procId = [int]$conn.OwningProcess
-                $procName = ""
-                try {
-                    if ($procId -eq 4) { $procName = "System (IIS/HTTP.sys)" }
-                    elseif ($procId -gt 0) { $procName = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName }
-                } catch {}
-                $listenerByPort[$pt] = @{
-                    pid = $procId
-                    process = if ($procName) { $procName } else { "Desconhecido" }
-                    is_docker = ($dockerProcNames -contains $procName.ToLower())
-                }
-            }
-        }
-    } catch {}
-
-    # Fallback caso Get-NetTCPConnection não esteja disponível
-    if ($listenerByPort.Count -eq 0) {
-        try {
-            $ipListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-            foreach ($ep in $ipListeners) {
-                $pt = [int]$ep.Port
-                if (-not $listenerByPort.ContainsKey($pt)) {
-                    $listenerByPort[$pt] = @{ pid = 0; process = "Outro serviço no host"; is_docker = $false }
-                }
-            }
-        } catch {}
-    }
 
     # Mapear portas publicadas por contêineres Docker ativos para diferenciar HelpZapAi de outros projetos
     $helpzapPorts = @{}
@@ -102,20 +89,56 @@ function Assert-RequiredPortsAvailable {
         }
     } catch {}
 
+    try {
+        $tcpListeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue
+        foreach ($conn in $tcpListeners) {
+            $pt = [int]$conn.LocalPort
+            if (-not $listenerByPort.ContainsKey($pt)) {
+                $procId = [int]$conn.OwningProcess
+                $procName = ""
+                try {
+                    if ($procId -eq 4) { $procName = "System (IIS/HTTP.sys)" }
+                    elseif ($procId -gt 0) { $procName = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName }
+                } catch {}
+                $isDockerProc = $dockerProcNames -contains "$procName".ToLower()
+                $isHelpZap = $helpzapPorts.ContainsKey($pt)
+                $listenerByPort[$pt] = @{
+                    pid = $procId
+                    process = if ($procName) { $procName } else { "Desconhecido" }
+                    is_docker_safe = ($isHelpZap -or ($isDockerProc -and (-not $otherDockerByPort.ContainsKey($pt))))
+                }
+            }
+        }
+    } catch {}
+
+    # Fallback caso Get-NetTCPConnection não esteja disponível
+    if ($listenerByPort.Count -eq 0) {
+        try {
+            $ipListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+            foreach ($ep in $ipListeners) {
+                $pt = [int]$ep.Port
+                if (-not $listenerByPort.ContainsKey($pt)) {
+                    $isHelpZap = $helpzapPorts.ContainsKey($pt)
+                    $listenerByPort[$pt] = @{ pid = 0; process = "Outro serviço no host"; is_docker_safe = $isHelpZap }
+                }
+            }
+        } catch {}
+    }
+
     $conflicts = @()
-    foreach ($portKey in ($PortSpecs.Keys | Sort-Object)) {
-        $pt = [int]$portKey
-        $label = $PortSpecs[$portKey]
+    foreach ($spec in $PortSpecs) {
+        $pt = [int]$spec.Port
+        $label = $spec.Label
+        if ($helpzapPorts.ContainsKey($pt)) {
+            continue
+        }
+        if ($otherDockerByPort.ContainsKey($pt)) {
+            $conflicts += "Porta $pt ($label) já está em uso pelo contêiner Docker '$($otherDockerByPort[$pt])'"
+            continue
+        }
         if ($listenerByPort.ContainsKey($pt)) {
             $owner = $listenerByPort[$pt]
-            if ($helpzapPorts.ContainsKey($pt)) {
-                continue
-            }
-            if ($owner.is_docker -and $otherDockerByPort.ContainsKey($pt)) {
-                $conflicts += "Porta $pt ($label) já está em uso pelo contêiner Docker '$($otherDockerByPort[$pt])'"
-                continue
-            }
-            if (-not $owner.is_docker) {
+            if (-not $owner.is_docker_safe) {
                 $pidInfo = if ($owner.pid -gt 0) { " (PID $($owner.pid))" } else { "" }
                 $conflicts += "Porta $pt ($label) ocupada pelo processo '$($owner.process)'$pidInfo"
             }
@@ -124,7 +147,7 @@ function Assert-RequiredPortsAvailable {
 
     if ($conflicts.Count -gt 0) {
         $joined = $conflicts -join "; "
-        throw "Conflito de portas detectado antes de iniciar o Docker: $joined. Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS ou outro servidor) ou altere a porta e execute a instalação novamente."
+        throw "Conflito de portas detectado antes de iniciar o Docker: $joined. Encerre o serviço conflitante (ex.: Apache, XAMPP, IIS) ou altere a porta na Etapa 2 do instalador."
     }
 }
 
@@ -347,10 +370,15 @@ try {
     $dbUser = if ([string]::IsNullOrWhiteSpace($data.db_user)) { "postgres" } else { $data.db_user.Trim() }
     $dbPass = if ([string]::IsNullOrWhiteSpace($data.db_pass)) { Generate-SecureSecret -Length 16 } else { $data.db_pass }
     $dbName = if ([string]::IsNullOrWhiteSpace($data.db_name)) { "whatsapp_ai" } else { $data.db_name.Trim() }
-    $dbPort = if ([string]::IsNullOrWhiteSpace($data.db_port)) { "5434" } else { $data.db_port.ToString().Trim() }
-    $webPort = if ([string]::IsNullOrWhiteSpace($data.web_port)) { "3700" } else { $data.web_port.ToString().Trim() }
-    $apiPort = if ([string]::IsNullOrWhiteSpace($data.api_port)) { "3001" } else { $data.api_port.ToString().Trim() }
-    $waPort = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { "3002" } else { $data.wa_port.ToString().Trim() }
+    $dbPort     = if ([string]::IsNullOrWhiteSpace($data.db_port)) { "5434" } else { $data.db_port.ToString().Trim() }
+    $httpPort   = if ([string]::IsNullOrWhiteSpace($data.http_port)) { "80" } else { $data.http_port.ToString().Trim() }
+    $httpsPort  = if ([string]::IsNullOrWhiteSpace($data.https_port)) { "443" } else { $data.https_port.ToString().Trim() }
+    $webPort    = if ([string]::IsNullOrWhiteSpace($data.web_port)) { "3700" } else { $data.web_port.ToString().Trim() }
+    $apiPort    = if ([string]::IsNullOrWhiteSpace($data.api_port)) { "3001" } else { $data.api_port.ToString().Trim() }
+    $mobilePort = if ([string]::IsNullOrWhiteSpace($data.mobile_port)) { "3800" } else { $data.mobile_port.ToString().Trim() }
+    $redisPort  = if ([string]::IsNullOrWhiteSpace($data.redis_port)) { "6379" } else { $data.redis_port.ToString().Trim() }
+    $ollamaPort = if ([string]::IsNullOrWhiteSpace($data.ollama_port)) { "11434" } else { $data.ollama_port.ToString().Trim() }
+    $waPort     = if ([string]::IsNullOrWhiteSpace($data.wa_port)) { "3002" } else { $data.wa_port.ToString().Trim() }
 
     $networkMode = if ([string]::IsNullOrWhiteSpace($data.network_mode)) { "local" } else { $data.network_mode.ToString().Trim().ToLower() }
     $rawDomain = if ([string]::IsNullOrWhiteSpace($data.domain)) { "localhost" } else { $data.domain.ToString().Trim().ToLower() }
@@ -434,6 +462,11 @@ try {
     $dbNameEncoded = [uri]::EscapeDataString($dbName)
     $redisPassEncoded = [uri]::EscapeDataString($redisPass)
 
+    $httpsPortSuffix = if ($httpsPort -eq "443") { "" } else { ":$httpsPort" }
+    $publicHttpsUrl = "https://$($domain)$($httpsPortSuffix)"
+    $lanHttpsUrl = "https://$($lanIp)$($httpsPortSuffix)"
+    $localHttpsUrl = "https://localhost$($httpsPortSuffix)"
+
     $envContent = @"
 # =====================================================================
 # HELPZAPAI - CONFIGURADO PELO INSTALADOR WEB
@@ -450,7 +483,7 @@ DATABASE_URL="postgresql://$($dbUserEncoded):$($dbPassEncoded)@banco_dados:5432/
 
 # 2. Redis Cache
 REDIS_HOST=cache_redis
-REDIS_PORT=6379
+REDIS_PORT=$redisPort
 REDIS_PASSWORD=$redisPass
 REDIS_URL="redis://:$($redisPassEncoded)@cache_redis:6379"
 
@@ -459,10 +492,13 @@ JWT_SECRET=$jwtSecret
 JWT_EXPIRES_IN=7d
 INTERNAL_SERVICE_SECRET=$internalSecret
 
-# 4. Portas de Servicos
+# 4. Portas de Servicos no Host
+HTTP_PORT=$httpPort
+HTTPS_PORT=$httpsPort
 BACKEND_PORT=$apiPort
 FRONTEND_PORT=$webPort
-MOBILE_APP_PORT=3800
+MOBILE_APP_PORT=$mobilePort
+OLLAMA_PORT=$ollamaPort
 WHATSAPP_PORT=$waPort
 
 # 5. Inteligencia Artificial & Atendimento
@@ -481,35 +517,37 @@ WHATSAPP_SESSION_PATH=/data/session
 
 # 7. Storage e URLs de Acesso
 STORAGE_PATH=/app/storage
-FRONTEND_URL=https://$domain
-BACKEND_URL=https://$domain
+FRONTEND_URL=$publicHttpsUrl
+BACKEND_URL=$publicHttpsUrl
 INTERNAL_API_URL=http://api_central:3001
 NEXT_PUBLIC_API_URL=
 NEXT_PUBLIC_WS_URL=
-CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://localhost:$webPort
+CORS_ALLOWED_ORIGINS=$publicHttpsUrl,$lanHttpsUrl,$localHttpsUrl,http://localhost:$webPort,http://localhost:$mobilePort
 "@
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envPath, $envContent, $utf8NoBom)
-    Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath (Domínio HTTPS: https://$domain)"
+    Update-Progress -Percent 40 -Task "Arquivo .env gerado com sucesso..." -Log "Arquivo de configuração seguro salvo em: $envPath (Domínio HTTPS: $publicHttpsUrl)"
 
     # Atualizar parâmetros de IA no system-settings.json
     Update-SystemSettingsFile -BasePath $targetFullPath -Provider $aiProviderFormatted -LocalModel $aiModel -ExternalModel $aiExternalModel -ApiKey $aiApiKey -BotActive ($botEnabled -eq "true")
 
-    # 3.8 Configurar server_name e HSTS no prod\nginx.conf (SEM UTF-8 BOM)
+    # 3.8 Configurar server_name, porta de redirecionamento HTTPS e HSTS no prod\nginx.conf (SEM UTF-8 BOM)
     $nginxConfPath = Join-Path $targetFullPath "nginx.conf"
     if (Test-Path $nginxConfPath) {
         $confText = [System.IO.File]::ReadAllText($nginxConfPath, [System.Text.Encoding]::UTF8)
         if ($confText.Length -gt 0 -and $confText[0] -eq [char]0xFEFF) { $confText = $confText.Substring(1) }
         $newServerLine = "server_name $domain localhost 127.0.0.1 $lanIp _;"
         $confUpdated = [regex]::Replace($confText, "server_name\s+[^;]+;", $newServerLine)
+        $httpsRedirectTarget = if ($httpsPort -eq "443") { 'https://$host$request_uri' } else { "https://`$host:$httpsPort`$request_uri" }
+        $confUpdated = [regex]::Replace($confUpdated, 'return 301 https://\$host(?::\d+)?\$request_uri;', "return 301 $httpsRedirectTarget;")
         if ($networkMode -eq "public") {
             $confUpdated = [regex]::Replace($confUpdated, '(?m)^\s*#\s*(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '        $1')
         } else {
             $confUpdated = [regex]::Replace($confUpdated, '(?m)^(\s*)(?!#)(add_header Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;)', '$1# $2')
         }
         [System.IO.File]::WriteAllText($nginxConfPath, $confUpdated, $utf8NoBom)
-        Update-Progress -Percent 42 -Task "Nginx configurado para '$domain'..." -Log "prod\nginx.conf atualizado para '$domain' (HSTS: $($networkMode -eq 'public'))."
+        Update-Progress -Percent 42 -Task "Nginx configurado para '$domain'..." -Log "prod\nginx.conf atualizado para '$domain' (HTTP :$httpPort -> HTTPS :$httpsPort | HSTS: $($networkMode -eq 'public'))."
     }
 
     # 3.9 Garantir certificados SSL do Nginx (regenera se ausente ou dominio customizado)
@@ -579,19 +617,19 @@ CORS_ALLOWED_ORIGINS=https://$domain,https://$lanIp,https://localhost,http://loc
     $containerPainel = "whatsapp_painel_web"
     $containerNginx = "whatsapp_nginx_proxy"
 
-    # 3.11 Validar se as portas necessárias estão livres no host (evita falha silenciosa por Apache/IIS/XAMPP)
-    Update-Progress -Percent 49 -Task "Verificando disponibilidade das portas no servidor..." -Log "Checando portas 80, 443, $webPort, $apiPort, $dbPort, 3800, 6379 e 11434..."
-    Assert-RequiredPortsAvailable -PortSpecs @{
-        80    = "Proxy Nginx HTTP"
-        443   = "Proxy Nginx HTTPS"
-        ([int]$webPort) = "Painel Web"
-        ([int]$apiPort) = "API Central"
-        ([int]$dbPort)  = "PostgreSQL 16"
-        3800  = "App Mobile"
-        6379  = "Redis Cache"
-        11434 = "Ollama IA"
-    }
-    Update-Progress -Percent 50 -Task "Portas validadas com sucesso..." -Log "Todas as portas necessárias estão livres ou pertencem ao próprio HelpZapAi."
+    # 3.11 Validar se todas as portas necessárias no host estão livres e sem duplicidade (evita falha silenciosa por Apache/IIS/XAMPP)
+    Update-Progress -Percent 49 -Task "Verificando disponibilidade das portas no servidor..." -Log "Checando portas $httpPort, $httpsPort, $webPort, $apiPort, $dbPort, $mobilePort, $redisPort e $ollamaPort..."
+    Assert-RequiredPortsAvailable -PortSpecs @(
+        @{ Port = [int]$httpPort;   Label = "Proxy Nginx HTTP" }
+        @{ Port = [int]$httpsPort;  Label = "Proxy Nginx HTTPS" }
+        @{ Port = [int]$webPort;    Label = "Painel Web" }
+        @{ Port = [int]$apiPort;    Label = "API Central" }
+        @{ Port = [int]$mobilePort; Label = "App Mobile" }
+        @{ Port = [int]$dbPort;     Label = "PostgreSQL 16" }
+        @{ Port = [int]$redisPort;  Label = "Redis Cache" }
+        @{ Port = [int]$ollamaPort; Label = "Ollama IA" }
+    )
+    Update-Progress -Percent 50 -Task "Portas validadas com sucesso..." -Log "Todas as portas configuradas estão livres ou pertencem ao próprio HelpZapAi."
 
     # 4. Inicializar primeiro Banco de Dados & Redis para sincronizar credenciais antes da API subir
     Update-Progress -Percent 50 -Task "Inicializando banco de dados PostgreSQL e Redis..." -Log "Subindo '$containerBanco' e '$containerRedis' em '$targetDir'..."
@@ -842,8 +880,8 @@ main()
     }
 
     # 8. Conclusão
-    $redirectUrl = if ($domain -ne "localhost") { "https://$domain/login" } else { "http://localhost:$webPort/login" }
-    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor HelpZapAi 100% operacional em: $redirectUrl (Local HTTP: http://localhost:$webPort/login | HTTPS: https://$domain/login)" -Done $true -RedirectUrl $redirectUrl
+    $redirectUrl = if ($domain -ne "localhost" -or $httpsPort -ne "443") { "$publicHttpsUrl/login" } else { "http://localhost:$webPort/login" }
+    Update-Progress -Percent 100 -Task "Instalação concluída com sucesso!" -Log "Servidor HelpZapAi 100% operacional em: $redirectUrl (Local HTTP: http://localhost:$webPort/login | HTTPS: $publicHttpsUrl/login | Mobile: http://localhost:$mobilePort)" -Done $true -RedirectUrl $redirectUrl
 
 } catch {
     $err = $_.Exception.Message

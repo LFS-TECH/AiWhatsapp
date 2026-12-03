@@ -92,7 +92,7 @@ function Get-PortOccupancyMap {
                 } catch {}
                 $isDockerProc = $dockerProcNames -contains "$procName".ToLower()
                 $isHelpZapContainer = $dockerContainerByPort.ContainsKey($pt) -and ($dockerContainerByPort[$pt] -like "whatsapp_*")
-                $isDocker = $isDockerProc -or $isHelpZapContainer
+                $isDocker = $isHelpZapContainer -or ($isDockerProc -and (-not $dockerContainerByPort.ContainsKey($pt)))
                 $systemName = & $resolveFriendlySystem $procName $procPath $fileDesc $procId $pt
                 $listenerByPort[$pt] = @{
                     busy = $true
@@ -475,6 +475,84 @@ try {
             $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes((@{
                 ports_in_use = $portMap.ports_in_use
                 port_owners = $portMap.port_owners
+            } | ConvertTo-Json -Depth 4))
+            $response.ContentType = "application/json; charset=utf-8"
+            $response.ContentLength64 = $jsonBytes.Length
+            $response.OutputStream.Write($jsonBytes, 0, $jsonBytes.Length)
+            $response.Close()
+            continue
+        }
+
+        # 2.1b API: Sugerir automaticamente portas livres sem conflitos para toda a stack
+        if ($rawUrl -eq "/api/suggest-ports" -and $request.HttpMethod -eq "POST") {
+            $reader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+            $bodyText = $reader.ReadToEnd()
+            $payload = if ([string]::IsNullOrWhiteSpace($bodyText)) { @{} } else { $bodyText | ConvertFrom-Json }
+
+            $specs = @(
+                @{ key = "http_port";   default = 80;    candidates = @(80, 8080, 8081, 8088, 8880, 8180) }
+                @{ key = "https_port";  default = 443;   candidates = @(443, 8443, 8444, 9443, 4443, 7443) }
+                @{ key = "web_port";    default = 3700;  candidates = @(3700, 3701, 3710, 3720, 3750, 3780) }
+                @{ key = "api_port";    default = 3001;  candidates = @(3001, 3011, 3021, 3031, 3051, 3081) }
+                @{ key = "mobile_port"; default = 3800;  candidates = @(3800, 3801, 3810, 3820, 3850, 3880) }
+                @{ key = "db_port";     default = 5434;  candidates = @(5434, 5435, 5436, 5437, 5440, 5444) }
+                @{ key = "redis_port";  default = 6379;  candidates = @(6379, 6380, 6381, 6382, 6390, 6400) }
+                @{ key = "ollama_port"; default = 11434; candidates = @(11434, 11435, 11436, 11440, 11450) }
+            )
+
+            $allCandidates = @()
+            foreach ($s in $specs) {
+                $curVal = 0
+                if ($payload -and ($payload.PSObject.Properties.Name -contains $s.key)) {
+                    [void][int]::TryParse("$($payload.($s.key))", [ref]$curVal)
+                }
+                if ($curVal -gt 0 -and ($s.candidates -notcontains $curVal)) {
+                    $allCandidates += $curVal
+                }
+                foreach ($c in $s.candidates) { $allCandidates += $c }
+                for ($extra = ($s.default + 10); $extra -le ($s.default + 40); $extra++) {
+                    $allCandidates += $extra
+                }
+            }
+            $allCandidates = @($allCandidates | Select-Object -Unique)
+            $scanMap = Get-PortOccupancyMap -Ports $allCandidates
+
+            $chosen = @{}
+            $usedInPlan = @{}
+            $changedList = @()
+
+            foreach ($s in $specs) {
+                $curVal = $s.default
+                if ($payload -and ($payload.PSObject.Properties.Name -contains $s.key)) {
+                    $parsedCur = 0
+                    if ([int]::TryParse("$($payload.($s.key))", [ref]$parsedCur) -and $parsedCur -gt 0) {
+                        $curVal = $parsedCur
+                    }
+                }
+
+                $pool = @($curVal) + @($s.candidates | Where-Object { $_ -ne $curVal }) + @(for ($extra = ($s.default + 10); $extra -le ($s.default + 40); $extra++) { $extra })
+                $picked = $curVal
+                foreach ($cand in $pool) {
+                    if ($usedInPlan.ContainsKey($cand)) { continue }
+                    $owner = $scanMap.port_owners["$cand"]
+                    $isOccupiedByOther = $owner -and $owner.busy -and (-not $owner.is_docker)
+                    if (-not $isOccupiedByOther) {
+                        $picked = $cand
+                        break
+                    }
+                }
+                $usedInPlan[$picked] = $true
+                $chosen[$s.key] = $picked
+                if ($picked -ne $curVal) {
+                    $changedList += @{ key = $s.key; from = $curVal; to = $picked }
+                }
+            }
+
+            $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes((@{
+                ports = $chosen
+                changed = $changedList
+                ports_in_use = $scanMap.ports_in_use
+                port_owners = $scanMap.port_owners
             } | ConvertTo-Json -Depth 4))
             $response.ContentType = "application/json; charset=utf-8"
             $response.ContentLength64 = $jsonBytes.Length

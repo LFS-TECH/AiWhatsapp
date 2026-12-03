@@ -16,8 +16,8 @@ services:
       - api_central
       - app_atendimento_mobile
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./ssl:/etc/nginx/ssl:ro
@@ -305,7 +305,7 @@ services:
       com.whatsappai.category: "IA de Texto"
       com.whatsappai.role: "Motor LLM Local"
     ports:
-      - "127.0.0.1:11434:11434"
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
     environment:
       - OLLAMA_KEEP_ALIVE=24h
     volumes:
