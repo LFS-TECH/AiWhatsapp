@@ -22,6 +22,53 @@ function Get-PortOccupancyMap {
     $dockerProcNames = @("com.docker.backend", "vpnkit", "docker-proxy", "wslrelay", "vmmem", "vmmemwsl", "dockerd")
     $listenerByPort = @{}
 
+    # Mapear portas publicadas por contêineres Docker ativos para identificar o sistema dono
+    $dockerContainerByPort = @{}
+    try {
+        $psLines = docker ps --format "{{.Names}}|{{.Ports}}" 2>$null
+        foreach ($line in $psLines) {
+            if ($line -match "^([^|]+)\|(.*)$") {
+                $cName = $Matches[1].Trim()
+                $cPorts = $Matches[2]
+                $matchesPorts = [regex]::Matches($cPorts, ":(\d+)->")
+                foreach ($m in $matchesPorts) {
+                    $pubPort = [int]$m.Groups[1].Value
+                    if (-not $dockerContainerByPort.ContainsKey($pubPort)) {
+                        $dockerContainerByPort[$pubPort] = $cName
+                    }
+                }
+            }
+        }
+    } catch {}
+
+    $resolveFriendlySystem = {
+        param([string]$ProcName, [string]$ProcPath, [string]$FileDesc, [int]$ProcId, [int]$Port)
+        if ($dockerContainerByPort.ContainsKey($Port)) {
+            $cName = $dockerContainerByPort[$Port]
+            if ($cName -like "whatsapp_*") { return "HelpZapAi ($cName)" }
+            return "Docker ($cName)"
+        }
+        $low = "$ProcName".ToLower()
+        $lowPath = "$ProcPath".ToLower()
+        if ($ProcId -eq 4 -or $low -eq "system") { return "Windows IIS / HTTP.sys (System)" }
+        if ($low -eq "httpd" -or $low -eq "apache") {
+            if ($lowPath -like "*xampp*") { return "XAMPP / Apache HTTP Server" }
+            if ($lowPath -like "*wamp*") { return "WampServer / Apache HTTP Server" }
+            return "Apache HTTP Server (httpd)"
+        }
+        if ($low -eq "mysqld") { return "MySQL / MariaDB (mysqld)" }
+        if ($low -eq "nginx") { return "Nginx Web Server" }
+        if ($low -eq "node") { return "Node.js" }
+        if ($low -eq "postgres") { return "PostgreSQL" }
+        if ($low -eq "redis-server") { return "Redis Server" }
+        if ($low -eq "ollama") { return "Ollama IA" }
+        if ($low -eq "caddy") { return "Caddy Web Server" }
+        if ($low -eq "traefik") { return "Traefik Proxy" }
+        if (-not [string]::IsNullOrWhiteSpace($FileDesc)) { return "$FileDesc ($ProcName)" }
+        if (-not [string]::IsNullOrWhiteSpace($ProcName)) { return $ProcName }
+        return "Outro serviço no host"
+    }
+
     try {
         $tcpListeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue
         foreach ($conn in $tcpListeners) {
@@ -29,16 +76,32 @@ function Get-PortOccupancyMap {
             if (-not $listenerByPort.ContainsKey($pt)) {
                 $procId = [int]$conn.OwningProcess
                 $procName = ""
+                $procPath = ""
+                $fileDesc = ""
                 try {
-                    if ($procId -eq 4) { $procName = "System (IIS/HTTP.sys)" }
-                    elseif ($procId -gt 0) { $procName = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName }
+                    if ($procId -eq 4) {
+                        $procName = "System"
+                    } elseif ($procId -gt 0) {
+                        $pObj = Get-Process -Id $procId -ErrorAction SilentlyContinue
+                        if ($pObj) {
+                            $procName = $pObj.ProcessName
+                            try { $procPath = $pObj.Path } catch {}
+                            try { $fileDesc = $pObj.MainModule.FileVersionInfo.FileDescription } catch {}
+                        }
+                    }
                 } catch {}
-                $isDocker = $dockerProcNames -contains $procName.ToLower()
+                $isDockerProc = $dockerProcNames -contains "$procName".ToLower()
+                $isHelpZapContainer = $dockerContainerByPort.ContainsKey($pt) -and ($dockerContainerByPort[$pt] -like "whatsapp_*")
+                $isDocker = $isDockerProc -or $isHelpZapContainer
+                $systemName = & $resolveFriendlySystem $procName $procPath $fileDesc $procId $pt
                 $listenerByPort[$pt] = @{
                     busy = $true
                     pid = $procId
                     process = if ($procName) { $procName } else { "Desconhecido" }
+                    system_name = $systemName
+                    path = $procPath
                     is_docker = [bool]$isDocker
+                    is_helpzap = [bool]$isHelpZapContainer
                 }
             }
         }
@@ -50,11 +113,15 @@ function Get-PortOccupancyMap {
         foreach ($ep in $ipListeners) {
             $pt = [int]$ep.Port
             if (-not $listenerByPort.ContainsKey($pt)) {
+                $isHelpZapContainer = $dockerContainerByPort.ContainsKey($pt) -and ($dockerContainerByPort[$pt] -like "whatsapp_*")
                 $listenerByPort[$pt] = @{
                     busy = $true
                     pid = 0
                     process = "Em uso no host"
-                    is_docker = $false
+                    system_name = if ($isHelpZapContainer) { "HelpZapAi ($($dockerContainerByPort[$pt]))" } else { "Em uso no host" }
+                    path = ""
+                    is_docker = [bool]$isHelpZapContainer
+                    is_helpzap = [bool]$isHelpZapContainer
                 }
             }
         }
@@ -67,7 +134,7 @@ function Get-PortOccupancyMap {
             $portOwners["$pt"] = $info
         } else {
             $portStatus["$pt"] = $false
-            $portOwners["$pt"] = @{ busy = $false; pid = 0; process = ""; is_docker = $false }
+            $portOwners["$pt"] = @{ busy = $false; pid = 0; process = ""; system_name = "Livre"; path = ""; is_docker = $false; is_helpzap = $false }
         }
     }
 

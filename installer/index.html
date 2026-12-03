@@ -701,6 +701,21 @@
           </div>
           <p id="diag-images-sub" class="text-[11px] text-slate-400 mt-3 pt-2.5 border-t border-white/[0.06] truncate">Verificando imagens Docker e arquivos .tar...</p>
         </div>
+
+        <!-- Varredura de Portas (80, 443 e Stack) -->
+        <div class="sub-card p-4 rounded-xl flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="h-9 w-9 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center text-base shrink-0">🔌</div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white">Portas Web & Stack</div>
+                <div id="diag-ports-desc" class="text-[11px] text-slate-400 truncate">Varrendo 80, 443 e serviços...</div>
+              </div>
+            </div>
+            <span id="diag-ports-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 shrink-0">--</span>
+          </div>
+          <p id="diag-ports-sub" class="text-[11px] text-slate-400 mt-3 pt-2.5 border-t border-white/[0.06] truncate">Checando conflitos (Apache, IIS, XAMPP)...</p>
+        </div>
       </div>
 
       <!-- Banner quando NÃO encontrar o pacote localmente -> Aviso claro de download direto do GitHub Público -->
@@ -751,7 +766,7 @@
           <p class="text-xs text-slate-400 mt-1 prose-copy">Personalize as portas principais e visualize todas as portas utilizadas pelos microsserviços do sistema.</p>
         </div>
         <button onclick="checkCustomPorts(true)" type="button" class="btn-press px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer w-fit shrink-0">
-          <span>🔍</span> Testar Portas Agora
+          <span>🔍</span> Varredura Geral de Portas
         </button>
       </div>
 
@@ -811,9 +826,9 @@
               <span class="font-semibold text-white block">Proxy Nginx (HTTP/HTTPS)</span>
               <span class="text-[10px] text-slate-400">Redireciona 80 → 443 com SSL</span>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="port-badge-nginx" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">--</span>
-              <span class="font-mono text-emerald-400 font-bold tabular-nums">80 / 443</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="port-badge-80" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">80: --</span>
+              <span id="port-badge-443" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-400 tabular-nums">443: --</span>
             </div>
           </div>
           <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/[0.06] flex items-center justify-between">
@@ -851,6 +866,34 @@
             </div>
             <span class="font-mono text-slate-300 font-bold tabular-nums">9005</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Varredura Geral de Portas & Sistemas em Uso -->
+      <div class="sub-card p-4 sm:p-5 rounded-xl mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Varredura Geral de Portas & Sistemas em Uso</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Identifica em tempo real qual processo ou sistema (Apache, IIS, XAMPP, Docker, etc.) está escutando em cada porta.</p>
+          </div>
+          <span id="port-scan-summary-pill" class="text-[10px] px-2.5 py-1 rounded-full font-semibold bg-slate-800 text-slate-300 w-fit shrink-0">Aguardando varredura...</span>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-white/[0.07]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
+                <th class="py-2 px-3">Porta</th>
+                <th class="py-2 px-3">Serviço HelpZapAi</th>
+                <th class="py-2 px-3">Status</th>
+                <th class="py-2 px-3">Sistema / Processo em Uso</th>
+              </tr>
+            </thead>
+            <tbody id="port-scan-tbody" class="divide-y divide-white/[0.05] bg-slate-950/40">
+              <tr>
+                <td colspan="4" class="py-3 px-3 text-center text-slate-400">Clique em "Varredura Geral de Portas" para inspecionar o host.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -1846,27 +1889,29 @@
 
     function applyPortBadges(portsMap, ownersMap) {
       if (!portsMap) return;
+      const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const isNonDockerBusy = (port) => {
         const key = String(port);
         if (!portsMap[key]) return false;
         const owner = ownersMap && ownersMap[key];
         return !(owner && owner.is_docker);
       };
-      const setBadge = (elId, port) => {
+      const setBadge = (elId, port, prefix = '') => {
         const el = document.getElementById(elId);
         if (!el || !port) return;
         const busy = portsMap[String(port)];
         if (busy === undefined) return;
         const owner = ownersMap && ownersMap[String(port)];
+        const pPrefix = prefix ? `${prefix}: ` : '';
         if (busy && owner && owner.is_docker) {
-          el.innerText = 'Docker ativo ✓';
+          el.innerText = `${pPrefix}HelpZapAi/Docker ✓`;
           el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
         } else if (busy) {
-          const procLabel = owner && owner.process ? ` (${owner.process})` : '';
-          el.innerText = `Em uso ⚠️${procLabel}`;
+          const procLabel = owner && (owner.system_name || owner.process) ? ` (${owner.process || owner.system_name})` : '';
+          el.innerText = `${pPrefix}Em uso ⚠️${procLabel}`;
           el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
         } else {
-          el.innerText = 'Livre ✓';
+          el.innerText = `${pPrefix}Livre ✓`;
           el.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
         }
       };
@@ -1877,48 +1922,103 @@
       setBadge('port-badge-web', webPort);
       setBadge('port-badge-api', apiPort);
       setBadge('port-badge-wa', waPort);
+      setBadge('port-badge-80', 80, '80');
+      setBadge('port-badge-443', 443, '443');
 
-      const nginxBadge = document.getElementById('port-badge-nginx');
-      if (nginxBadge) {
-        const b80 = isNonDockerBusy(80);
-        const b443 = isNonDockerBusy(443);
-        if (b80 || b443) {
-          nginxBadge.innerText = 'Conflito ⚠️';
-          nginxBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-300 tabular-nums';
+      const portsToScan = [
+        { port: 80, label: 'Proxy Nginx (HTTP)' },
+        { port: 443, label: 'Proxy Nginx (HTTPS)' },
+        { port: Number(webPort) || 3700, label: 'Painel Web (Next.js)' },
+        { port: Number(apiPort) || 3001, label: 'API Central (Node.js)' },
+        { port: Number(waPort) || 3002, label: 'WhatsApp Gateway' },
+        { port: 3800, label: 'App Mobile (Capacitor)' },
+        { port: Number(dbPort) || 5434, label: 'PostgreSQL 16' },
+        { port: 6379, label: 'Redis Cache & Filas' },
+        { port: 11434, label: 'IA Local (Ollama)' }
+      ];
+
+      const conflicts = [];
+      portsToScan.forEach(item => {
+        if (item.port && isNonDockerBusy(item.port)) {
+          const owner = ownersMap && ownersMap[String(item.port)];
+          const sysName = owner && (owner.system_name || owner.process) ? (owner.system_name || owner.process) : 'outro serviço';
+          const pidTxt = owner && owner.pid ? ` (PID ${owner.pid})` : '';
+          conflicts.push(`Porta ${item.port} [${item.label}] ocupada por ${sysName}${pidTxt}`);
+        }
+      });
+
+      // Atualizar card de Portas na Etapa 1 (Diagnóstico)
+      const diagPortsBadge = document.getElementById('diag-ports-badge');
+      const diagPortsDesc = document.getElementById('diag-ports-desc');
+      const diagPortsSub = document.getElementById('diag-ports-sub');
+      if (diagPortsBadge && diagPortsDesc && diagPortsSub) {
+        if (conflicts.length > 0) {
+          diagPortsBadge.innerText = `${conflicts.length} Conflito(s) ⚠️`;
+          diagPortsBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-500/20 text-rose-300 shrink-0';
+          diagPortsDesc.innerText = conflicts[0];
+          diagPortsSub.innerText = 'Verifique a varredura completa na Etapa 2 antes de instalar.';
         } else {
-          nginxBadge.innerText = 'Livre ✓';
-          nginxBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 tabular-nums';
+          diagPortsBadge.innerText = 'Livres ✓';
+          diagPortsBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 shrink-0';
+          diagPortsDesc.innerText = '80, 443 e portas da stack disponíveis';
+          diagPortsSub.innerText = 'Nenhum serviço externo (Apache, IIS, XAMPP) bloqueando.';
         }
       }
 
+      // Atualizar banner de alerta na Etapa 2
       const alertBox = document.getElementById('port-conflict-alert');
       const alertDetails = document.getElementById('port-conflict-details');
       if (alertBox && alertDetails) {
-        const portsToCheck = [
-          { port: 80, label: 'HTTP (Nginx)' },
-          { port: 443, label: 'HTTPS (Nginx)' },
-          { port: Number(webPort), label: 'Painel Web' },
-          { port: Number(apiPort), label: 'API Central' },
-          { port: Number(waPort), label: 'Gateway WhatsApp' },
-          { port: 3800, label: 'App Mobile' },
-          { port: Number(dbPort), label: 'PostgreSQL' },
-          { port: 6379, label: 'Redis' },
-          { port: 11434, label: 'Ollama IA' }
-        ];
-        const conflicts = [];
-        portsToCheck.forEach(item => {
-          if (item.port && isNonDockerBusy(item.port)) {
-            const owner = ownersMap && ownersMap[String(item.port)];
-            const proc = owner && owner.process ? owner.process : 'outro serviço';
-            const pidTxt = owner && owner.pid ? ` (PID ${owner.pid})` : '';
-            conflicts.push(`Porta ${item.port} [${item.label}] ocupada por ${proc}${pidTxt}`);
-          }
-        });
         if (conflicts.length > 0) {
           alertDetails.innerText = conflicts.join(' • ');
           alertBox.classList.remove('hidden');
         } else {
           alertBox.classList.add('hidden');
+        }
+      }
+
+      // Atualizar tabela da Varredura Geral de Portas na Etapa 2
+      const tbody = document.getElementById('port-scan-tbody');
+      const summaryPill = document.getElementById('port-scan-summary-pill');
+      if (tbody) {
+        tbody.innerHTML = portsToScan.map(item => {
+          const key = String(item.port);
+          const busy = portsMap[key];
+          const owner = (ownersMap && ownersMap[key]) || {};
+          let statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400">--</span>';
+          let sysHtml = '<span class="text-slate-400">Não verificado</span>';
+
+          if (busy === false) {
+            statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300">Livre ✓</span>';
+            sysHtml = '<span class="text-slate-400">Disponível para uso</span>';
+          } else if (busy === true && owner.is_docker) {
+            const sysName = escHtml(owner.system_name || owner.process || 'Docker');
+            statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300">HelpZapAi Ativo ✓</span>';
+            sysHtml = `<span class="text-emerald-300 font-medium">${sysName}</span>`;
+          } else if (busy === true) {
+            const sysName = escHtml(owner.system_name || owner.process || 'Outro serviço');
+            const pidStr = owner.pid ? ` <span class="text-slate-400 font-mono text-[10px]">(PID ${owner.pid})</span>` : '';
+            const pathStr = owner.path ? `<div class="text-[10px] text-slate-400 font-mono truncate max-w-xs" title="${escHtml(owner.path)}">${escHtml(owner.path)}</div>` : '';
+            statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300">Ocupada ⚠️</span>';
+            sysHtml = `<div><span class="text-rose-200 font-semibold">${sysName}</span>${pidStr}${pathStr}</div>`;
+          }
+
+          return `
+            <tr class="hover:bg-white/[0.02]">
+              <td class="py-2 px-3 font-mono font-bold text-white tabular-nums">${item.port}</td>
+              <td class="py-2 px-3 text-slate-200">${escHtml(item.label)}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${statusHtml}</td>
+              <td class="py-2 px-3">${sysHtml}</td>
+            </tr>`;
+        }).join('');
+      }
+      if (summaryPill) {
+        if (conflicts.length > 0) {
+          summaryPill.innerText = `${conflicts.length} porta(s) com conflito ⚠️`;
+          summaryPill.className = 'text-[10px] px-2.5 py-1 rounded-full font-semibold bg-rose-500/20 text-rose-300 w-fit shrink-0';
+        } else {
+          summaryPill.innerText = `${portsToScan.length}/${portsToScan.length} portas OK ✓`;
+          summaryPill.className = 'text-[10px] px-2.5 py-1 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 w-fit shrink-0';
         }
       }
     }
